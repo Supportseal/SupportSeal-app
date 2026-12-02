@@ -448,7 +448,7 @@ describe("GET /api/v1/conversations", () => {
     (
       await db.prisma.conversation.findMany({
         where: { workspaceId: alpha.workspaceId },
-        orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+        orderBy: [{ lastMessageAt: "asc" }, { id: "asc" }],
         select: { id: true },
       })
     ).map((row) => row.id);
@@ -477,7 +477,7 @@ describe("GET /api/v1/conversations", () => {
     await db.prisma.conversationTag.create({ data: { conversationId: first.id, tagId: vip.id } });
   });
 
-  it("lists the Workspace's Conversations oldest first with the inbox's fields", async () => {
+  it("lists the Workspace's Conversations by oldest last message with the inbox's fields", async () => {
     const response = await list(readOnly);
     expect(response.status).toBe(200);
     expect(response.headers.get("cache-control")).toBe("private, no-store");

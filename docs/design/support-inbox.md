@@ -45,8 +45,8 @@ navigated with Back.
    solid primary pill, too heavy for a dense list. Add a `variant="underline"`
    size `sm`: text tabs with a 2px primary bottom border on active, counts
    in a `Badge` (`secondary`, `light`). Keep the Radix Tabs semantics.
-4. **List**: independently scrolling `<ul>`, oldest conversation first
-   (creation order on every tab; replies never reorder it, issue #199).
+4. **List**: independently scrolling `<ul>`, oldest last message first on
+   every tab; a new message moves its row to the end (OQ1).
 5. **Footer loader**: cursor pagination with a "Load more" button. It also
    auto-loads with an IntersectionObserver, and the button remains for
    keyboard and screen-reader users. Page size ~30. Do not use the theme
@@ -198,7 +198,7 @@ wide for a list pane.
 ## Not in V1
 
 Assignment/"Mine" views, priority, SLAs, bulk selection and bulk actions,
-saved views, tag filter, channel filter, sort options beyond creation order,
+saved views, tag filter, channel filter, sort options beyond last-message order,
 per-agent unread tracking, collision detection, snooze, cross-Product
 Contact history, split inbox per agent, CSV export (PRD "Later").
 

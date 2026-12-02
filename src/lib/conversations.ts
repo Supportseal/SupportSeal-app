@@ -635,10 +635,11 @@ export async function listConversations(
 
   const rows = await prisma.conversation.findMany({
     where,
-    // Oldest first on every tab (#199): the queue reads top-down as a
-    // workload and replies never reorder it. The id tiebreak keeps the
-    // cursor pagination deterministic when createdAt ties.
-    orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+    // Oldest last message first on every tab (OQ1): the row times read
+    // top-down in order and the longest-waiting thread leads; a new message
+    // moves its row to the bottom. The id tiebreak keeps the cursor
+    // pagination deterministic when lastMessageAt ties.
+    orderBy: [{ lastMessageAt: "asc" }, { id: "asc" }],
     take: limit + 1,
     ...(input.cursor ? { cursor: { id: input.cursor }, skip: 1 } : {}),
     include: {

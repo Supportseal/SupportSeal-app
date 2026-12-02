@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { InboxListClient, reconcileInboxPages, type InboxPage } from "@/lib/inbox-list-client";
 
-// Rows are ordered by creation, oldest first: a higher id is a newer ticket.
+// Rows are ordered by last message, oldest first: a higher id has a newer last message.
 type Item = { id: string; createdAt: string; lastMessageAt: string; preview: string };
 const item = (id: number, preview = `Ticket ${id}`): Item => ({
   id: String(id),
@@ -56,15 +56,16 @@ describe("InboxListClient", () => {
     const fetchPage = vi.fn()
       .mockResolvedValueOnce(page([item(1), item(2)], "2"))
       .mockResolvedValueOnce(page([item(3), item(4)], "4"))
-      // Ticket 1 closed elsewhere: later rows shift up and the tail replied.
+      // Ticket 1 closed elsewhere: later rows shift up, and the tail's reply
+      // moved it behind ticket 5.
       .mockResolvedValueOnce(page([item(2), item(3)], "3"))
-      .mockResolvedValueOnce(page([replied, item(5)], "5"))
+      .mockResolvedValueOnce(page([item(5), replied], "5"))
       .mockResolvedValueOnce(page([item(6), item(7)], "7"));
     const client = new InboxListClient<Item>(fetchPage, vi.fn());
     await client.refresh();
     await client.loadMore();
     await client.refresh();
-    expect(client.state.data).toEqual(page([item(2), item(3), replied, item(5)], "5"));
+    expect(client.state.data).toEqual(page([item(2), item(3), item(5), replied], "5"));
     // The walk ended at the first page that reached past the old tail.
     expect(fetchPage).toHaveBeenCalledTimes(4);
   });
@@ -73,7 +74,7 @@ describe("InboxListClient", () => {
     const fetchPage = vi.fn()
       .mockResolvedValueOnce(page([item(1), item(3)], "3"))
       .mockResolvedValueOnce(page([item(4), item(5)], "5"))
-      // Ticket 2 was reopened and now sorts between 1 and 3.
+      // Ticket 2 was reopened and its last message sorts it between 1 and 3.
       .mockResolvedValueOnce(page([item(1), item(2)], "2"))
       .mockResolvedValueOnce(page([item(3), item(4)], "4"))
       .mockResolvedValueOnce(page([item(5), item(6)], "6"));
@@ -84,7 +85,7 @@ describe("InboxListClient", () => {
     expect(client.state.data?.items.map((row) => row.id)).toEqual(["1", "2", "3", "4", "5", "6"]);
   });
 
-  it("stops at a row created after the old tail when the old tail left the tab", async () => {
+  it("stops at a row whose last message is newer than the old tail's when the old tail left the tab", async () => {
     const fetchPage = vi.fn()
       .mockResolvedValueOnce(page([item(1), item(2)], "2"))
       .mockResolvedValueOnce(page([item(1), item(3)], "3"));
@@ -95,7 +96,7 @@ describe("InboxListClient", () => {
     expect(fetchPage).toHaveBeenCalledTimes(2);
   });
 
-  it("keeps walking through rows tied on createdAt until the old tail shows up", async () => {
+  it("keeps walking through rows tied on lastMessageAt until the old tail shows up", async () => {
     const tied = (id: number) => ({ ...item(1), id: String(id) });
     const fetchPage = vi.fn()
       .mockResolvedValueOnce(page([tied(1), tied(2), tied(3)], "3"))

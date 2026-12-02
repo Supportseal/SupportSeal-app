@@ -10,7 +10,7 @@ export default function InboxPage() {
       <EmptyState
         icon={IconMessages}
         title="Select a conversation"
-        description="Pick a conversation on the left to read and reply. The oldest are at the top; new chats and emails arrive at the bottom."
+        description="Pick a conversation on the left to read and reply. The longest waiting are at the top; any new message moves a conversation to the bottom."
         className="max-w-sm"
       />
     </div>

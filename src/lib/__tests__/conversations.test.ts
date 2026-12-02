@@ -328,19 +328,25 @@ describe("conversation lifecycle", () => {
     expect(loginSearch.items[0].contact.email).toBe("sam@example.com");
   });
 
-  it("lists conversations oldest first by creation; replies never reorder (#199)", async () => {
+  it("lists conversations by oldest last message; a new message moves a row down", async () => {
     const first = await seedConversation(alpha, alphaProductId, { body: "oldest ticket" });
     const second = await seedConversation(alpha, alphaProductId, { body: "middle ticket" });
     const third = await seedConversation(alpha, alphaProductId, { body: "newest ticket" });
-    // Creation times can tie in a fast test; pin them to a known order.
+    // Message times can tie in a fast test; pin them to a known order.
     const base = Date.now() - 3_600_000;
     for (const [index, id] of [first, second, third].entries()) {
       await db.prisma.conversation.update({
         where: { id },
-        data: { createdAt: new Date(base + index * 60_000) },
+        data: { lastMessageAt: new Date(base + index * 60_000) },
       });
     }
-    // A later message bumps lastMessageAt on the oldest ticket only.
+    expect((await listConversations({ workspaceId: alpha.workspace.id })).items.map((item) => item.id)).toEqual([
+      first,
+      second,
+      third,
+    ]);
+
+    // A later message bumps lastMessageAt on the oldest ticket, which moves it last.
     const bumped = await addCustomerMessage({
       workspaceId: alpha.workspace.id,
       conversationId: first,
@@ -348,11 +354,13 @@ describe("conversation lifecycle", () => {
       source: { kind: "visitor", visitorId: "v-oldest" },
     });
     expect(bumped.ok).toBe(true);
+    expect((await listConversations({ workspaceId: alpha.workspace.id })).items.map((item) => item.id)).toEqual([
+      second,
+      third,
+      first,
+    ]);
 
-    const all = await listConversations({ workspaceId: alpha.workspace.id });
-    expect(all.items.map((item) => item.id)).toEqual([first, second, third]);
-
-    // Every tab keeps the same creation order.
+    // Every tab uses the same order.
     await setConversationStatus({ ctx: alpha, conversationId: second, status: "PENDING" });
     await setConversationStatus({ ctx: alpha, conversationId: third, status: "CLOSED" });
     expect(

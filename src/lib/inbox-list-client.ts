@@ -1,4 +1,4 @@
-type ListItem = { id: string; createdAt: string };
+type ListItem = { id: string; lastMessageAt: string };
 type StatusMove = { from: string; to: string };
 
 export type InboxPage<T extends ListItem> = {
@@ -153,17 +153,18 @@ export class InboxListClient<T extends ListItem> {
         if (this.request !== controller) return;
         pages.push(page);
         refreshed = reconcileInboxPages(pages);
-        // Walk the previously loaded range. The list is ordered by creation
-        // (createdAt, id) and a row never moves, so the range is covered once
-        // the former tail reappears or a row created after it is reached.
-        // Rows that left the filters shift later rows up and a reopened old
-        // ticket slots in mid-list; the walk still reaches the tail either
-        // way, and refetching it drops rows that no longer match. A fixed
-        // page cap would drop loaded rows after a larger burst.
+        // Walk the previously loaded range. The list is ordered by last
+        // message (lastMessageAt, id); a new message only ever moves a row
+        // later, so the range is covered once the former tail reappears or a
+        // row whose last message is newer than the former tail's is reached.
+        // Rows that left the filters shift later rows up and a reopened
+        // ticket slots in by its last message; the walk still reaches the
+        // tail either way, and refetching it drops rows that no longer
+        // match. A fixed page cap would drop loaded rows after a larger burst.
         const tail = page.items.at(-1);
         if (!page.nextCursor || !oldest || !tail || (
           page.items.some((item) => item.id === oldest.id) ||
-          Date.parse(tail.createdAt) > Date.parse(oldest.createdAt)
+          Date.parse(tail.lastMessageAt) > Date.parse(oldest.lastMessageAt)
         )) break;
         if (cursors.has(page.nextCursor)) throw new Error("Inbox cursor did not advance");
         cursors.add(page.nextCursor);
