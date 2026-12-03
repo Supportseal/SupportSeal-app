@@ -41,9 +41,11 @@ this file keeps only what they cannot catch.
   screenshots with realistic data.
 - **Workspace isolation is a security boundary** (FR-SEC-01, ADR-0001):
   every tenant-aware operation proves Workspace ownership and
-  cross-Workspace attempts must fail. Lint guards only the v1 API; elsewhere
-  it is on you, so extend `src/lib/__tests__/cross-tenant.test.ts`. A
-  self-hosted deployment serves exactly one Workspace.
+  cross-Workspace attempts must fail. Lint stops v1 API files from touching
+  Prisma directly, but not helpers they import (for example from
+  `src/lib/products.ts`), and nothing outside v1: review those yourself and
+  extend `src/lib/__tests__/cross-tenant.test.ts`. A self-hosted deployment
+  serves exactly one Workspace.
 - **Agent-first API** (ADR-0005): the tenant comes only from the token; new
   API behaviour follows docs/agent-api-plan.md, and every UI action needs an
   API counterpart or a recorded exemption.
@@ -56,6 +58,10 @@ this file keeps only what they cannot catch.
   `src/config/session-lifetimes.ts`, the `operative` flag in
   `src/config/legal.ts`, docs/self-hosting.md, docs/add-product.md and
   `.env.example`.
+- **Origins come from the request** in widget, webhook and email code:
+  apex `/widget.js`, `/widget`, `/widget-diagnostics.js` and `/api/*` also
+  reach this app (legacy routers in `docker-compose.hosted.yml`). Lint bans
+  `NEXT_PUBLIC_APP_URL` there; a hard-coded origin is still on you.
 - Route protection lives in `src/proxy.ts`; auth is better-auth in-process
   (`src/lib/auth.ts`, ADR-0002).
 
@@ -77,9 +83,9 @@ prose here:
 - Product name rendered from `siteConfig.name`/`brand.name`, no app route
   with a marketing path, Node version in sync, Markdown links and the paths
   in this file exist: `src/__tests__/repo-guards.test.ts`.
-- v1 API reaches the database only through `scopedDb`; widget, email and
-  billing-webhook routes derive origins from the request, never
-  `NEXT_PUBLIC_APP_URL`: `eslint.config.mjs`.
+- v1 API files import no Prisma and no raw SQL (only `scopedDb`); widget,
+  email and billing-webhook routes never read `NEXT_PUBLIC_APP_URL`:
+  `eslint.config.mjs`.
 - `docs/openapi.json` matches the routes:
   `src/lib/__tests__/openapi-drift.test.ts`.
 

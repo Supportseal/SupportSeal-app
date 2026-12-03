@@ -39,6 +39,7 @@ const eslintConfig = [
       "no-restricted-syntax": [
         "error",
         { selector: "MemberExpression[property.name='NEXT_PUBLIC_APP_URL']", message: ORIGIN_FIX },
+        { selector: "MemberExpression[computed=true][property.value='NEXT_PUBLIC_APP_URL']", message: ORIGIN_FIX },
       ],
     },
   },
