@@ -125,9 +125,9 @@ describe("nextConversationAfterCloseLoading", () => {
   });
 
   describe("against the list client", () => {
-    type Item = { id: string; createdAt: string; status: "OPEN" | "PENDING" | "CLOSED" };
+    type Item = { id: string; lastMessageAt: string; status: "OPEN" | "PENDING" | "CLOSED" };
     const item = (id: number): Item => ({
-      id: String(id), createdAt: new Date(100_000 + id * 1000).toISOString(), status: "OPEN",
+      id: String(id), lastMessageAt: new Date(100_000 + id * 1000).toISOString(), status: "OPEN",
     });
     const page = (items: Item[], nextCursor: string | null = null): InboxPage<Item> => ({
       items, nextCursor, statusCounts: { OPEN: 3 },

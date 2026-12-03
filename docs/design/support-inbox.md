@@ -45,8 +45,8 @@ navigated with Back.
    solid primary pill, too heavy for a dense list. Add a `variant="underline"`
    size `sm`: text tabs with a 2px primary bottom border on active, counts
    in a `Badge` (`secondary`, `light`). Keep the Radix Tabs semantics.
-4. **List**: independently scrolling `<ul>`, oldest conversation first
-   (creation order on every tab; replies never reorder it, issue #199).
+4. **List**: independently scrolling `<ul>`, oldest last message first on
+   every tab; a new message moves its row to the end (OQ1).
 5. **Footer loader**: cursor pagination with a "Load more" button. It also
    auto-loads with an IntersectionObserver, and the button remains for
    keyboard and screen-reader users. Page size ~30. Do not use the theme
@@ -106,10 +106,10 @@ navigated with Back.
   in `<mark>`. Esc in the field clears the search. Debounce ~250ms and
   cancel stale requests.
 - **Realtime** (FR-CHAT-03, ADR-0003):
-  - A new or updated Conversation that matches scope and tab moves to the
-    top. If the list is scrolled away from the top, don't shift rows under
-    the pointer. Show a floating "n new" pill at the top of the list; clicking
-    it scrolls to top and applies the update.
+  - A new Conversation, or one that gets a new message, that matches scope
+    and tab moves to the end of the list (OQ1: oldest last message first).
+    The list refetches the loaded range on the event; the Conversation open
+    in the thread pane stays in the list after it moves.
   - A Conversation that leaves the current tab after a status change (by
     you or another agent) animates out; if it was open, it stays open in the
     thread pane.
@@ -117,7 +117,7 @@ navigated with Back.
   - **Reopen** (maintainer, 2026-09-25): a reply to a Closed Conversation, from
     the customer (chat or email) or an agent, reopens that same Conversation
     as Open; no new Conversation is created. In the list it leaves Closed
-    and appears at the top of Open like any other update.
+    and appears at the end of Open like any other new message.
 - **Status change from the list**: none in V1 beyond keyboard shortcuts on
   the selected row (below); status actions live in the Conversation header.
   After a status change the next row is selected, and a `sonner` toast
@@ -198,7 +198,7 @@ wide for a list pane.
 ## Not in V1
 
 Assignment/"Mine" views, priority, SLAs, bulk selection and bulk actions,
-saved views, tag filter, channel filter, sort options beyond creation order,
+saved views, tag filter, channel filter, sort options beyond last-message order,
 per-agent unread tracking, collision detection, snooze, cross-Product
 Contact history, split inbox per agent, CSV export (PRD "Later").
 

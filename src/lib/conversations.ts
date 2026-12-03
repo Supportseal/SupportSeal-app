@@ -612,8 +612,23 @@ export async function listConversations(
   const search = input.search?.trim();
   const ticketNumber = search ? parseTicketSearch(search) : null;
 
+  const position = input.cursor ? parseInboxCursor(input.cursor) : null;
   const where = {
     workspaceId: input.workspaceId,
+    // Keyset, not a row cursor: a new message moves a row later, and a row
+    // cursor would resume from its new position and skip the rows between.
+    ...(position
+      ? {
+          AND: [
+            {
+              OR: [
+                { lastMessageAt: { gt: position.lastMessageAt } },
+                { lastMessageAt: position.lastMessageAt, id: { gt: position.id } },
+              ],
+            },
+          ],
+        }
+      : {}),
     ...(input.status && input.status !== "ALL" ? { status: input.status } : {}),
     ...(input.productId ? { productId: input.productId } : {}),
     ...(search
@@ -635,12 +650,12 @@ export async function listConversations(
 
   const rows = await prisma.conversation.findMany({
     where,
-    // Oldest first on every tab (#199): the queue reads top-down as a
-    // workload and replies never reorder it. The id tiebreak keeps the
-    // cursor pagination deterministic when createdAt ties.
-    orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+    // Oldest last message first on every tab (OQ1): the row times read
+    // top-down in order and the longest-waiting thread leads; a new message
+    // moves its row to the bottom. The id tiebreak keeps the cursor
+    // pagination deterministic when lastMessageAt ties.
+    orderBy: [{ lastMessageAt: "asc" }, { id: "asc" }],
     take: limit + 1,
-    ...(input.cursor ? { cursor: { id: input.cursor }, skip: 1 } : {}),
     include: {
       product: { select: { id: true, name: true, primaryColor: true } },
       contact: { select: { id: true, email: true, name: true } },
@@ -673,8 +688,23 @@ export async function listConversations(
       messageCount: row._count.messages,
       tags: row.tags.map((t) => t.tag),
     })),
-    nextCursor: hasMore ? page[page.length - 1].id : null,
+    nextCursor: hasMore ? inboxCursor(page[page.length - 1]) : null,
   };
+}
+
+/** The dashboard list's cursor: the sort keys of the last row shown. */
+function inboxCursor(row: { lastMessageAt: Date; id: string }) {
+  return `${row.lastMessageAt.toISOString()}_${row.id}`;
+}
+
+/** `null` for a malformed (or pre-keyset) cursor, which then reads page one. */
+function parseInboxCursor(cursor: string): { lastMessageAt: Date; id: string } | null {
+  const split = cursor.indexOf("_");
+  if (split < 1) return null;
+  const lastMessageAt = new Date(cursor.slice(0, split));
+  const id = cursor.slice(split + 1);
+  if (Number.isNaN(lastMessageAt.getTime()) || !id) return null;
+  return { lastMessageAt, id };
 }
 
 export async function getConversationDetail(input: {

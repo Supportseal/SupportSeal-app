@@ -70,7 +70,8 @@ test.describe.serial("desk ticket list is live", () => {
       status: "OPEN",
       channel: "CHAT",
       subject: `Pagination ticket ${index}`,
-      lastMessageAt: new Date(Date.now() - (index + 1) * 60_000).toISOString(),
+      // Oldest last message first, like the real list.
+      lastMessageAt: new Date(Date.now() - (65 - index) * 60_000).toISOString(),
       product: { id: "pagination-product", name: product.name, primaryColor: "#3366ff" },
       contact: { id: `contact-${index}`, name: `Customer ${index}`, email: null },
       preview: "Pagination regression",
@@ -118,7 +119,9 @@ test.describe.serial("desk ticket list is live", () => {
         request.url().includes("/api/inbox?") &&
         new URL(request.url()).searchParams.get("cursor") === tickets[59].id,
       );
-      rows = [{ ...tickets[0], id: "pagination-new", subject: "Live arrival", lastMessageAt: new Date().toISOString() }, ...tickets];
+      // A conversation moved back to Open without a new message slots in by
+      // its (old) last message, above every loaded row.
+      rows = [{ ...tickets[0], id: "pagination-new", subject: "Live arrival", lastMessageAt: new Date(Date.now() - 120 * 60_000).toISOString() }, ...tickets];
       const frame = widgetFrame(customerPage);
       await frame.locator("#input").fill("Trigger the pagination refresh.");
       await frame.locator("#send").click();

@@ -53,7 +53,7 @@ override:
 
 | # | Question | **Default** |
 | --- | --- | --- |
-| OQ1 | List ordering | **Default:** every tab (Open/Pending/Closed, search included) lists Conversations by `createdAt` ascending — oldest first, stable: replies never reorder the queue. Alternative considered: `lastMessageAt` ascending. Creation order makes the queue read top-down as a workload. |
+| OQ1 | List ordering | **Decided (maintainer, 2026-12-02):** every tab (Open/Pending/Closed, search included) lists Conversations by `lastMessageAt` ascending, then `id` — oldest last message first, so the time shown on each row reads top-down in order and the thread that has waited longest leads; a new message (customer or agent) moves its row to the end. Replaces the 2026-10-19 default of `createdAt` ascending, whose rows showed last-message times out of order. The API list (FR-API-08) uses the same order. |
 | OQ2 | Close-loads-next | **Default:** closing the conversation open in the conversation view auto-selects the next Conversation in the same tab's order; when the closed one was last, the empty state shows; when the next page of the list cannot be loaded, the conversation still closes and the agent stays on it with a notice (never the empty state). Same behaviour on desk and phone. Closing from the list keeps the current behaviour (no navigation). |
 
 ## Keyed contact-form endpoint (issue #154, 2026-10-13)

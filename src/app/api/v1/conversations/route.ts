@@ -11,7 +11,8 @@ export const dynamic = "force-dynamic";
 const ROUTE = "/api/v1/conversations";
 
 /**
- * The Workspace's Conversations, oldest first (the inbox order, FR-API-08):
+ * The Workspace's Conversations, oldest last message first (the inbox
+ * order, FR-API-08):
  * the same filters the inbox list takes, on the scoped client, with opaque
  * signed cursors. A `productId` or `contactId` from another Workspace is the
  * uniform 404, never a quiet empty list.
@@ -30,7 +31,7 @@ export const GET = v1Route(
     const search = q?.trim();
     const binding: CursorBinding = { workspaceId: scope.workspaceId, route: ROUTE, filters: { status, productId, contactId, tag, q: search, updatedAfter } };
 
-    let position: { id: string; createdAt: Date } | null = null;
+    let position: { id: string; lastMessageAt: Date } | null = null;
     if (cursor !== undefined) {
       // Checked here, not in the schema, so an oversized cursor answers the
       // same invalid_cursor as every other wrong cursor ("and so does
@@ -38,9 +39,9 @@ export const GET = v1Route(
       if (cursor.length > MAX_CURSOR_LENGTH) return invalidCursor();
       const payload = verifyCursor(binding, cursor);
       const id = typeof payload?.id === "string" ? payload.id : null;
-      const when = typeof payload?.createdAt === "string" ? new Date(payload.createdAt) : null;
+      const when = typeof payload?.lastMessageAt === "string" ? new Date(payload.lastMessageAt) : null;
       if (id === null || when === null || Number.isNaN(when.getTime())) return invalidCursor();
-      position = { id, createdAt: when };
+      position = { id, lastMessageAt: when };
     }
 
     if (productId !== undefined && (await db.product.count({ where: { id: productId } })) === 0) {
@@ -58,10 +59,13 @@ export const GET = v1Route(
     if (tag !== undefined) narrowing.push({ tags: { some: { tag: { name: tag } } } });
     if (updatedAfter !== undefined) narrowing.push({ updatedAt: { gt: new Date(updatedAfter) } });
     if (position) {
-      // The cursor carries only the sort keys (createdAt, id) of a row the caller
+      // The cursor carries only the sort keys (lastMessageAt, id) of a row the caller
       // already saw, so a page resumes even if that row has since been deleted.
       narrowing.push({
-        OR: [{ createdAt: { gt: position.createdAt } }, { AND: [{ createdAt: position.createdAt }, { id: { gt: position.id } }] }],
+        OR: [
+          { lastMessageAt: { gt: position.lastMessageAt } },
+          { AND: [{ lastMessageAt: position.lastMessageAt }, { id: { gt: position.id } }] },
+        ],
       });
     }
     if (search) {
@@ -78,9 +82,10 @@ export const GET = v1Route(
 
     const rows = await db.conversation.findMany({
       where: narrowing.length > 0 ? { AND: narrowing } : {},
-      // Oldest first on every tab (#199): the queue reads top-down. The id
-      // tiebreak keeps pages deterministic when createdAt ties.
-      orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+      // Oldest last message first, as in the inbox (OQ1): a new message moves
+      // a Conversation to the end. The id tiebreak keeps pages deterministic
+      // when lastMessageAt ties.
+      orderBy: [{ lastMessageAt: "asc" }, { id: "asc" }],
       take: limit + 1,
       select: conversationSelect,
     });
@@ -91,7 +96,7 @@ export const GET = v1Route(
     return Response.json(
       {
         items: page.map(serializeConversation),
-        nextCursor: hasMore && last ? signCursor(binding, { id: last.id, createdAt: last.createdAt.toISOString() }) : null,
+        nextCursor: hasMore && last ? signCursor(binding, { id: last.id, lastMessageAt: last.lastMessageAt.toISOString() }) : null,
       },
       { headers: PRIVATE_NO_STORE },
     );

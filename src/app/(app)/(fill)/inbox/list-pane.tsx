@@ -98,6 +98,11 @@ export function ListPane() {
   });
   const { data, error, loadingMore, refreshing } = listState;
   const clientRef = useRef<InboxListClient<ConversationItem> | null>(null);
+  const selectedIdRef = useRef(selectedId);
+  // Declared before the refresh effect so a navigation's refresh already sees it.
+  useEffect(() => {
+    selectedIdRef.current = selectedId;
+  }, [selectedId]);
   const filtersRef = useRef<string | null>(null);
 
   useEffect(() => {
@@ -112,7 +117,7 @@ export function ListPane() {
           const response = await fetch(inboxListQuery({ status, product, q, cursor }), { signal });
           if (!response.ok) throw new Error("Couldn't load conversations");
           return (await response.json()) as InboxResponse;
-        }, setListState);
+        }, setListState, () => selectedIdRef.current);
       }
       void clientRef.current.refresh();
     });

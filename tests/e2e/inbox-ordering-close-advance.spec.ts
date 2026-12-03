@@ -3,8 +3,9 @@ import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import { onboardWorkspaceWithProduct, openWidget, uniqueAccount } from "./helpers";
 
 /**
- * Inbox ordering and close-advance (#199): every tab lists conversations
- * oldest first, and closing the thread that is open advances to the next
+ * Inbox ordering and close-advance (#199, OQ1): every tab lists
+ * conversations by oldest last message (a new message moves a row to the
+ * end), and closing the thread that is open advances to the next
  * conversation in that order — the empty state once the closed one was last.
  * Works the same on the desk (thread beside the list) and on a phone (list
  * and thread as separate screens).
@@ -30,7 +31,7 @@ test.describe.serial("inbox is oldest-first and Close advances", () => {
     productKey = await onboardWorkspaceWithProduct(agentPage, account, product);
 
     // One visitor per conversation, sent oldest first, so with the list
-    // ordered by creation the oldest ticket is the first row.
+    // ordered by last message the oldest ticket is the first row.
     for (const message of messages) {
       const context = await browser.newContext();
       visitorContexts.push(context);
@@ -52,7 +53,7 @@ test.describe.serial("inbox is oldest-first and Close advances", () => {
     page.getByRole("list", { name: "Conversations" }).getByRole("link", { name: new RegExp(text, "u") });
   const close = (page: Page) => page.getByRole("button", { name: "Close", exact: true }).click();
 
-  test("desktop: Close works the list top-down and ends on the empty state", async () => {
+  test("desktop: a new message moves a row last; Close works the list top-down", async () => {
     await agentPage.goto("/inbox");
     await expect(row(agentPage, messages[0])).toBeVisible({ timeout: 20_000 });
     await expect(row(agentPage, messages[2])).toBeVisible();
@@ -68,13 +69,25 @@ test.describe.serial("inbox is oldest-first and Close advances", () => {
     expect(secondHref).toBeTruthy();
     expect(thirdHref).toBeTruthy();
 
-    await row(agentPage, messages[0]).click();
-    await expect(agentPage).toHaveURL(new RegExp(`${firstHref}$`, "u"));
+    // A follow-up on the oldest ticket moves it to the end of the list.
+    const bump = "Still waiting on invoices";
+    const frame = await openWidget(visitorPages[0], productKey, { status: "Online" });
+    await frame.locator("#input").fill(bump);
+    await frame.locator("#send").click();
+    await expect(frame.locator("#thread")).toContainText(bump);
+    // Live re-sorting is covered by desk-live-tickets; reload so this spec
+    // does not race the stream connecting.
+    await agentPage.reload();
+    await expect(links.last()).toContainText(bump, { timeout: 20_000 });
+    await expect(links.first()).toContainText(messages[1]);
+
+    await row(agentPage, messages[1]).click();
+    await expect(agentPage).toHaveURL(new RegExp(`${secondHref}$`, "u"));
 
     await close(agentPage);
-    await expect(agentPage).toHaveURL(new RegExp(`${secondHref}$`, "u"));
-    await close(agentPage);
     await expect(agentPage).toHaveURL(new RegExp(`${thirdHref}$`, "u"));
+    await close(agentPage);
+    await expect(agentPage).toHaveURL(new RegExp(`${firstHref}$`, "u"));
     await close(agentPage);
     // The last one closed: nothing left to advance to, so the empty state.
     await expect(agentPage).toHaveURL(/\/inbox\/?(\?.*)?$/u);
@@ -84,7 +97,7 @@ test.describe.serial("inbox is oldest-first and Close advances", () => {
 
   test("mobile: Close opens the next open conversation, then returns to the list", async () => {
     // Two visitors follow up, reopening their closed conversations (a
-    // customer reply reopens a Closed conversation) in creation order.
+    // customer reply reopens a Closed conversation), oldest follow-up first.
     const followUps = ["Follow-up: exports still failing", "Follow-up: SSO is working now"];
     for (const [offset, followUp] of followUps.entries()) {
       const frame = await openWidget(visitorPages[offset + 1], productKey, { status: "Online" });

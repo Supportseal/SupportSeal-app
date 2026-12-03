@@ -448,7 +448,7 @@ describe("GET /api/v1/conversations", () => {
     (
       await db.prisma.conversation.findMany({
         where: { workspaceId: alpha.workspaceId },
-        orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+        orderBy: [{ lastMessageAt: "asc" }, { id: "asc" }],
         select: { id: true },
       })
     ).map((row) => row.id);
@@ -465,7 +465,9 @@ describe("GET /api/v1/conversations", () => {
       status: (i % 9 === 0 ? "CLOSED" : i % 5 === 0 ? "PENDING" : "OPEN") as "OPEN" | "PENDING" | "CLOSED",
       subject: i % 3 === 0 ? `Printer jam on floor ${i}` : null,
       createdAt: new Date(PAGE_BASE + i * 60_000),
-      lastMessageAt: new Date(PAGE_BASE + i * 60_000 + 30_000),
+      // The first ticket's last message is the newest, so creation order and
+      // last-message order differ.
+      lastMessageAt: new Date(PAGE_BASE + (i === 0 ? ALPHA_TOTAL * 60_000 : i * 60_000 + 30_000)),
       updatedAt: new Date(PAGE_BASE + i * 60_000 + 45_000),
     }));
     await db.prisma.conversation.createMany({ data });
@@ -477,7 +479,7 @@ describe("GET /api/v1/conversations", () => {
     await db.prisma.conversationTag.create({ data: { conversationId: first.id, tagId: vip.id } });
   });
 
-  it("lists the Workspace's Conversations oldest first with the inbox's fields", async () => {
+  it("lists the Workspace's Conversations by oldest last message with the inbox's fields", async () => {
     const response = await list(readOnly);
     expect(response.status).toBe(200);
     expect(response.headers.get("cache-control")).toBe("private, no-store");

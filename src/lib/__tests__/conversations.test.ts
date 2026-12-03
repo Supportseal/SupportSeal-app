@@ -328,19 +328,25 @@ describe("conversation lifecycle", () => {
     expect(loginSearch.items[0].contact.email).toBe("sam@example.com");
   });
 
-  it("lists conversations oldest first by creation; replies never reorder (#199)", async () => {
+  it("lists conversations by oldest last message; a new message moves a row down", async () => {
     const first = await seedConversation(alpha, alphaProductId, { body: "oldest ticket" });
     const second = await seedConversation(alpha, alphaProductId, { body: "middle ticket" });
     const third = await seedConversation(alpha, alphaProductId, { body: "newest ticket" });
-    // Creation times can tie in a fast test; pin them to a known order.
+    // Message times can tie in a fast test; pin them to a known order.
     const base = Date.now() - 3_600_000;
     for (const [index, id] of [first, second, third].entries()) {
       await db.prisma.conversation.update({
         where: { id },
-        data: { createdAt: new Date(base + index * 60_000) },
+        data: { lastMessageAt: new Date(base + index * 60_000) },
       });
     }
-    // A later message bumps lastMessageAt on the oldest ticket only.
+    expect((await listConversations({ workspaceId: alpha.workspace.id })).items.map((item) => item.id)).toEqual([
+      first,
+      second,
+      third,
+    ]);
+
+    // A later message bumps lastMessageAt on the oldest ticket, which moves it last.
     const bumped = await addCustomerMessage({
       workspaceId: alpha.workspace.id,
       conversationId: first,
@@ -348,11 +354,13 @@ describe("conversation lifecycle", () => {
       source: { kind: "visitor", visitorId: "v-oldest" },
     });
     expect(bumped.ok).toBe(true);
+    expect((await listConversations({ workspaceId: alpha.workspace.id })).items.map((item) => item.id)).toEqual([
+      second,
+      third,
+      first,
+    ]);
 
-    const all = await listConversations({ workspaceId: alpha.workspace.id });
-    expect(all.items.map((item) => item.id)).toEqual([first, second, third]);
-
-    // Every tab keeps the same creation order.
+    // Every tab uses the same order.
     await setConversationStatus({ ctx: alpha, conversationId: second, status: "PENDING" });
     await setConversationStatus({ ctx: alpha, conversationId: third, status: "CLOSED" });
     expect(
@@ -365,6 +373,30 @@ describe("conversation lifecycle", () => {
         (item) => item.id,
       ),
     ).toEqual([third]);
+  });
+
+  it("pages by (lastMessageAt, id), so a row moving later never skips the rows after it", async () => {
+    const ids: string[] = [];
+    for (let index = 0; index < 4; index += 1) {
+      ids.push(await seedConversation(alpha, alphaProductId, { body: `paged ticket ${index}` }));
+    }
+    const base = Date.now() - 7_200_000;
+    for (const [index, id] of ids.entries()) {
+      await db.prisma.conversation.update({ where: { id }, data: { lastMessageAt: new Date(base + index * 60_000) } });
+    }
+    const workspaceId = alpha.workspace.id;
+    const first = await listConversations({ workspaceId, search: "paged ticket", limit: 2 });
+    expect(first.items.map((item) => item.id)).toEqual(ids.slice(0, 2));
+    expect(first.nextCursor).not.toBeNull();
+
+    // The last row shown gets a message and moves to the end of the list.
+    await db.prisma.conversation.update({ where: { id: ids[1] }, data: { lastMessageAt: new Date() } });
+    const second = await listConversations({ workspaceId, search: "paged ticket", limit: 2, cursor: first.nextCursor });
+    expect(second.items.map((item) => item.id)).toEqual([ids[2], ids[3]]);
+
+    // A malformed (or pre-keyset) cursor reads page one instead of failing.
+    const stale = await listConversations({ workspaceId, search: "paged ticket", limit: 2, cursor: ids[0] });
+    expect(stale.items.map((item) => item.id)).toEqual([ids[0], ids[2]]);
   });
 
   it("tags conversations with workspace-scoped tag names", async () => {
