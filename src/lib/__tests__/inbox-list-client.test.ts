@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { InboxListClient, reconcileInboxPages, type InboxPage } from "@/lib/inbox-list-client";
+import { InboxListClient, KEEP_WALK_PAGES, reconcileInboxPages, type InboxPage } from "@/lib/inbox-list-client";
 
 // Rows are ordered by last message, oldest first: a higher id has a newer last message.
 type Item = { id: string; createdAt: string; lastMessageAt: string; preview: string };
@@ -127,6 +127,18 @@ describe("InboxListClient", () => {
     await client.refresh();
     expect(client.state.data?.items.map((row) => row.id)).toEqual(["1", "3", "4", "5", "2"]);
     expect(fetchPage).toHaveBeenCalledTimes(4);
+  });
+
+  it("stops looking for the open conversation a few pages past the loaded range", async () => {
+    const fetchPage = vi.fn().mockResolvedValueOnce(page([item(1), item(2)], "2"));
+    // Ticket 2 left the tab (a reply made it Pending); the tab goes on for many pages.
+    fetchPage.mockResolvedValueOnce(page([item(1), item(3)], "3"));
+    for (let n = 4; n < 40; n += 2) fetchPage.mockResolvedValueOnce(page([item(n), item(n + 1)], String(n + 1)));
+    const client = new InboxListClient<Item>(fetchPage, vi.fn(), () => "2");
+    await client.refresh();
+    await client.refresh();
+    expect(fetchPage).toHaveBeenCalledTimes(1 + 1 + KEEP_WALK_PAGES);
+    expect(client.state.data?.items.map((row) => row.id)).toEqual(["1", "3", "4", "5", "6", "7"]);
   });
 
   it("removes rows that no longer match and uses the refreshed terminal cursor", async () => {

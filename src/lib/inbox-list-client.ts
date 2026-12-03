@@ -56,6 +56,9 @@ function applyMove(counts: Record<string, number>, move: StatusMove, direction: 
   return bumpCount(bumpCount(counts, move.from, -direction), move.to, direction);
 }
 
+/** Pages a refresh may fetch past the loaded range looking for the open conversation. */
+export const KEEP_WALK_PAGES = 2;
+
 /** One request owner for both live refresh and pagination, scoped to filters. */
 export class InboxListClient<T extends ListItem> {
   state: ListState<T> = {
@@ -154,9 +157,12 @@ export class InboxListClient<T extends ListItem> {
     const previous = this.state.data;
     const oldest = previous?.items.at(-1);
     // A new message moves the open conversation past the loaded range; keep
-    // walking until it reappears so its row stays in the list (or the list
-    // ends because it left the filters).
+    // walking until it reappears so its row stays in the list — but only a
+    // few pages past the range: a reply usually moves it out of the tab
+    // (Open → Pending), and searching the whole tab on every reply would
+    // fetch every page.
     const keep = this.keepId();
+    let extraPages = 0;
     const mustFind = keep !== null && (previous?.items.some((item) => item.id === keep) ?? false);
     this.update({ refreshing: true, loadingMore: false });
     try {
@@ -178,11 +184,15 @@ export class InboxListClient<T extends ListItem> {
         // tail either way, and refetching it drops rows that no longer
         // match. A fixed page cap would drop loaded rows after a larger burst.
         const tail = page.items.at(-1);
-        if (!page.nextCursor || !oldest || !tail || (
-          (page.items.some((item) => item.id === oldest.id) ||
-            Date.parse(tail.lastMessageAt) > Date.parse(oldest.lastMessageAt)) &&
-          (!mustFind || refreshed.items.some((item) => item.id === keep))
-        )) break;
+        if (!page.nextCursor || !oldest || !tail) break;
+        const rangeCovered =
+          page.items.some((item) => item.id === oldest.id) ||
+          Date.parse(tail.lastMessageAt) > Date.parse(oldest.lastMessageAt);
+        if (rangeCovered) {
+          if (!mustFind || refreshed.items.some((item) => item.id === keep)) break;
+          if (extraPages >= KEEP_WALK_PAGES) break;
+          extraPages += 1;
+        }
         if (cursors.has(page.nextCursor)) throw new Error("Inbox cursor did not advance");
         cursors.add(page.nextCursor);
         cursor = page.nextCursor;
