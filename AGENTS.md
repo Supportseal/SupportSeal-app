@@ -84,8 +84,9 @@ prose here:
   with a marketing path, Node version in sync, Markdown links and the paths
   in this file exist: `src/__tests__/repo-guards.test.ts`.
 - v1 API files import no Prisma and no raw SQL (only `scopedDb`); widget,
-  email and billing-webhook routes never read `NEXT_PUBLIC_APP_URL`:
-  `eslint.config.mjs`.
+  email and billing-webhook route files neither import `appConfig` nor read
+  `process.env.NEXT_PUBLIC_APP_URL` directly (helpers they import are not
+  checked): `eslint.config.mjs`.
 - `docs/openapi.json` matches the routes:
   `src/lib/__tests__/openapi-drift.test.ts`.
 
