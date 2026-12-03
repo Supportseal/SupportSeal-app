@@ -1,3 +1,4 @@
+import { brand } from "@/lib/brand";
 import { inboundDomain, managedSender } from "@/lib/email/addresses";
 
 /**
@@ -96,9 +97,9 @@ export function detectInboundLoop(input: {
   // The stamp's value is the sending instance's mail domain: only OUR stamp is
   // a loop. Mail from another SupportSeal instance is a genuine message.
   if (headers.xSupportSeal?.trim().toLowerCase() === inboundDomain().toLowerCase()) {
-    return "mail loop: carries our X-SupportSeal stamp (sent by this SupportSeal instance)";
+    return `mail loop: carries our ${LOOP_HEADER} stamp (sent by this ${brand.name} instance)`;
   }
-  if (isOurMessageId(headers.messageId)) return "mail loop: Message-ID was issued by this SupportSeal instance";
+  if (isOurMessageId(headers.messageId)) return `mail loop: Message-ID was issued by this ${brand.name} instance`;
   if (isAutomaticMail(headers)) return "auto-response (Auto-Submitted/Precedence/X-Autoreply)";
   if (isOwnAddress(input.from, input.product)) {
     return "mail loop: sender is this Product's own support/forwarding address";

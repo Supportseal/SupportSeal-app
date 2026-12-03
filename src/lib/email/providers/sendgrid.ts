@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 
+import { brand } from "@/lib/brand";
 import type { OutboundPayload, OutboundTransport } from "@/lib/email/outbound";
 import {
   parseAddress,
@@ -235,7 +236,7 @@ export function parseSendgridInbound(
     else if (!fields.has(part.name)) fields.set(part.name, part.data);
   }
   if (fields.has("email") && !fields.has("text") && !fields.has("html")) {
-    throw new Error('Inbound Parse "Send Raw" is enabled; disable it (SupportSeal expects parsed fields)');
+    throw new Error(`Inbound Parse "Send Raw" is enabled; disable it (${brand.name} expects parsed fields)`);
   }
 
   const charsets = jsonObject(fields.get("charsets")?.toString("utf8") ?? null);

@@ -1,0 +1,112 @@
+/**
+ * Repository rules that used to live only as prose in AGENTS.md. Each test
+ * names the rule it enforces; a failure message says how to fix it.
+ */
+import fs from "node:fs";
+import path from "node:path";
+
+import ts from "typescript";
+import { describe, expect, it } from "vitest";
+
+const ROOT = path.resolve(__dirname, "../..");
+
+function walk(dir: string, keep: (file: string) => boolean, out: string[] = []): string[] {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (["node_modules", ".git", ".next", "generated", ".dev-data"].includes(entry.name)) continue;
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) walk(full, keep, out);
+    else if (keep(full)) out.push(full);
+  }
+  return out;
+}
+
+const rel = (file: string) => path.relative(ROOT, file).split(path.sep).join("/");
+
+describe("brand name comes from config (AGENTS.md: never hard-code it)", () => {
+  // Identifiers that are part of a public contract, not the display name:
+  // the widget's global JS API, the developer-context API, the loop-guard
+  // mail header, and the GitHub repository slug.
+  const ALLOWED = [/SupportSealWidget/g, /window\.SupportSeal\b/g, /X-SupportSeal/g, /Supportseal\/SupportSeal-app/g];
+  const SOURCE = /\.(ts|tsx)$/;
+  const isProductionSource = (file: string) =>
+    SOURCE.test(file) && !/__tests__|\.test\.tsx?$/.test(file) && !file.endsWith(`${path.sep}lib${path.sep}brand.ts`);
+
+  it("no user-facing string or JSX text contains the literal product name", () => {
+    const offenders: string[] = [];
+    for (const file of walk(path.join(ROOT, "src"), isProductionSource)) {
+      const text = fs.readFileSync(file, "utf8");
+      if (!text.includes("SupportSeal")) continue;
+      const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, file.endsWith("x") ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
+      const visit = (node: ts.Node) => {
+        if (ts.isStringLiteralLike(node) || ts.isJsxText(node) || ts.isTemplateLiteralToken(node)) {
+          const value = ALLOWED.reduce((acc, re) => acc.replace(re, ""), node.getText(source));
+          if (value.includes("SupportSeal")) {
+            const { line } = source.getLineAndCharacterOfPosition(node.getStart(source));
+            offenders.push(`${rel(file)}:${line + 1}`);
+          }
+        }
+        ts.forEachChild(node, visit);
+      };
+      visit(source);
+    }
+    expect(offenders, "Render the name from siteConfig.name or brand.name (src/lib/brand.ts)").toEqual([]);
+  });
+});
+
+describe("no marketing pages in the app (AGENTS.md: marketing lives in supportseal-marketing)", () => {
+  const MARKETING_SEGMENTS = new Set([
+    "pricing", "features", "open-source", "privacy", "terms", "legal", "blog",
+    "about", "compare", "alternatives", "guides", "changelog",
+  ]);
+
+  it("no app route uses a marketing path segment", () => {
+    const routes = walk(path.join(ROOT, "src/app"), (f) => /[/\\](page|route)\.tsx?$/.test(f));
+    const offenders = routes.filter((file) =>
+      rel(path.dirname(file)).split("/").some((segment) => MARKETING_SEGMENTS.has(segment)),
+    );
+    expect(offenders.map(rel), "Marketing pages belong in the supportseal-marketing repository").toEqual([]);
+  });
+});
+
+describe("Node version agrees everywhere", () => {
+  it(".nvmrc, package.json engines, CI and the Dockerfile name the same major", () => {
+    const nvmrc = fs.readFileSync(path.join(ROOT, ".nvmrc"), "utf8").trim();
+    const major = Number(nvmrc.replace(/^v/, "").split(".")[0]);
+    const engines: string = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8")).engines.node;
+    const [, min, max] = engines.match(/>=\s*(\d+)[^<]*<\s*(\d+)/) ?? [];
+    expect(major).toBeGreaterThanOrEqual(Number(min));
+    expect(major).toBeLessThan(Number(max));
+    const ci = fs.readFileSync(path.join(ROOT, ".github/workflows/ci.yml"), "utf8");
+    for (const [, version] of ci.matchAll(/node-version:\s*["']?(\d+)/g)) expect(Number(version)).toBe(major);
+    const dockerfile = fs.readFileSync(path.join(ROOT, "Dockerfile"), "utf8");
+    expect(dockerfile).toMatch(new RegExp(`ARG NODE_VERSION=${major}\\b`));
+  });
+});
+
+describe("docs links resolve", () => {
+  it("every relative Markdown link points at a file that exists", () => {
+    const docs = walk(ROOT, (f) => f.endsWith(".md") && !rel(f).startsWith("src/content/"));
+    const broken: string[] = [];
+    for (const file of docs) {
+      const text = fs.readFileSync(file, "utf8");
+      for (const [, target] of text.matchAll(/\]\(([^)\s#]+)(?:#[^)]*)?\)/g)) {
+        if (/^[a-z][a-z+.-]*:/i.test(target) || target.startsWith("/")) continue;
+        if (!fs.existsSync(path.resolve(path.dirname(file), decodeURI(target)))) broken.push(`${rel(file)} -> ${target}`);
+      }
+    }
+    expect(broken).toEqual([]);
+  });
+});
+
+describe("AGENTS.md stays true", () => {
+  it("every repository path it names in backticks exists", () => {
+    const text = fs.readFileSync(path.join(ROOT, "AGENTS.md"), "utf8");
+    const missing: string[] = [];
+    for (const [, raw] of text.matchAll(/`((?:src|docs|scripts|prisma|tests|\.github)\/[^`\s*<>{}]+)`/g)) {
+      const target = raw.replace(/[:#].*$/, "");
+      if (target.startsWith("src/generated")) continue; // gitignored, created by prisma generate
+      if (!fs.existsSync(path.join(ROOT, target))) missing.push(target);
+    }
+    expect(missing, "Update AGENTS.md when a file moves").toEqual([]);
+  });
+});

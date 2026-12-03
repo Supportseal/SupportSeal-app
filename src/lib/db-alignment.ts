@@ -1,4 +1,5 @@
 import type { PrismaClient } from "@/generated/prisma/client";
+import { brand } from "@/lib/brand";
 
 /**
  * Database clock/timezone alignment guard (ADR-0003 spike finding, issue #2):
@@ -41,7 +42,7 @@ export function evaluateDbAlignment(input: {
     const minutes = Math.round(Math.abs(input.tzOffsetSeconds) / 60);
     warnings.push(
       `database session timezone is not UTC (offset ${input.tzOffsetSeconds >= 0 ? "+" : "-"}${minutes}min); ` +
-        "SupportSeal requires timezone=UTC (the docker-compose database defaults to UTC); " +
+        `${brand.name} requires timezone=UTC (the docker-compose database defaults to UTC); ` +
         "conversation streams can silently drop messages otherwise",
     );
   }
