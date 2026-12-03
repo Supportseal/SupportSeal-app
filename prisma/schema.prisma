@@ -299,6 +299,7 @@ model ChatVisitor {
   conversation Conversation? @relation(fields: [conversationId], references: [id], onDelete: SetNull)
 
   @@index([productId])
+  @@index([conversationId, lastSeenAt])
   @@map("chat_visitors")
 }
 
