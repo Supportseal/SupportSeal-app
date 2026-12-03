@@ -28,6 +28,12 @@ describe("inbox reconciliation", () => {
     ])).toEqual(page([item(0), item(1, "Fresh"), item(2)], "2"));
   });
 
+  it("moves a row to its later position when a later page has a newer last message", () => {
+    const moved = { ...item(1), lastMessageAt: new Date(900_000).toISOString() };
+    expect(reconcileInboxPages([page([item(1), item(2)], "2"), page([item(3), moved], "1")]).items)
+      .toEqual([item(2), item(3), moved]);
+  });
+
   it("handles an exhausted empty page without dropping earlier rows", () => {
     expect(reconcileInboxPages([page([item(1)], "1"), page([])]))
       .toEqual(page([item(1)]));
@@ -106,6 +112,21 @@ describe("InboxListClient", () => {
     await client.refresh();
     await client.refresh();
     expect(client.state.data?.items).toEqual([tied(1), tied(2), tied(3), item(4)]);
+  });
+
+  it("keeps walking until the open conversation reappears after it moved past the loaded range", async () => {
+    const moved = { ...item(2), lastMessageAt: new Date(900_000).toISOString() };
+    const fetchPage = vi.fn()
+      .mockResolvedValueOnce(page([item(1), item(2)], "2"))
+      // Ticket 2 (open in the thread pane) got a message and moved to the end.
+      .mockResolvedValueOnce(page([item(1), item(3)], "3"))
+      .mockResolvedValueOnce(page([item(4), item(5)], "5"))
+      .mockResolvedValueOnce(page([moved]));
+    const client = new InboxListClient<Item>(fetchPage, vi.fn(), () => "2");
+    await client.refresh();
+    await client.refresh();
+    expect(client.state.data?.items.map((row) => row.id)).toEqual(["1", "3", "4", "5", "2"]);
+    expect(fetchPage).toHaveBeenCalledTimes(4);
   });
 
   it("removes rows that no longer match and uses the refreshed terminal cursor", async () => {

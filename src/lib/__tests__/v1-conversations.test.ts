@@ -465,7 +465,9 @@ describe("GET /api/v1/conversations", () => {
       status: (i % 9 === 0 ? "CLOSED" : i % 5 === 0 ? "PENDING" : "OPEN") as "OPEN" | "PENDING" | "CLOSED",
       subject: i % 3 === 0 ? `Printer jam on floor ${i}` : null,
       createdAt: new Date(PAGE_BASE + i * 60_000),
-      lastMessageAt: new Date(PAGE_BASE + i * 60_000 + 30_000),
+      // The first ticket's last message is the newest, so creation order and
+      // last-message order differ.
+      lastMessageAt: new Date(PAGE_BASE + (i === 0 ? ALPHA_TOTAL * 60_000 : i * 60_000 + 30_000)),
       updatedAt: new Date(PAGE_BASE + i * 60_000 + 45_000),
     }));
     await db.prisma.conversation.createMany({ data });

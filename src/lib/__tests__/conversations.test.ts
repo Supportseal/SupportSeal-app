@@ -375,6 +375,30 @@ describe("conversation lifecycle", () => {
     ).toEqual([third]);
   });
 
+  it("pages by (lastMessageAt, id), so a row moving later never skips the rows after it", async () => {
+    const ids: string[] = [];
+    for (let index = 0; index < 4; index += 1) {
+      ids.push(await seedConversation(alpha, alphaProductId, { body: `paged ticket ${index}` }));
+    }
+    const base = Date.now() - 7_200_000;
+    for (const [index, id] of ids.entries()) {
+      await db.prisma.conversation.update({ where: { id }, data: { lastMessageAt: new Date(base + index * 60_000) } });
+    }
+    const workspaceId = alpha.workspace.id;
+    const first = await listConversations({ workspaceId, search: "paged ticket", limit: 2 });
+    expect(first.items.map((item) => item.id)).toEqual(ids.slice(0, 2));
+    expect(first.nextCursor).not.toBeNull();
+
+    // The last row shown gets a message and moves to the end of the list.
+    await db.prisma.conversation.update({ where: { id: ids[1] }, data: { lastMessageAt: new Date() } });
+    const second = await listConversations({ workspaceId, search: "paged ticket", limit: 2, cursor: first.nextCursor });
+    expect(second.items.map((item) => item.id)).toEqual([ids[2], ids[3]]);
+
+    // A malformed (or pre-keyset) cursor reads page one instead of failing.
+    const stale = await listConversations({ workspaceId, search: "paged ticket", limit: 2, cursor: ids[0] });
+    expect(stale.items.map((item) => item.id)).toEqual([ids[0], ids[2]]);
+  });
+
   it("tags conversations with workspace-scoped tag names", async () => {
     const conversationId = await seedConversation(alpha, alphaProductId, { body: "tag me" });
 

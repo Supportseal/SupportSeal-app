@@ -21,14 +21,23 @@ type ListState<T extends ListItem> = {
   refreshing: boolean;
 };
 
-/** Preserve server order and the first (newest fetched) copy of each row. */
+/**
+ * Preserve server order and the first (newest fetched) copy of each row —
+ * unless a later page has the row with a newer last message: a message moved
+ * it, so that copy and its later position win.
+ */
 export function reconcileInboxPages<T extends ListItem>(
   pages: InboxPage<T>[],
 ): InboxPage<T> {
   const items = new Map<string, T>();
   for (const page of pages) {
     for (const item of page.items) {
-      if (!items.has(item.id)) items.set(item.id, item);
+      const seen = items.get(item.id);
+      if (!seen) items.set(item.id, item);
+      else if (Date.parse(item.lastMessageAt) > Date.parse(seen.lastMessageAt)) {
+        items.delete(item.id);
+        items.set(item.id, item);
+      }
     }
   }
   return {
@@ -61,6 +70,8 @@ export class InboxListClient<T extends ListItem> {
   constructor(
     private readonly fetchPage: (cursor: string | undefined, signal: AbortSignal) => Promise<InboxPage<T>>,
     private readonly publish: (state: ListState<T>) => void,
+    /** The row the agent has open; a refresh keeps walking until it shows up again. */
+    private readonly keepId: () => string | null = () => null,
   ) {}
 
   cancel() {
@@ -142,6 +153,11 @@ export class InboxListClient<T extends ListItem> {
     this.request = controller;
     const previous = this.state.data;
     const oldest = previous?.items.at(-1);
+    // A new message moves the open conversation past the loaded range; keep
+    // walking until it reappears so its row stays in the list (or the list
+    // ends because it left the filters).
+    const keep = this.keepId();
+    const mustFind = keep !== null && (previous?.items.some((item) => item.id === keep) ?? false);
     this.update({ refreshing: true, loadingMore: false });
     try {
       const pages: InboxPage<T>[] = [];
@@ -163,8 +179,9 @@ export class InboxListClient<T extends ListItem> {
         // match. A fixed page cap would drop loaded rows after a larger burst.
         const tail = page.items.at(-1);
         if (!page.nextCursor || !oldest || !tail || (
-          page.items.some((item) => item.id === oldest.id) ||
-          Date.parse(tail.lastMessageAt) > Date.parse(oldest.lastMessageAt)
+          (page.items.some((item) => item.id === oldest.id) ||
+            Date.parse(tail.lastMessageAt) > Date.parse(oldest.lastMessageAt)) &&
+          (!mustFind || refreshed.items.some((item) => item.id === keep))
         )) break;
         if (cursors.has(page.nextCursor)) throw new Error("Inbox cursor did not advance");
         cursors.add(page.nextCursor);

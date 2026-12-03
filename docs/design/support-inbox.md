@@ -106,10 +106,10 @@ navigated with Back.
   in `<mark>`. Esc in the field clears the search. Debounce ~250ms and
   cancel stale requests.
 - **Realtime** (FR-CHAT-03, ADR-0003):
-  - A new or updated Conversation that matches scope and tab moves to the
-    top. If the list is scrolled away from the top, don't shift rows under
-    the pointer. Show a floating "n new" pill at the top of the list; clicking
-    it scrolls to top and applies the update.
+  - A new Conversation, or one that gets a new message, that matches scope
+    and tab moves to the end of the list (OQ1: oldest last message first).
+    The list refetches the loaded range on the event; the Conversation open
+    in the thread pane stays in the list after it moves.
   - A Conversation that leaves the current tab after a status change (by
     you or another agent) animates out; if it was open, it stays open in the
     thread pane.
@@ -117,7 +117,7 @@ navigated with Back.
   - **Reopen** (maintainer, 2026-09-25): a reply to a Closed Conversation, from
     the customer (chat or email) or an agent, reopens that same Conversation
     as Open; no new Conversation is created. In the list it leaves Closed
-    and appears at the top of Open like any other update.
+    and appears at the end of Open like any other new message.
 - **Status change from the list**: none in V1 beyond keyboard shortcuts on
   the selected row (below); status actions live in the Conversation header.
   After a status change the next row is selected, and a `sonner` toast
