@@ -709,7 +709,7 @@
             "$ref": "#/components/responses/InternalError"
           }
         },
-        "description": "The inbox list for agents (FR-API-08): the same filters the dashboard takes, oldest last message first (a new message moves a Conversation to the end), on the token's Workspace only. Pagination: `limit` (1-100, default 25) and the opaque, signed `cursor` from the previous response's `nextCursor`; cursors are bound to the Workspace, the endpoint and the exact filter set, so a cursor from another list (or another Workspace) is a `400 invalid_cursor`. Lists never return a total.",
+        "description": "The inbox list for agents (FR-API-08): the same filters the dashboard takes, oldest last message first (a new message moves a Conversation to the end), on the token's Workspace only. Pagination: `limit` (1-100, default 25) and the opaque, signed `cursor` from the previous response's `nextCursor`; cursors are bound to the Workspace, the endpoint and the exact filter set, so a cursor from another list (or another Workspace) is a `400 invalid_cursor`. A Conversation that gets a message while you page moves past the cursor and appears again on a later page, so dedupe by `id`. Lists never return a total.",
         "security": [
           {
             "bearerAuth": []
