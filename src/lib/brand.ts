@@ -1,6 +1,6 @@
 /**
  * Central brand configuration for SupportSeal. Never hard-code the product
- * name elsewhere; import it from here (see the brand invariant in AGENTS.md).
+ * name elsewhere; import it from here (src/__tests__/repo-guards.test.ts checks).
  */
 export function resolveBrand(rawName: string | undefined = process.env.NEXT_PUBLIC_APP_NAME) {
   return {

@@ -55,8 +55,8 @@ requirements. [docs/open-questions.md](docs/open-questions.md) records
 decisions taken and maintainer-overridable defaults;
 [docs/architecture.md](docs/architecture.md) covers technical direction and
 [docs/adr/](docs/adr) the accepted decisions. [AGENTS.md](AGENTS.md)
-summarises architecture, safety constraints and the verification rules for
-coding agents and contributors.
+lists the commands, the safety rules no check catches and the checks that
+enforce the rest, for coding agents and contributors.
 
 ## Contributing
 

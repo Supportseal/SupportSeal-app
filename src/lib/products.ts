@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
 
+import { brand } from "@/lib/brand";
 import { prisma } from "@/lib/prisma";
 import { invalidateProductLookups } from "@/lib/product-lookup-cache";
 import { generateInboundLocalPart } from "@/lib/email/inbound";
@@ -106,7 +107,7 @@ export function normalizeSupportEmail(
   if (isOwnAddress(value, { inboundEmail: product.inboundEmail })) {
     return {
       ok: false,
-      error: "That is the address SupportSeal generated for forwarding. Enter the support address your customers write to instead.",
+      error: `That is the address ${brand.name} generated for forwarding. Enter the support address your customers write to instead.`,
     };
   }
   return { ok: true, email: value };

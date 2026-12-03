@@ -15,7 +15,7 @@ npm run db:dev     # local PGlite database in .dev-data/ — no DATABASE_URL nee
 npm run dev        # http://localhost:3000
 ```
 
-Node ≥22 (<25) and npm. Full setup, architecture and verification detail
+Node ≥22 (<25) and npm. Setup, verification and the rules no check catches
 lives in [AGENTS.md](AGENTS.md).
 
 ## Before you send a PR
