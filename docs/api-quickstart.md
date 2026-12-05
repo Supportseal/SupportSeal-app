@@ -40,7 +40,8 @@ It prints `"SupportSeal Workspace API"` and your own base URL.
 
 1. Sign in as a Workspace admin and open **Settings → API tokens**.
 2. Enter a **Name** (for example `Provisioning script`), optionally an
-   **Expires** date, and choose **Create token**.
+   **Expires** date, leave **Permissions** as they start (this guide needs
+   them), and choose **Create token**.
 3. Copy the token (`ss_live_…`) now. It is shown **once**; only its hash is
    stored, so a lost token cannot be recovered. Revoke it and create another.
 
@@ -656,7 +657,7 @@ Every failure from the API has one JSON shape. Branch on `code`, never on
 | 400 | `invalid_request` | Body is not JSON, is over 64 KiB, has an unknown field, a domain list longer than 100 entries, a bad value, the same domain in `addDomains` and `removeDomains`, or (`PATCH`) changes nothing. `details[].field` names the field when one is at fault (not for invalid JSON or an oversized body). | Fix the named field and resend. |
 | 400 | `invalid_cursor` | The `cursor` is not one this Workspace minted for this endpoint and filter set: garbage, tampered or truncated, from another Workspace, or reused with different filters. | Send back the previous response's `nextCursor` unchanged, with the same filters (step 7); otherwise start again from the first page. |
 | 401 | `unauthorized` | Token missing, malformed, unknown, revoked or expired (all look identical), or a write came without a token. Carries `WWW-Authenticate: Bearer` (except for a cookie read that is not signed in). | Send `Authorization: Bearer $SUPPORTSEAL_TOKEN`; if it was revoked or expired, create a new token (step 1). |
-| 403 | `insufficient_scope` | The token lacks the scope the call needs (`products:write` for Products, `conversations:read` for reading Conversations, their Messages and the Workspace's tags, `conversations:reply` for replies, `conversations:write` for notes, status and tags, `contacts:read` for Contacts). Tokens created in the dashboard carry the Product, both conversation write scopes and `contacts:read`, and both reply and write imply `conversations:read`, so seeing this means a token created before those scopes existed, or a modified deployment. | Create a fresh token in **Settings → API tokens** and use that. |
+| 403 | `insufficient_scope` | The token lacks the scope the call needs (`products:write` for Products, `conversations:read` for reading Conversations, their Messages and the Workspace's tags, `conversations:reply` for replies, `conversations:write` for notes, status and tags, `contacts:read` for Contacts). The admin picks a token's permissions when creating it, so this usually means a preset or pick without that permission (Read only and Support agent cannot change Products). | Check the token's `scopes` with `GET /api/v1/whoami` or its **Can:** line in **Settings → API tokens**, then create a token with the missing permission ticked and revoke the old one. |
 | 403 | `forbidden` | A signed-in session that is not a Workspace admin (reads with a cookie only). | Use an admin account, or a token. |
 | 402 | `service_paused` | `POST …/messages` with `kind: "reply"` while a Free-plan Workspace has used its monthly allowance. Nothing was stored. Notes keep working. | Show the `message` to your user; the Workspace must upgrade or wait for the next period. |
 | 404 | `not_found` | The id does not exist or belongs to another Workspace (indistinguishable). | Check the id and that the token belongs to the right Workspace. |
