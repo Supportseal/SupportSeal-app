@@ -599,14 +599,21 @@ export async function patchProduct(input: {
 
   // The unique (productId, domain) index keeps skipDuplicates race-safe. A write
   // that would carry nothing is never issued.
-  // Archiving keeps its first timestamp: re-archiving an archived Product is a no-op.
-  const archive =
-    input.archived === undefined || input.archived === (product.archivedAt !== null)
-      ? {}
-      : { archivedAt: input.archived ? new Date() : null };
   const writes = [];
-  if (Object.keys(data).length > 0 || Object.keys(archive).length > 0) {
-    writes.push(prisma.product.updateMany({ where: { id: product.id, workspaceId }, data: { ...data, ...archive } }));
+  if (Object.keys(data).length > 0) {
+    writes.push(prisma.product.updateMany({ where: { id: product.id, workspaceId }, data }));
+  }
+  // Archiving keeps its first timestamp: re-archiving an archived Product is a
+  // no-op. The archive write is conditional on the current state, so of two
+  // concurrent archive requests only the first sets the time; the other
+  // matches no row while the rest of its PATCH still applies.
+  if (input.archived !== undefined && input.archived !== (product.archivedAt !== null)) {
+    writes.push(
+      prisma.product.updateMany({
+        where: { id: product.id, workspaceId, archivedAt: input.archived ? null : { not: null } },
+        data: { archivedAt: input.archived ? new Date() : null },
+      }),
+    );
   }
   if (removing.domains.length > 0) {
     writes.push(

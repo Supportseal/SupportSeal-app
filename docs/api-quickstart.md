@@ -675,8 +675,8 @@ curl --fail-with-body -sS -X POST "$SUPPORTSEAL_URL/api/products/$PRODUCT_ID/inb
 `diagnosticsEnabled` is read-only here. Browser diagnostics are switched on in
 the dashboard, because enabling them records which person took on the
 disclosure duties, and a token is not a person. Rotating the form key and the
-identity secret are dashboard-only for the same kind of reason: they are true
-secrets and are never sent through the API.
+identity secret are dashboard-only for now. Product responses carry the form
+key (it is public in your form's HTML) but never the identity secret.
 
 ## Errors
 

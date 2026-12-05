@@ -103,7 +103,7 @@ that names a field. Responses are `private, no-store`.
 
 | Status | `code` | Meaning |
 | --- | --- | --- |
-| `400` | `invalid_request` | The body is not valid JSON, is too large (64 KiB), has an unknown field, a domain list longer than 100 entries, a value fails validation, or a `PATCH` changes nothing (none of `name`, `primaryColor`, `supportEmail`, a non-empty `addDomains` or a non-empty `removeDomains`). `details` names the offending field. |
+| `400` | `invalid_request` | The body is not valid JSON, is too large (64 KiB), has an unknown field, a domain list longer than 100 entries, a value fails validation, or a `PATCH` names no change (none of `name`, `primaryColor`, `supportEmail`, `greeting`, a non-empty `addDomains`, a non-empty `removeDomains`, `archived` or `escalation`). Sending a field with its current value, such as `archived: false` on a live Product, is accepted and changes nothing. `details` names the offending field. |
 | `400` | `invalid_cursor` | Every paginated list (`/api/v1/conversations`, `/api/v1/conversations/{id}/messages`, `/api/v1/contacts`, `/api/v1/tags`): the `cursor` is garbage, tampered or truncated, was minted for another Workspace, endpoint or filter set, or is reused with different filters. Start again from the first page. |
 | `401` | `unauthorized` | The token is missing the `Bearer` scheme, malformed, unknown, revoked or expired, or a write came without a token. All token failures look identical on purpose. Carries `WWW-Authenticate: Bearer`. |
 | `403` | `insufficient_scope` | The token is valid but lacks the scope the endpoint needs. |
