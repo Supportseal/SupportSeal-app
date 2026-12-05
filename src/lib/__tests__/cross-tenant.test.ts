@@ -189,6 +189,25 @@ describe("cross-tenant matrix (docs/FRD.md, FR-SEC-01)", () => {
     expect(await resolveVisitorSession(betaProductByKey, alphaToken)).toBeNull();
   });
 
+  it("API token permissions: Beta's admin cannot change Alpha's token", async () => {
+    const s = await seed();
+    const { generateApiToken, updateApiTokenScopes } = await import("@/lib/api-tokens");
+    const { tokenHash, lastFour } = generateApiToken();
+    const alphaToken = await prisma.apiToken.create({
+      data: { workspaceId: s.alpha.id, name: "alpha agent", tokenHash, lastFour, scopes: ["products:read"] },
+    });
+    const result = await updateApiTokenScopes({
+      workspaceId: s.beta.id,
+      actorRole: "ADMIN",
+      tokenId: alphaToken.id,
+      scopes: ["conversations:reply", "products:secrets"],
+      request: { headers: new Headers() },
+    });
+    expect(result).toEqual({ ok: false, error: "API token not found." });
+    expect((await prisma.apiToken.findUniqueOrThrow({ where: { id: alphaToken.id } })).scopes).toEqual(["products:read"]);
+    expect(await prisma.apiAuditLog.count()).toBe(0);
+  });
+
   it("route-level: attachment ids are unguessable-scoped (visitor access matrix)", async () => {
     // Covered above at the service level; here assert the visitor binding
     // used by the download route's visitor path.

@@ -30,6 +30,15 @@ A token looks like `ss_live_` followed by 43 random characters. The fixed
 prefix lets secret scanners find leaked tokens. Keep tokens out of source
 control and client-side code.
 
+## Change a token's permissions
+
+Choose **Edit permissions** next to an active token. The same picker opens,
+ticked with what the token can do now; change it and choose **Save
+permissions**. The token keeps its secret, name and expiry, so whatever uses it
+carries on and gets the new permissions from its next request. Each change is
+recorded in the Workspace's API audit log. Revoked and expired tokens cannot be
+changed.
+
 ## Revoke a token
 
 Choose **Revoke** next to the token. It stops working immediately, and the row

@@ -6,6 +6,7 @@ import { GET as listProductsRoute } from "@/app/api/products/route";
 import {
   createApiTokenAction,
   revokeApiTokenAction,
+  updateApiTokenScopesAction,
 } from "@/app/(app)/(page)/settings/api-tokens/actions";
 import {
   LAST_USED_REFRESH_MS,
@@ -14,6 +15,7 @@ import {
   hashApiToken,
   listApiTokens,
   revokeApiToken,
+  updateApiTokenScopes,
 } from "@/lib/api-tokens";
 import { getAuth } from "@/lib/auth";
 import { WIDGET_RATE_LIMITS } from "@/lib/widget-rate-limit";
@@ -324,6 +326,86 @@ describe("revoking", () => {
   });
 });
 
+describe("editing a token's permissions", () => {
+  const headers = { headers: new Headers({ "x-forwarded-for": "198.51.100.7" }) };
+
+  it("applies new scopes from the next request, keeps the secret and records the change", async () => {
+    const { a } = await twoWorkspaces();
+    const { token, row } = await mintToken(a.id, { scopes: ["products:read"] });
+    const ip = freshIp();
+    expect((await listProductsRoute(req(token, ip))).status).toBe(200);
+
+    const result = await updateApiTokenScopes({
+      workspaceId: a.id,
+      actorRole: "ADMIN",
+      tokenId: row.id,
+      scopes: ["contacts:read", "conversations:reply"],
+      request: headers,
+    });
+    expect(result).toEqual({ ok: true, scopes: ["conversations:reply", "contacts:read"], changed: true });
+    const after = await db.prisma.apiToken.findUniqueOrThrow({ where: { id: row.id } });
+    expect(after.tokenHash).toBe(row.tokenHash);
+    expect((await listProductsRoute(req(token, ip))).status).toBe(403);
+
+    const audit = await db.prisma.apiAuditLog.findMany({ where: { workspaceId: a.id } });
+    expect(audit).toEqual([
+      expect.objectContaining({
+        tokenId: null,
+        operationId: "dashboard.updateTokenScopes",
+        resourceType: "api_token",
+        resourceId: row.id,
+        clientIp: "198.51.100.7",
+        status: 200,
+        denied: false,
+      }),
+    ]);
+
+    // Saving the same set again changes nothing and logs nothing.
+    expect(
+      await updateApiTokenScopes({
+        workspaceId: a.id,
+        actorRole: "ADMIN",
+        tokenId: row.id,
+        scopes: ["conversations:reply", "contacts:read"],
+        request: headers,
+      }),
+    ).toMatchObject({ ok: true, changed: false });
+    expect(await db.prisma.apiAuditLog.count({ where: { workspaceId: a.id } })).toBe(1);
+  });
+
+  it("refuses agents, other Workspaces, inactive tokens and empty or unknown picks", async () => {
+    const { a, b } = await twoWorkspaces();
+    const { row } = await mintToken(a.id, { scopes: ["products:read"] });
+    const revoked = await mintToken(a.id, { revokedAt: new Date() });
+    const expired = await mintToken(a.id, { expiresAt: new Date(Date.now() - 1000) });
+    const edit = (workspaceId: string, actorRole: "ADMIN" | "AGENT", tokenId: string, scopes = ["contacts:read"]) =>
+      updateApiTokenScopes({ workspaceId, actorRole, tokenId, scopes, request: headers });
+
+    expect(await edit(a.id, "AGENT", row.id)).toMatchObject({ ok: false, error: expect.stringMatching(/admin/iu) });
+    expect(await edit(b.id, "ADMIN", row.id)).toEqual({ ok: false, error: "API token not found." });
+    expect(await edit(a.id, "ADMIN", revoked.row.id)).toMatchObject({ ok: false });
+    expect(await edit(a.id, "ADMIN", expired.row.id)).toMatchObject({ ok: false });
+    expect(await edit(a.id, "ADMIN", row.id, [])).toEqual({ ok: false, error: "Choose at least one permission." });
+    expect(await edit(a.id, "ADMIN", row.id, ["tokens:admin"])).toMatchObject({ ok: false });
+
+    expect((await db.prisma.apiToken.findUniqueOrThrow({ where: { id: row.id } })).scopes).toEqual(["products:read"]);
+    expect(await db.prisma.apiAuditLog.count()).toBe(0);
+  });
+
+  it("keeps stored scopes the picker does not offer", async () => {
+    const { a } = await twoWorkspaces();
+    const { row } = await mintToken(a.id, { scopes: ["products:read", "audit:read"] });
+    const result = await updateApiTokenScopes({
+      workspaceId: a.id,
+      actorRole: "ADMIN",
+      tokenId: row.id,
+      scopes: ["contacts:read"],
+      request: headers,
+    });
+    expect(result).toMatchObject({ ok: true, scopes: ["contacts:read", "audit:read"] });
+  });
+});
+
 describe("settings actions are admin-only", () => {
   function form(fields: Record<string, string | string[]>) {
     const data = new FormData();
@@ -344,6 +426,10 @@ describe("settings actions are admin-only", () => {
     expect(row.scopes).toEqual(["conversations:read", "contacts:read"]);
     expect(state.created?.scopes).toEqual(row.scopes);
 
+    const edited = await updateApiTokenScopesAction({}, form({ tokenId: row.id, scopes: ["products:read"] }));
+    expect(edited.saved?.scopes).toEqual(["products:read"]);
+    expect((await listApiTokens(workspaceId))[0].scopes).toEqual(["products:read"]);
+
     await revokeApiTokenAction(form({ tokenId: row.id }));
     expect((await listApiTokens(workspaceId))[0].revokedAt).toBeInstanceOf(Date);
   });
@@ -361,7 +447,7 @@ describe("settings actions are admin-only", () => {
     expect(await listApiTokens(workspaceId)).toHaveLength(0);
   });
 
-  it("a non-admin member can neither create nor revoke", async () => {
+  it("a non-admin member can neither create, edit nor revoke", async () => {
     await signUpAndIn("owner@example.com");
     const owner = await seedMember("owner@example.com", "ADMIN");
     const { row } = await mintToken(owner.workspaceId);
@@ -373,18 +459,23 @@ describe("settings actions are admin-only", () => {
     expect(state.created).toBeUndefined();
     expect(state.error).toMatch(/admin/iu);
     await revokeApiTokenAction(form({ tokenId: row.id }));
+    expect((await updateApiTokenScopesAction({}, form({ tokenId: row.id, scopes: ["products:read"] }))).error).toMatch(/admin/iu);
 
     const rows = await listApiTokens(owner.workspaceId);
     expect(rows).toHaveLength(1);
     expect(rows[0].revokedAt).toBeNull();
+    expect(rows[0].scopes).toEqual(["products:write"]);
   });
 
-  it("an admin of another Workspace cannot revoke this Workspace's token", async () => {
+  it("an admin of another Workspace cannot revoke or edit this Workspace's token", async () => {
     const { a } = await twoWorkspaces();
     const { row } = await mintToken(a.id);
     headerState.cookie = await signUpAndIn("other-admin@example.com");
     await seedMember("other-admin@example.com", "ADMIN");
     await revokeApiTokenAction(form({ tokenId: row.id }));
-    expect((await db.prisma.apiToken.findUniqueOrThrow({ where: { id: row.id } })).revokedAt).toBeNull();
+    expect((await updateApiTokenScopesAction({}, form({ tokenId: row.id, scopes: ["products:read"] }))).error).toBe("API token not found.");
+    const after = await db.prisma.apiToken.findUniqueOrThrow({ where: { id: row.id } });
+    expect(after.revokedAt).toBeNull();
+    expect(after.scopes).toEqual(["products:write"]);
   });
 });

@@ -1,8 +1,10 @@
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 
-import { DEFAULT_TOKEN_SCOPES, normalizeSelectedScopes, type ApiScope } from "@/lib/api-scopes";
+import { recordDashboardWrite } from "@/lib/api/audit";
+import { DEFAULT_TOKEN_SCOPES, isSelectableScope, normalizeSelectedScopes, type ApiScope } from "@/lib/api-scopes";
 import { prisma } from "@/lib/prisma";
 import type { MembershipRole } from "@/lib/workspace";
+import { scopedDb } from "@/lib/workspace-scope";
 
 /**
  * Workspace-scoped API tokens (issue #187). A token authenticates a script as
@@ -161,4 +163,55 @@ export async function revokeApiToken(input: {
     data: { revokedAt: new Date() },
   });
   return { ok: true };
+}
+
+/**
+ * Change an active token's permissions (dashboard, admins only). The token
+ * keeps its secret, name and expiry; the new scopes apply from its next
+ * request, because every request reads them from the row. Stored scopes the
+ * picker cannot show are kept as they are, so editing never drops a
+ * permission the admin could not see. A real change is recorded in the audit
+ * log; saving the same set is a no-op.
+ */
+export async function updateApiTokenScopes(input: {
+  workspaceId: string;
+  actorRole: MembershipRole;
+  tokenId: string;
+  scopes: readonly string[];
+  request: Pick<Request, "headers">;
+}): Promise<{ ok: true; scopes: string[]; changed: boolean } | { ok: false; error: string }> {
+  if (input.actorRole !== "ADMIN") {
+    return { ok: false, error: "Only Workspace admins can change API token permissions." };
+  }
+  const picked = normalizeSelectedScopes(input.scopes);
+  if (!picked.ok) return picked;
+
+  const db = scopedDb(input.workspaceId);
+  const token = await db.apiToken.findFirst({
+    where: { id: input.tokenId },
+    select: { id: true, scopes: true, revokedAt: true, expiresAt: true },
+  });
+  if (!token) return { ok: false, error: "API token not found." };
+  if (token.revokedAt || (token.expiresAt && token.expiresAt.getTime() <= Date.now())) {
+    return { ok: false, error: "Only active tokens can be changed." };
+  }
+
+  const kept = token.scopes.filter((scope) => !isSelectableScope(scope));
+  const scopes = [...picked.scopes, ...kept];
+  const same = scopes.length === token.scopes.length && scopes.every((scope) => token.scopes.includes(scope));
+  if (same) return { ok: true, scopes: token.scopes, changed: false };
+
+  // Guarded on revokedAt so a revoke racing this edit still wins.
+  const updated = await db.apiToken.updateMany({
+    where: { id: token.id, revokedAt: null },
+    data: { scopes },
+  });
+  if (updated.count === 0) return { ok: false, error: "Only active tokens can be changed." };
+  await recordDashboardWrite(db, {
+    workspaceId: input.workspaceId,
+    operationId: "dashboard.updateTokenScopes",
+    request: input.request,
+    resource: { type: "api_token", id: token.id },
+  });
+  return { ok: true, scopes, changed: true };
 }

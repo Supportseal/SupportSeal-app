@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { isIP } from "node:net";
 
 import { clientIp } from "@/lib/client-ip";
@@ -18,7 +19,8 @@ export const AUDIT_RETENTION_MS = 90 * 24 * HOUR_MS;
 
 export type AuditEntry = {
   workspaceId: string;
-  tokenId: string;
+  /** The token that made the request; null for a change an admin made in the dashboard. */
+  tokenId: string | null;
   operationId: string;
   requestId: string;
   request: Pick<Request, "headers">;
@@ -61,6 +63,19 @@ function row(entry: AuditEntry, denied: boolean) {
 export async function recordWrite(db: ScopedDb, entry: AuditEntry, now: Date = new Date()): Promise<void> {
   await purgeExpiredOccasionally(db, entry.workspaceId, now);
   await db.apiAuditLog.create({ data: row(entry, false) });
+}
+
+/**
+ * A dashboard change to a token-related resource (an admin editing a token's
+ * scopes): stored like a token write but with no acting token, so the trail
+ * shows what changed a token even though no token made the request.
+ */
+export async function recordDashboardWrite(
+  db: ScopedDb,
+  entry: Omit<AuditEntry, "tokenId" | "requestId" | "status">,
+  now: Date = new Date(),
+): Promise<void> {
+  await recordWrite(db, { ...entry, tokenId: null, requestId: `dashboard-${randomUUID()}`, status: 200 }, now);
 }
 
 export async function recordDenied(db: ScopedDb, entry: AuditEntry, now: Date = new Date()): Promise<void> {
