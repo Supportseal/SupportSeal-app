@@ -1,12 +1,14 @@
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 
 import {
+  hostPageFor,
   onboardWorkspaceWithProduct,
   openWidget,
   postInboundEmail,
   resetCapturedEmails,
   uniqueAccount,
   waitForEmail,
+  APP_ORIGIN,
   type CapturedEmail,
 } from "./helpers";
 
@@ -70,6 +72,23 @@ test.describe.serial("away mode and email continuation", () => {
     await frame.locator("#message").fill("Message without an email should be rejected.");
     await frame.locator("#awaySend").click();
     await expect(frame.locator("#awayHint")).toContainText("Enter a valid email address");
+  });
+
+  test("an identified visitor finds their email already filled in, still editable", async ({ page }) => {
+    // The host page pushes identify() with email identified@e2e.test (support-servers.mjs).
+    const identified = page.waitForResponse(
+      (response) => response.url().includes("/api/widget/context") && response.status() === 200,
+      { timeout: 20_000 },
+    );
+    const frame = await openWidget(page, productKey, {
+      status: "Away",
+      hostPage: `${hostPageFor(APP_ORIGIN)}&identify=1`,
+    });
+    await identified;
+    const email = frame.locator("#email");
+    await expect(email).toHaveValue("identified@e2e.test");
+    await email.fill("someone-else@e2e.test");
+    await expect(email).toHaveValue("someone-else@e2e.test");
   });
 
   test("visitor submits the away form and the agent sees the conversation", async () => {
