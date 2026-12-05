@@ -354,21 +354,23 @@ export async function createProduct(input: {
  * "Generate address" affordance for legacy Products.
  */
 export async function ensureProductInboundEmail(input: {
-  ctx: WorkspaceContext;
+  ctx: ProductWriteContext;
   productId: string;
-}): Promise<{ ok: true; inboundEmail: string } | { ok: false; error: string }> {
+}): Promise<
+  { ok: true; inboundEmail: string } | { ok: false; kind: "forbidden" | "not_found" | "internal"; error: string }
+> {
   try {
     assertAdmin(input.ctx);
   } catch (error) {
-    return { ok: false, error: (error as Error).message };
+    return { ok: false, kind: "forbidden", error: (error as Error).message };
   }
 
   const product = await getProductForWorkspace(input.ctx.workspace.id, input.productId);
-  if (!product) return { ok: false, error: "Product not found." };
+  if (!product) return { ok: false, kind: "not_found", error: "Product not found." };
   if (product.inboundEmail) return { ok: true, inboundEmail: product.inboundEmail };
 
   const allocated = await generateUniqueInboundEmail();
-  if (!allocated.ok) return allocated;
+  if (!allocated.ok) return { ok: false, kind: "internal", error: allocated.error };
   // The `inboundEmail: null` guard keeps a concurrent call from overwriting.
   await prisma.product.updateMany({
     where: { id: product.id, workspaceId: input.ctx.workspace.id, inboundEmail: null },
@@ -377,7 +379,7 @@ export async function ensureProductInboundEmail(input: {
   invalidateProductLookups();
 
   const after = await getProductForWorkspace(input.ctx.workspace.id, product.id);
-  if (!after?.inboundEmail) return { ok: false, error: "Could not allocate the inbound address." };
+  if (!after?.inboundEmail) return { ok: false, kind: "internal", error: "Could not allocate the inbound address." };
   return { ok: true, inboundEmail: after.inboundEmail };
 }
 
@@ -520,10 +522,32 @@ export async function patchProduct(input: {
   supportEmail?: string | null;
   /** Widget greeting (docs/design/branding.md); blank or null restores the built-in one, undefined leaves it. */
   greeting?: string | null;
+  /** Archive (true) or unarchive (false), like the dashboard's Archive button (FR-PROD-01). */
+  archived?: boolean;
+  /** Unanswered-request alerts (docs/design/escalation.md); omitted parts are left as they are. */
+  escalation?: { enabled?: boolean; afterMinutes?: number };
 }): Promise<{ ok: true; product: ProductWithDomains } | ProductFailure> {
   if (input.ctx.role !== "ADMIN") return fail("forbidden", ADMIN_ONLY);
 
-  const data: { name?: string; primaryColor?: string; supportEmail?: string | null; greeting?: string | null } = {};
+  const data: {
+    name?: string;
+    primaryColor?: string;
+    supportEmail?: string | null;
+    greeting?: string | null;
+    escalationEnabled?: boolean;
+    escalationAfterMinutes?: number;
+  } = {};
+  if (input.escalation?.afterMinutes !== undefined) {
+    if (!isValidEscalationMinutes(input.escalation.afterMinutes)) {
+      return fail(
+        "invalid",
+        `Wait time must be a whole number of minutes between ${ESCALATION_MIN_MINUTES} and ${ESCALATION_MAX_MINUTES}.`,
+        "escalation.afterMinutes",
+      );
+    }
+    data.escalationAfterMinutes = input.escalation.afterMinutes;
+  }
+  if (input.escalation?.enabled !== undefined) data.escalationEnabled = input.escalation.enabled;
   if (input.greeting !== undefined) {
     const greeting = parseGreeting(input.greeting);
     if (!greeting.ok) return fail("invalid", greeting.error, "greeting");
@@ -580,6 +604,18 @@ export async function patchProduct(input: {
   const writes = [];
   if (Object.keys(data).length > 0) {
     writes.push(prisma.product.updateMany({ where: { id: product.id, workspaceId }, data }));
+  }
+  // Archiving keeps its first timestamp: re-archiving an archived Product is a
+  // no-op. The archive write is conditional on the current state, so of two
+  // concurrent archive requests only the first sets the time; the other
+  // matches no row while the rest of its PATCH still applies.
+  if (input.archived !== undefined && input.archived !== (product.archivedAt !== null)) {
+    writes.push(
+      prisma.product.updateMany({
+        where: { id: product.id, workspaceId, archivedAt: input.archived ? null : { not: null } },
+        data: { archivedAt: input.archived ? new Date() : null },
+      }),
+    );
   }
   if (removing.domains.length > 0) {
     writes.push(

@@ -53,7 +53,7 @@
           "Products"
         ],
         "summary": "List the Workspace's Products",
-        "description": "Returns every Product of the token's Workspace (archived ones included, `archived: true`), oldest first. Needs the `products:write` scope (it implies read). Also accepts the dashboard session cookie of a Workspace admin; a request that carries an `Authorization` header is judged on the token alone.",
+        "description": "Returns every Product of the token's Workspace (archived ones included, `archived: true`), oldest first. Needs the `products:read` scope (`products:write` implies it). Also accepts the dashboard session cookie of a Workspace admin; a request that carries an `Authorization` header is judged on the token alone.",
         "x-required-scope": "products:read (granted by products:write)",
         "security": [
           {
@@ -90,7 +90,13 @@
                         "www.acme.example"
                       ],
                       "widgetKey": "pk_AbCdEfGhIjKlMnOpQrStUvWxYz012345",
-                      "formKey": "fk_ZyXwVuTsRqPoNmLkJiHgFeDcBa987654"
+                      "formKey": "fk_ZyXwVuTsRqPoNmLkJiHgFeDcBa987654",
+                      "inboundEmail": "k7m2q9x4@in.supportseal.app",
+                      "escalation": {
+                        "enabled": true,
+                        "afterMinutes": 20
+                      },
+                      "diagnosticsEnabled": false
                     }
                   ]
                 }
@@ -188,7 +194,13 @@
                     "www.acme.example"
                   ],
                   "widgetKey": "pk_AbCdEfGhIjKlMnOpQrStUvWxYz012345",
-                  "formKey": "fk_ZyXwVuTsRqPoNmLkJiHgFeDcBa987654"
+                  "formKey": "fk_ZyXwVuTsRqPoNmLkJiHgFeDcBa987654",
+                  "inboundEmail": "k7m2q9x4@in.supportseal.app",
+                  "escalation": {
+                    "enabled": true,
+                    "afterMinutes": 20
+                  },
+                  "diagnosticsEnabled": false
                 }
               }
             }
@@ -268,7 +280,13 @@
                     "www.acme.example"
                   ],
                   "widgetKey": "pk_AbCdEfGhIjKlMnOpQrStUvWxYz012345",
-                  "formKey": "fk_ZyXwVuTsRqPoNmLkJiHgFeDcBa987654"
+                  "formKey": "fk_ZyXwVuTsRqPoNmLkJiHgFeDcBa987654",
+                  "inboundEmail": "k7m2q9x4@in.supportseal.app",
+                  "escalation": {
+                    "enabled": true,
+                    "afterMinutes": 20
+                  },
+                  "diagnosticsEnabled": false
                 }
               }
             }
@@ -367,7 +385,13 @@
                     "www.acme.example"
                   ],
                   "widgetKey": "pk_AbCdEfGhIjKlMnOpQrStUvWxYz012345",
-                  "formKey": "fk_ZyXwVuTsRqPoNmLkJiHgFeDcBa987654"
+                  "formKey": "fk_ZyXwVuTsRqPoNmLkJiHgFeDcBa987654",
+                  "inboundEmail": "k7m2q9x4@in.supportseal.app",
+                  "escalation": {
+                    "enabled": true,
+                    "afterMinutes": 20
+                  },
+                  "diagnosticsEnabled": false
                 }
               }
             }
@@ -447,7 +471,13 @@
                     "www.acme.example"
                   ],
                   "widgetKey": "pk_Q9wErTyUiOpAsDfGhJkLzXcVbNm01234",
-                  "formKey": "fk_ZyXwVuTsRqPoNmLkJiHgFeDcBa987654"
+                  "formKey": "fk_ZyXwVuTsRqPoNmLkJiHgFeDcBa987654",
+                  "inboundEmail": "k7m2q9x4@in.supportseal.app",
+                  "escalation": {
+                    "enabled": true,
+                    "afterMinutes": 20
+                  },
+                  "diagnosticsEnabled": false
                 }
               }
             }
@@ -1610,6 +1640,86 @@
           }
         }
       }
+    },
+    "/api/products/{id}/inbound-email": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "description": "The Product id (`id` in a Product).",
+          "schema": {
+            "type": "string"
+          },
+          "example": "3f6c0a52-0b1e-4c52-9d1c-5f0e7a8f1c11"
+        }
+      ],
+      "post": {
+        "operationId": "ensureProductInboundEmail",
+        "tags": [
+          "Products"
+        ],
+        "summary": "Allocate a Product's inbound email address",
+        "description": "Returns the Product with its inbound address (`inboundEmail`), allocating one first when the Product has none. Products created since inbound addresses existed (every Product created through this API) already have one, and then the Product comes back unchanged, so the call is safe to repeat. The request takes no body. Token only: a session cookie is refused with `401 unauthorized`. Sends no email.",
+        "x-required-scope": "products:write",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The Product, with its inbound address.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/CacheControl"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Product"
+                },
+                "example": {
+                  "id": "3f6c0a52-0b1e-4c52-9d1c-5f0e7a8f1c11",
+                  "name": "Acme App",
+                  "archived": false,
+                  "primaryColor": "#7367f0",
+                  "supportEmail": "help@acme.example",
+                  "greeting": null,
+                  "domains": [
+                    "acme.example",
+                    "www.acme.example"
+                  ],
+                  "widgetKey": "pk_Q9wErTyUiOpAsDfGhJkLzXcVbNm01234",
+                  "formKey": "fk_ZyXwVuTsRqPoNmLkJiHgFeDcBa987654",
+                  "inboundEmail": "k7m2q9x4@in.supportseal.app",
+                  "escalation": {
+                    "enabled": true,
+                    "afterMinutes": 20
+                  },
+                  "diagnosticsEnabled": false
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/InsufficientScope"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1617,7 +1727,7 @@
       "bearerAuth": {
         "type": "http",
         "scheme": "bearer",
-        "description": "A Workspace API token (`ss_live_` followed by 43 characters), created in the dashboard under Settings → API tokens and shown once. Every dashboard-created token has the `products:write` scope (which also grants reading) plus `conversations:reply` and `conversations:write`. A request that sends an `Authorization` header is judged on the token alone and never falls back to a session cookie. Unknown, malformed, revoked and expired tokens are indistinguishable by design."
+        "description": "A Workspace API token (`ss_live_` followed by 43 characters), created in the dashboard under Settings → API tokens and shown once. The admin picks the token's permissions (scopes) when creating it; `GET /api/v1/whoami` lists them. A request that sends an `Authorization` header is judged on the token alone and never falls back to a session cookie. Unknown, malformed, revoked and expired tokens are indistinguishable by design."
       },
       "sessionCookie": {
         "type": "apiKey",
@@ -1671,7 +1781,10 @@
           "greeting",
           "domains",
           "widgetKey",
-          "formKey"
+          "formKey",
+          "inboundEmail",
+          "escalation",
+          "diagnosticsEnabled"
         ],
         "properties": {
           "id": {
@@ -1727,6 +1840,36 @@
             ],
             "pattern": "^fk_[A-Za-z0-9_-]+$",
             "description": "The form key (`fk_…`) for the contact-form endpoint: a server-side form handler sends it as the `x-ss-form-key` header on `POST /api/widget/form` (not part of this API) to turn a submission into a Conversation. Unlike `widgetKey` it is not embedded in page HTML; keep it on your server. Returned to any token of the Workspace, like the dashboard shows it to Workspace members. `null` for a Product created before form keys existed; a Workspace admin generates one from the Product's Developer tab (it cannot be generated through this API). Products created through this API always have one. Rotating it in the dashboard rejects the old key immediately."
+          },
+          "inboundEmail": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The Product's generated forwarding address: customer mail sent (or forwarded from `supportEmail`) to it becomes a Conversation. Lower-cased. `null` only for a Product created before inbound addresses existed; `POST /api/products/{id}/inbound-email` allocates one."
+          },
+          "escalation": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "enabled",
+              "afterMinutes"
+            ],
+            "properties": {
+              "enabled": {
+                "type": "boolean",
+                "description": "Email the Workspace admins when a new Conversation has had no agent reply for `afterMinutes`."
+              },
+              "afterMinutes": {
+                "type": "integer",
+                "description": "Whole minutes, 5 to 1440."
+              }
+            },
+            "description": "Unanswered-request alerts, the same setting as the Product's Notifications card in the dashboard."
+          },
+          "diagnosticsEnabled": {
+            "type": "boolean",
+            "description": "Whether browser diagnostics are on for this Product. Read-only here: a Workspace admin switches them in the dashboard, because enabling them records which person took on the disclosure duties and a token is not a person."
           }
         }
       },
@@ -1826,6 +1969,25 @@
           "includeSiblings": {
             "type": "boolean",
             "description": "Also allow the apex/`www.` counterpart of each added domain; one that is already allowed is skipped silently."
+          },
+          "archived": {
+            "type": "boolean",
+            "description": "`true` archives the Product (its widget, form and inbound address stop taking new messages; history is kept), `false` unarchives it. Sending the current state changes nothing."
+          },
+          "escalation": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "enabled": {
+                "type": "boolean"
+              },
+              "afterMinutes": {
+                "type": "integer",
+                "description": "Whole minutes, 5 to 1440. Anything else answers `400 invalid_request` (field `escalation.afterMinutes`)."
+              }
+            },
+            "minProperties": 1,
+            "description": "Change unanswered-request alerts. Send `enabled`, `afterMinutes` or both; an omitted part is left as it is."
           }
         },
         "anyOf": [
@@ -1863,9 +2025,19 @@
                 "minItems": 1
               }
             }
+          },
+          {
+            "required": [
+              "archived"
+            ]
+          },
+          {
+            "required": [
+              "escalation"
+            ]
           }
         ],
-        "description": "At least one of `name`, `primaryColor`, `supportEmail` (a value, blank or `null`), a non-empty `addDomains` or a non-empty `removeDomains` is required; `includeSiblings` alone, an empty body or only empty lists answer `400 invalid_request`. The same hostname in `addDomains` and `removeDomains` also answers `400 invalid_request` (`\"x\" cannot be both added and removed.`, field `removeDomains`): to replace a hostname, put the old one in `removeDomains` and the new one in `addDomains`; to remove and re-add the same hostname, make two calls."
+        "description": "At least one of `name`, `primaryColor`, `supportEmail` (a value, blank or `null`), `greeting`, `archived`, `escalation`, a non-empty `addDomains` or a non-empty `removeDomains` is required; `includeSiblings` alone, an empty body or only empty lists answer `400 invalid_request`. The same hostname in `addDomains` and `removeDomains` also answers `400 invalid_request` (`\"x\" cannot be both added and removed.`, field `removeDomains`): to replace a hostname, put the old one in `removeDomains` and the new one in `addDomains`; to remove and re-add the same hostname, make two calls."
       },
       "ErrorCode": {
         "type": "string",
@@ -2514,7 +2686,7 @@
         }
       },
       "InsufficientScope": {
-        "description": "`insufficient_scope`: the token is valid but lacks a scope the operation needs (`products:write` for Products, `conversations:reply` to send a reply, `conversations:write` for notes and Conversation changes). Tokens created in the dashboard carry all three, so this means a token minted before `conversations:reply` and `conversations:write` were added: create a fresh token.",
+        "description": "`insufficient_scope`: the token is valid but lacks the scope the operation needs (each operation names it under `x-required-scope`). Scopes are picked when the token is created and cannot be changed: check them with `GET /api/v1/whoami`, then create a token with the missing permission and revoke the old one.",
         "headers": {
           "Cache-Control": {
             "$ref": "#/components/headers/CacheControl"

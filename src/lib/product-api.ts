@@ -18,6 +18,9 @@ export function serializeProduct(product: ProductWithDomains) {
     domains: product.domains.map((d) => d.domain),
     widgetKey: product.widgetPublicKey,
     formKey: product.formPublicKey,
+    inboundEmail: product.inboundEmail,
+    escalation: { enabled: product.escalationEnabled, afterMinutes: product.escalationAfterMinutes },
+    diagnosticsEnabled: product.diagnosticsEnabledAt !== null,
   };
 }
 
@@ -63,6 +66,14 @@ export const patchBody = z
     addDomains: domainList.optional(),
     removeDomains: domainList.optional(),
     includeSiblings: z.boolean().optional(),
+    archived: z.boolean().optional(),
+    // Range rules are the dashboard's (`isValidEscalationMinutes`, run by the core).
+    escalation: z
+      .strictObject({ enabled: z.boolean().optional(), afterMinutes: z.number().optional() })
+      .refine((e) => e.enabled !== undefined || e.afterMinutes !== undefined, {
+        message: "Send enabled, afterMinutes or both.",
+      })
+      .optional(),
   })
   .refine(
     (body) =>
@@ -70,9 +81,11 @@ export const patchBody = z
       body.primaryColor !== undefined ||
       body.supportEmail !== undefined ||
       body.greeting !== undefined ||
+      body.archived !== undefined ||
+      body.escalation !== undefined ||
       Boolean(body.addDomains?.length) ||
       Boolean(body.removeDomains?.length),
-    { message: "Send at least one of: name, primaryColor, supportEmail, greeting, addDomains (non-empty), removeDomains (non-empty)." },
+    { message: "Send at least one of: name, primaryColor, supportEmail, greeting, archived, escalation, addDomains (non-empty), removeDomains (non-empty)." },
   );
 
 export type ParsedBody<T> = { ok: true; body: T } | { ok: false; response: NextResponse };

@@ -55,6 +55,7 @@ type ProductJson = {
   domains: string[];
   widgetKey: string;
   formKey: string | null;
+  inboundEmail: string | null;
 };
 
 async function mintToken(
@@ -174,6 +175,9 @@ describe("POST /api/products", () => {
       domains: ["example.com", "*.example.org", "www.example.com"],
       widgetKey: expect.stringMatching(/^pk_[A-Za-z0-9_-]{32}$/u),
       formKey: expect.stringMatching(/^fk_[A-Za-z0-9_-]{32}$/u),
+      inboundEmail: expect.stringMatching(/@/u),
+      escalation: { enabled: true, afterMinutes: 20 },
+      diagnosticsEnabled: false,
     });
     const stored = await db.prisma.product.findUniqueOrThrow({ where: { id: product.id } });
     expect(stored.workspaceId).toBe(workspace.id);
@@ -210,7 +214,9 @@ describe("POST /api/products", () => {
     expect(await db.prisma.product.count()).toBe(0);
   });
 
-  it("defaults the colour and domains, and never exposes the inbound address", async () => {
+  // The inbound address is returned since agents manage Product email setup through
+  // the API (FR-API-14 plan, 2d); it is the token's own Workspace's address.
+  it("defaults the colour and domains, and returns the Product's own inbound address", async () => {
     const { token } = await workspaceWithToken("Acme");
     const response = await post(token, { name: "Bare" });
     expect(response.status).toBe(201);
@@ -218,7 +224,8 @@ describe("POST /api/products", () => {
     expect(body).toMatchObject({ primaryColor: "#2563eb", domains: [] });
     const text = JSON.stringify(body);
     const stored = await db.prisma.product.findFirstOrThrow({ where: { name: "Bare" } });
-    expect(text).not.toContain(stored.inboundEmail!);
+    expect(body.inboundEmail).toBe(stored.inboundEmail);
+    expect(text).toContain(stored.inboundEmail!);
   });
 
   it("answers 400 invalid_request with field-level details", async () => {
@@ -612,7 +619,8 @@ describe("PATCH /api/products/:id", () => {
     const product = await created(token);
     for (const body of [
       {},
-      { archived: true },
+      { archived: "yes" },
+      { escalation: { afterMinutes: 1 } },
       { name: "" },
       { primaryColor: "red" },
       { supportEmail: "nope" },
