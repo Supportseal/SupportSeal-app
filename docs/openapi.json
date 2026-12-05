@@ -2318,7 +2318,7 @@
                 "description": "Whole minutes, 5 to 1440."
               }
             },
-            "description": "Unanswered-request alerts, the same setting as the Product's Notifications card in the dashboard."
+            "description": "Unanswered-request alerts, the same setting as the Unanswered-request alerts card on the Product's Email tab in the dashboard."
           },
           "diagnosticsEnabled": {
             "type": "boolean",

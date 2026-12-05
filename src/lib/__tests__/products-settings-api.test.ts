@@ -92,9 +92,11 @@ describe("PATCH /api/products/{id}: archive and escalation", () => {
     expect((await (await patch(acme.token, acme.product.id, { archived: true })).json()).archived).toBe(true);
     const first = (await db.prisma.product.findUniqueOrThrow({ where: { id: acme.product.id } })).archivedAt;
     expect(first).toBeInstanceOf(Date);
-    await patch(acme.token, acme.product.id, { archived: true });
+    // Sending the current state is accepted (200) and changes nothing, so a retry after a lost response is safe.
+    expect((await patch(acme.token, acme.product.id, { archived: true })).status).toBe(200);
     expect((await db.prisma.product.findUniqueOrThrow({ where: { id: acme.product.id } })).archivedAt).toEqual(first);
     expect((await (await patch(acme.token, acme.product.id, { archived: false })).json()).archived).toBe(false);
+    expect((await patch(acme.token, acme.product.id, { archived: false })).status).toBe(200);
   });
 
   it("cannot touch another Workspace's Product, and a read-only token cannot write", async () => {
