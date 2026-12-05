@@ -178,6 +178,8 @@ describe("POST /api/products", () => {
       inboundEmail: expect.stringMatching(/@/u),
       escalation: { enabled: true, afterMinutes: 20 },
       diagnosticsEnabled: false,
+      // New Products get an identity secret at creation; the secret itself is never in a response.
+      identityVerification: { secretSet: true },
     });
     const stored = await db.prisma.product.findUniqueOrThrow({ where: { id: product.id } });
     expect(stored.workspaceId).toBe(workspace.id);

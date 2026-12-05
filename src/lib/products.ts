@@ -461,22 +461,25 @@ export async function rotateProductWidgetKey(input: {
  * immediate: identify() hashes signed with the previous secret stop
  * verifying on their next call, and already-verified visitors keep their
  * stamp until they identify again. Admin-only, refused while archived like
- * every other Product setting. Dashboard-only on purpose — same FR-API-16
- * exemption as form-key rotation (docs/open-questions.md).
+ * every other Product setting. The API counterpart is
+ * POST /api/v1/products/{id}/rotate-identity-secret (opt-in
+ * `products:secrets`, VQ3 override in docs/open-questions.md).
  */
 export async function rotateProductIdentitySecret(input: {
-  ctx: WorkspaceContext;
+  ctx: ProductWriteContext;
   productId: string;
-}): Promise<{ ok: true; identitySecret: string } | { ok: false; error: string }> {
+}): Promise<
+  { ok: true; identitySecret: string } | { ok: false; kind: "forbidden" | "not_found" | "archived"; error: string }
+> {
   try {
     assertAdmin(input.ctx);
   } catch (error) {
-    return { ok: false, error: (error as Error).message };
+    return { ok: false, kind: "forbidden", error: (error as Error).message };
   }
 
   const product = await getProductForWorkspace(input.ctx.workspace.id, input.productId);
-  if (!product) return { ok: false, error: "Product not found." };
-  if (product.archivedAt) return { ok: false, error: "This Product is archived; unarchive it first." };
+  if (!product) return { ok: false, kind: "not_found", error: "Product not found." };
+  if (product.archivedAt) return { ok: false, kind: "archived", error: "This Product is archived; unarchive it first." };
 
   const identitySecret = generateIdentitySecret();
   // Workspace-scoped updateMany (FR-SEC-01): the Admin must own this Product.
@@ -487,7 +490,7 @@ export async function rotateProductIdentitySecret(input: {
     data: { identitySecret },
   });
   invalidateProductLookups();
-  if (updated.count === 0) return { ok: false, error: "Product not found or archived." };
+  if (updated.count === 0) return { ok: false, kind: "archived", error: "Product not found or archived." };
   return { ok: true, identitySecret };
 }
 

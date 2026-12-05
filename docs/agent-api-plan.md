@@ -167,6 +167,7 @@ tokens get `products:write`, `conversations:reply`, `conversations:write` and `c
 | --- | --- | --- |
 | `products:read` | List/get Products | n/a |
 | `products:write` | Create/edit Products and domains | `products:read` |
+| `products:secrets` | Create/replace a Product's identity secret, returned once (VQ3 override, 2026-12-05); never in a preset | n/a |
 | `conversations:read` | List/get Conversations, Messages, Tags, tag list | n/a |
 | `conversations:write` | Status, tags, internal notes | `conversations:read` |
 | `conversations:reply` | Send agent replies (outbound to a customer; separate because it has a real-world effect) | `conversations:read` |

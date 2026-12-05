@@ -114,6 +114,30 @@ test.describe.serial("workspace API tokens", () => {
     expect((await reply.json()).error.code).toBe("insufficient_scope");
   });
 
+  test("an opt-in token rotates a Product's identity secret, and the dashboard shows the same secret", async ({ request }) => {
+    await page.goto("/settings/api-tokens");
+    await page.locator("#token-name").fill("Secrets agent");
+    // Full access leaves identity secrets out; the admin ticks it on its own.
+    await page.getByRole("button", { name: "Full access" }).click();
+    const secrets = page.getByRole("checkbox", { name: "Rotate identity secrets" });
+    await expect(secrets).not.toBeChecked();
+    await secrets.click();
+    await page.getByRole("button", { name: "Create token" }).click();
+    const banner = page.getByTestId("new-api-token");
+    await expect(banner).toContainText("Rotate identity secrets");
+    const bearer = { authorization: `Bearer ${((await banner.locator("code").textContent()) ?? "").trim()}` };
+
+    const before = await (await request.get(`/api/products/${ownProductId}`, { headers: bearer })).json();
+    expect(before.identityVerification).toEqual({ secretSet: true });
+    const rotated = await request.post(`/api/v1/products/${ownProductId}/rotate-identity-secret`, { headers: bearer });
+    expect(rotated.status()).toBe(200);
+    const { identitySecret } = await rotated.json();
+    expect(identitySecret).toMatch(/^is_/u);
+
+    await page.goto(`/settings/products/${ownProductId}?tab=developer`);
+    await expect(page.getByText(identitySecret)).toBeVisible();
+  });
+
   test("a token needs at least one permission", async () => {
     await page.goto("/settings/api-tokens");
     await page.locator("#token-name").fill("Empty");

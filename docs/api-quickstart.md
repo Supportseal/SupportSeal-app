@@ -121,7 +121,8 @@ on.
   "formKey": "fk_ZyXwVuTsRqPoNmLkJiHgFeDcBa987654",
   "inboundEmail": "k7m2q9x4@in.supportseal.app",
   "escalation": { "enabled": true, "afterMinutes": 20 },
-  "diagnosticsEnabled": false
+  "diagnosticsEnabled": false,
+  "identityVerification": { "secretSet": true }
 }
 ```
 
@@ -158,7 +159,8 @@ curl --fail-with-body -sS -X PATCH "$SUPPORTSEAL_URL/api/products/$PRODUCT_ID" \
   "formKey": "fk_ZyXwVuTsRqPoNmLkJiHgFeDcBa987654",
   "inboundEmail": "k7m2q9x4@in.supportseal.app",
   "escalation": { "enabled": true, "afterMinutes": 20 },
-  "diagnosticsEnabled": false
+  "diagnosticsEnabled": false,
+  "identityVerification": { "secretSet": true }
 }
 ```
 
@@ -674,9 +676,10 @@ curl --fail-with-body -sS -X POST "$SUPPORTSEAL_URL/api/products/$PRODUCT_ID/inb
 
 `diagnosticsEnabled` is read-only here. Browser diagnostics are switched on in
 the dashboard, because enabling them records which person took on the
-disclosure duties, and a token is not a person. Rotating the form key and the
-identity secret are dashboard-only for now. Product responses carry the form
-key (keep it on your server, see step 4) but never the identity secret.
+disclosure duties, and a token is not a person. Rotating the form key is
+dashboard-only for now. Product responses carry the form key (keep it on your
+server, see step 4) but never the identity secret; that has its own
+permission (step 13).
 
 ## 12. Get notified with webhooks
 
@@ -774,6 +777,37 @@ listed in `WEBHOOK_ALLOWED_HOSTS`. Secrets are stored encrypted, under
 `WEBHOOK_SECRET_KEY` if set, otherwise under a key derived from
 `BETTER_AUTH_SECRET`. If you change whichever of these is in use, rotate every
 endpoint's secret afterwards.
+
+## 13. Set up verified identity
+
+If your app passes signed user ids to the widget's `identify()` (see
+docs/widget-integration.md), each Product needs an identity secret on your
+server. `identityVerification.secretSet` on every Product response tells you
+whether one exists. To create or replace it, the token needs **Rotate identity
+secrets** (`products:secrets`). No preset includes it, not even Full access:
+tick it on its own, and only on a token you trust with secrets.
+
+```sh
+install -m 600 /dev/null identity-secret.json && \
+curl --fail-with-body -sS -X POST "$SUPPORTSEAL_URL/api/v1/products/$PRODUCT_ID/rotate-identity-secret" \
+  -H "Authorization: Bearer $SUPPORTSEAL_TOKEN" -o identity-secret.json
+```
+
+The answer is the only place the secret is ever shown:
+
+```json
+{
+  "productId": "3f6c0a52-0b1e-4c52-9d1c-5f0e7a8f1c11",
+  "identitySecret": "is_Qm9vbXNoYWthbGFrYUJvb21zaGFrYWxha2FCb29tc2g"
+}
+```
+
+Store it in your backend's secrets, never in browser code, then delete the
+file. The new secret applies at once: hashes signed with the old one stop
+verifying on the visitor's next `identify()`, so deploy it straight after. An
+archived Product answers `409 conflict`. Like webhook secrets, this call can't
+be safely repeated with an `Idempotency-Key`. Every call is recorded in the
+Workspace's API audit log (ids only, never the secret).
 
 ## Errors
 

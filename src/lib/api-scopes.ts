@@ -6,6 +6,9 @@
 export const API_SCOPES = {
   "products:read": [],
   "products:write": ["products:read"],
+  // Separate from products:write on purpose: it hands out a Product's
+  // identity-verification secret, so an admin opts in to it explicitly.
+  "products:secrets": [],
   "conversations:read": ["attachments:read"],
   "conversations:write": ["conversations:read"],
   "conversations:reply": ["conversations:read"],
@@ -63,7 +66,13 @@ export const SELECTABLE_SCOPES = [
   { scope: "products:write", label: "Manage Products", description: "Create Products and change their settings and domains." },
   { scope: "webhooks:read", label: "Read webhooks", description: "List the webhook endpoints that receive events." },
   { scope: "webhooks:write", label: "Manage webhooks", description: "Add, change and remove webhook endpoints and rotate their secrets." },
-] as const satisfies readonly { scope: ApiScope; label: string; description: string }[];
+  {
+    scope: "products:secrets",
+    label: "Rotate identity secrets",
+    description: "Create a Product's identity-verification secret and read it once. Not in any preset.",
+    optIn: true,
+  },
+] as const satisfies readonly { scope: ApiScope; label: string; description: string; optIn?: true }[];
 
 export type SelectableScope = (typeof SELECTABLE_SCOPES)[number]["scope"];
 
@@ -94,7 +103,8 @@ export const SCOPE_PRESETS = [
   {
     id: "full",
     label: "Full access",
-    scopes: SELECTABLE_SCOPES.map((s) => s.scope),
+    // Opt-in scopes (identity secrets) are never part of a preset.
+    scopes: SELECTABLE_SCOPES.filter((s) => !("optIn" in s)).map((s) => s.scope),
   },
 ] as const satisfies readonly { id: string; label: string; scopes: readonly SelectableScope[] }[];
 
