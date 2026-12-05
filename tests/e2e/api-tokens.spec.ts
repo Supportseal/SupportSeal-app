@@ -81,4 +81,45 @@ test.describe.serial("workspace API tokens", () => {
     expect(response.status()).toBe(401);
     expect((await response.json()).error.code).toBe("unauthorized");
   });
+
+  test("a Read only token reads but cannot reply or change Products", async ({ request }) => {
+    await page.goto("/settings/api-tokens");
+    await page.locator("#token-name").fill("Reader agent");
+    await page.getByRole("button", { name: "Read only" }).click();
+    await expect(page.getByRole("button", { name: "Read only" })).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByRole("checkbox", { name: "Reply to customers" })).not.toBeChecked();
+    await page.getByRole("button", { name: "Create token" }).click();
+
+    const banner = page.getByTestId("new-api-token");
+    await expect(banner).toContainText("Can: Read conversations, Read contacts, Read Products.");
+    const reader = ((await banner.locator("code").textContent()) ?? "").trim();
+    const bearer = { authorization: `Bearer ${reader}` };
+    await expect(page.getByRole("listitem").filter({ hasText: "Reader agent" })).toContainText(
+      "Can: Read conversations, Read contacts, Read Products",
+    );
+
+    const whoami = await request.get("/api/v1/whoami", { headers: bearer });
+    expect((await whoami.json()).token.scopes).toEqual(["conversations:read", "contacts:read", "products:read"]);
+    expect((await request.get("/api/v1/conversations", { headers: bearer })).status()).toBe(200);
+    expect((await request.get(`/api/products/${ownProductId}`, { headers: bearer })).status()).toBe(200);
+
+    const edit = await request.patch(`/api/products/${ownProductId}`, { headers: bearer, data: { name: "Renamed" } });
+    expect(edit.status()).toBe(403);
+    expect((await edit.json()).error.code).toBe("insufficient_scope");
+    const reply = await request.post("/api/v1/conversations/00000000-0000-4000-8000-000000000000/messages", {
+      headers: { ...bearer, "idempotency-key": "read-only-reply" },
+      data: { kind: "reply", body: "hello" },
+    });
+    expect(reply.status()).toBe(403);
+    expect((await reply.json()).error.code).toBe("insufficient_scope");
+  });
+
+  test("a token needs at least one permission", async () => {
+    await page.goto("/settings/api-tokens");
+    await page.locator("#token-name").fill("Empty");
+    for (const name of ["Reply to customers", "Notes, status and tags", "Read contacts", "Manage Products"]) {
+      await page.getByRole("checkbox", { name }).click();
+    }
+    await expect(page.getByRole("button", { name: "Create token" })).toBeDisabled();
+  });
 });

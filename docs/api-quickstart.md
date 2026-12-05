@@ -609,7 +609,7 @@ list by `contactId` (step 7).
 ## 9. Block a spammer
 
 `PATCH` a Contact with `blocked` to stop a sender. This needs the
-`contacts:write` scope, which dashboard-created tokens do not carry yet:
+`contacts:write` scope (**Block senders** in the token permission picker; not in the default set):
 
 ```sh
 curl -sS -X PATCH "$SUPPORTSEAL_URL/api/v1/contacts/$CONTACT_ID" \
@@ -623,8 +623,8 @@ error, nothing in the inbox. `{"blocked":false}` lifts the block.
 ## 10. Delete a conversation
 
 Spam and test threads can be deleted for good. This needs a token with the
-`conversations:delete` scope, which dashboard-created tokens do not carry
-yet (it is Admin-equivalent and waits for the scope picker):
+`conversations:delete` scope (**Delete conversations** in the token
+permission picker, also part of **Full access**; it is not in the default set):
 
 ```sh
 curl -sS -o /dev/null -w '%{http_code}\n' -X DELETE "$SUPPORTSEAL_URL/api/v1/conversations/$CONVERSATION_ID" \
