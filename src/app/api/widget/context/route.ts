@@ -9,6 +9,7 @@ import {
   sessionOriginMatches,
   widgetRequestOriginOk,
   setVisitorIdentityAndContext,
+  visitorListMessages,
   visitorTokenFromRequest,
 } from "@/lib/widget";
 import { rateLimitWidgetRequest } from "@/lib/widget-rate-limit";
@@ -59,7 +60,12 @@ export async function PUT(request: NextRequest) {
     const context = payload.context !== undefined ? sanitizeContext(payload.context) : undefined;
     const result = await setVisitorIdentityAndContext({ product, visitor, identity, context });
     if (!result.ok) return NextResponse.json({ error: result.error }, { status: 400 });
-    return NextResponse.json({ email: result.email });
+    // Joined a returning customer's recent chat (FR-CHAT-06): hand the panel
+    // the thread so it switches to it and opens the stream.
+    const thread = result.joinedConversationId
+      ? await visitorListMessages({ product, visitor: { ...visitor, conversationId: result.joinedConversationId } })
+      : undefined;
+    return NextResponse.json({ email: result.email, ...(thread ? { thread } : {}) });
   } catch (error) {
     if (error instanceof ContextValidationError) {
       return NextResponse.json({ error: error.message }, { status: 400 });

@@ -1291,6 +1291,17 @@ ${WIDGET_SOUND_JS}
       if (generation !== sessionGeneration) return;
       // A newly known email lets a closed panel park (scheduleParking).
       if (data && data.email) { state.email = data.email; render(); scheduleParking(); }
+      // A verified returning customer was joined to their recent chat
+      // (FR-CHAT-06): show it and open its stream. Never over a thread
+      // this session already has.
+      if (data && data.thread && data.thread.conversationId && !state.conversationId) {
+        state.conversationId = data.thread.conversationId;
+        state.ticketRef = data.thread.ticketRef || null;
+        state.messages = data.thread.messages || [];
+        lastCount = state.messages.length;
+        render();
+        if (!streamActive) startStream();
+      }
     }).catch(function () { /* silent: developer data is best-effort */ });
   }
 

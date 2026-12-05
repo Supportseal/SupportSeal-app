@@ -147,7 +147,8 @@ preview mode used by onboarding and Product settings.
   another — cookies and storage partition keys ignore ports, so the binding
   must not. Clearing the client's cookies and storage yields a fresh
   anonymous visitor (the away form is reachable again); `identify()`
-  enriches the current session but never restores history by itself.
+  enriches the current session but never restores history by itself,
+  except for the verified returning visitor below.
   Known limitation: within one schemeful site partition the widget cookie is
   a single slot shared by every embedding origin of a Product, so
   alternating between such origins (apex vs `www`) starts a fresh session on
@@ -159,6 +160,17 @@ preview mode used by onboarding and Product settings.
   was Closed, the thread still shows, and sending a message **reopens the
   same Conversation**. No new Conversation is created, and there is no
   "Start a new conversation" button in V1.
+- **Returning visitor on another device (FR-CHAT-06, maintainer
+  2026-12-05):** a fresh session whose `identify()` user id verifies joins
+  the most recent chat Conversation of the same Product that a verified
+  visitor with that user id wrote in, if its last message is at most 14
+  days old. It joins the moment the login verifies (the context response
+  carries the thread, so the panel switches to it and opens the stream) or,
+  failing that, at the first send. Only a verified user id counts: an email
+  is unproven, and joining on it would show the thread to whoever typed
+  the address. Joining happens only on the identify() that newly verifies,
+  not on the one a signed-in page repeats on every load, and never moves a
+  visitor that already has a Conversation of its own.
 
 ## Attachments (FR-FILE-01)
 
