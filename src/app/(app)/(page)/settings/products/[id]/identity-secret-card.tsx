@@ -77,8 +77,10 @@ window.SupportSealWidget.q.push([
             Prove which user is chatting so your team can safely discuss account details. Sign the
             user id on your server with this Product&apos;s identity secret and send the hash with{" "}
             <code className="rounded bg-surface-2 px-1 font-mono text-xs">identify()</code>; the
-            conversation then shows a Verified badge next to the user id. Without a matching hash the
-            identity stays unverified support context.
+            conversation then shows a Verified badge next to the user id, and a verified user who
+            comes back on another device or browser continues their chat from the last 14 days
+            instead of starting over. Without a matching hash the identity stays unverified support
+            context.
           </p>
         </div>
 

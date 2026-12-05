@@ -22,6 +22,7 @@ export async function GET(
 
   let workspaceId: string | null | undefined;
   let visitorId: string | null | undefined;
+  let visitorConversationId: string | null = null;
 
   const user = await getSessionUser();
   if (user) {
@@ -35,10 +36,11 @@ export async function GET(
       const token = request.headers.get("x-ss-visitor-token")?.trim() || request.cookies.get(visitorCookieName(product.id))?.value;
       const visitor = await resolveVisitorSession(product, token);
       visitorId = visitor?.visitorId ?? null;
+      visitorConversationId = visitor?.conversationId ?? null;
     }
   }
 
-  const access = await getAttachmentForDownload({ attachmentId: id, workspaceId, visitorId });
+  const access = await getAttachmentForDownload({ attachmentId: id, workspaceId, visitorId, visitorConversationId });
   if (!access.ok) return NextResponse.json({ error: "not_found" }, { status: 404 });
 
   let data: Uint8Array;

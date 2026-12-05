@@ -135,7 +135,7 @@ export default function SupportWidget({ user }) {
 To identify a visitor, pass your own app's signed-in user object as
 `<SupportWidget user={user} />`, with string `id`, `email` and `name` fields,
 plus an optional `userHash` string your server computed for
-[verified identity](#verified-identity-optional) — the component forwards it
+[verified identity](#verified-identity-recommended-for-signed-in-apps) — the component forwards it
 with the id whenever it is present and never computes it itself. There is no
 global `user` object supplied by the widget. Omit the prop for anonymous
 chat. Identity is optional support context, not authentication; never pass
@@ -188,36 +188,113 @@ effect. In particular, do **not** queue the reset in the `identify` effect
 above: that effect also runs for anonymous visitors on every page load, and
 resetting there would wipe their ongoing chat.
 
-### Verified identity (optional)
+### Verified identity (recommended for signed-in apps)
 
 By default an `identify()` call is unverified: anyone can open the browser
 console and claim any email, name or user id, so your team cannot tell a real
-signed-in user from a spoofed one. To fix that, sign the user id on your
-server with the Product's **identity secret** (**Settings → Products → your
-Product → Developer → Verified identity**) and send the signature with the
-identity:
+signed-in user from a spoofed one. Signing the user id on your server fixes
+that. It matters for two reasons:
 
-```js
-// On your server (Node.js) — the secret never goes to the browser:
-const crypto = require("node:crypto");
-const userHash = crypto
-  .createHmac("sha256", process.env.SUPPORTSEAL_IDENTITY_SECRET)
-  .update(user.id) // exactly the id you pass to identify()
-  .digest("hex");
-```
+- **Your team can trust who is chatting.** The Conversation view shows a
+  **Verified** badge next to the user id only when the signature matches,
+  so you can safely discuss account details, billing or data with that
+  person. Without it, a "user id" or email in the side panel is just what
+  the browser claimed.
+- **Returning customers keep one thread.** A verified user who comes back
+  on another device or browser, or after their browser storage was
+  cleared, continues their chat from the last 14 days, with its full
+  history, instead of starting a new Conversation. This only works with a
+  verified user id: an email or an unsigned id is never used to link
+  visitors, because then anyone who typed a customer's address would see
+  that customer's earlier messages.
 
-```js
-// On the page, with the hash your server computed:
-window.SupportSealWidget.q.push([
-  "identify", { id: user.id, email: user.email, name: user.name, userHash },
-]);
-```
+Set it up in four steps:
 
-When the hash matches `HMAC-SHA256(identitySecret, userId)`, the
-Conversation view shows a **Verified** badge next to the identified user id —
-your team can trust that id was set by your server and safely discuss
-account details. Without a matching hash the identity stays unverified
-support context.
+1. **Get the Product's identity secret.** In the dashboard, open
+   **Settings → Products → your Product → Developer → Verified identity**
+   and copy the secret (Products created before this feature show
+   **Generate identity secret** first).
+2. **Store it on your server only**, for example as the environment variable
+   `SUPPORTSEAL_IDENTITY_SECRET` or in your secret manager. It must never
+   appear in page HTML, browser code or a client bundle: anyone holding it
+   can prove any user id of your Product.
+3. **Sign the signed-in user's id on your server** with HMAC-SHA256, hex
+   encoded, over exactly the id you will pass to `identify()`:
+
+   ```js
+   // Node.js
+   import { createHmac } from "node:crypto";
+   const userHash = createHmac("sha256", process.env.SUPPORTSEAL_IDENTITY_SECRET)
+     .update(String(user.id)) // exactly the id you pass to identify()
+     .digest("hex");
+   ```
+
+   ```python
+   # Python
+   import hashlib, hmac, os
+   user_hash = hmac.new(
+       os.environ["SUPPORTSEAL_IDENTITY_SECRET"].encode(),
+       str(user.id).encode(),
+       hashlib.sha256,
+   ).hexdigest()
+   ```
+
+   ```php
+   // PHP
+   $userHash = hash_hmac('sha256', (string) $user->id, getenv('SUPPORTSEAL_IDENTITY_SECRET'));
+   ```
+
+   ```ruby
+   # Ruby
+   user_hash = OpenSSL::HMAC.hexdigest("SHA256", ENV.fetch("SUPPORTSEAL_IDENTITY_SECRET"), user.id.to_s)
+   ```
+
+4. **Send the hash to the page with the user and pass it to `identify()`.**
+   Render it into the page from your server (a server component, template
+   or the response of your "current user" endpoint), never compute it in the
+   browser:
+
+   ```js
+   // On the page, with the hash your server computed:
+   window.SupportSealWidget = window.SupportSealWidget || { q: [] };
+   window.SupportSealWidget.q.push([
+     "identify", { id: user.id, email: user.email, name: user.name, userHash },
+   ]);
+   ```
+
+   In Next.js, compute it in a server component and hand it to the client
+   widget as a prop:
+
+   ```tsx
+   // app/layout.tsx (server component)
+   import { createHmac } from "node:crypto";
+   import SupportWidget from "./support-widget";
+
+   export default async function RootLayout({ children }) {
+     const user = await getSignedInUser(); // your auth helper
+     const widgetUser = user && {
+       id: user.id,
+       email: user.email,
+       name: user.name,
+       userHash: createHmac("sha256", process.env.SUPPORTSEAL_IDENTITY_SECRET!)
+         .update(user.id)
+         .digest("hex"),
+     };
+     return (
+       <html lang="en">
+         <body>
+           {children}
+           <SupportWidget user={widgetUser} />
+         </body>
+       </html>
+     );
+   }
+   ```
+
+**Check it works:** sign in to your app, open the widget and send a message.
+In the dashboard the Conversation's side panel shows the user id with a
+**Verified** badge. No badge means the hash did not match: check that you
+signed the exact same id string, with the current secret of this Product.
 
 Notes:
 

@@ -181,14 +181,22 @@ export type AttachmentAccess =
   | { ok: true; storageKey: string; filename: string; contentType: string; size: number }
   | { ok: false };
 
-/** Authorised retrieval (FR-FILE-01): agent membership or the owning visitor. */
+/**
+ * Authorised retrieval (FR-FILE-01): agent membership, the owning visitor,
+ * or another visitor of the same Conversation for a file a customer sent
+ * in it (a verified returning visitor on a new device sees the thread's
+ * earlier uploads, FR-CHAT-06). Never a file on an internal note.
+ */
 export async function getAttachmentForDownload(input: {
   attachmentId: string;
   workspaceId?: string | null;
   visitorId?: string | null;
+  /** The visitor session's Conversation, for files other visitors of it sent. */
+  visitorConversationId?: string | null;
 }): Promise<AttachmentAccess> {
   const attachment = await prisma.attachment.findUnique({
     where: { id: input.attachmentId },
+    include: { message: { select: { conversationId: true, kind: true } } },
   });
   if (!attachment) return { ok: false };
 
@@ -198,7 +206,13 @@ export async function getAttachmentForDownload(input: {
     input.visitorId !== undefined &&
     input.visitorId !== null &&
     attachment.visitorId === input.visitorId;
-  if (!agentAllowed && !visitorAllowed) return { ok: false };
+  const sameThreadCustomerFile =
+    !!input.visitorId &&
+    !!input.visitorConversationId &&
+    attachment.visitorId !== null &&
+    attachment.message?.kind === "CUSTOMER" &&
+    attachment.message.conversationId === input.visitorConversationId;
+  if (!agentAllowed && !visitorAllowed && !sameThreadCustomerFile) return { ok: false };
 
   return {
     ok: true,

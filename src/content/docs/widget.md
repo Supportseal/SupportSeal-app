@@ -116,15 +116,21 @@ with its `widgetKey` and `formKey`. Non-admins and other Workspaces get `403` or
 [widget integration guide](https://github.com/Supportseal/SupportSeal-app/blob/main/docs/widget-integration.md#get-the-widget-key-without-the-dashboard)
 for a curl example.
 
-## Identify signed-in visitors (optional)
+## Identify signed-in visitors
 
 Pass your own app's user as `id`, `email` and `name` strings. Identity is support
 context, not authentication; never send passwords, tokens or secrets. Omit it for
 anonymous chat.
 
-To show a **Verified** badge for the user id, also pass a `userHash` your server
-computed for that user, as the examples above do; see
-[Verified identity](https://github.com/Supportseal/SupportSeal-app/blob/main/docs/widget-integration.md#verified-identity-optional)
+Signed-in apps should also pass a `userHash`: the hex HMAC-SHA256 of the user
+id, computed on your server with the Product's identity secret (**Developer →
+Verified identity**), as the examples above do. With it, the Conversation shows a
+**Verified** badge for the user id, and a verified user who comes back on another
+device or browser continues their chat from the last 14 days instead of starting
+over. Without it, anyone can claim any id or email from the browser console, so
+an unsigned identity never links visitors. Step-by-step setup with Node, Python,
+PHP and Ruby examples is in
+[Verified identity](https://github.com/Supportseal/SupportSeal-app/blob/main/docs/widget-integration.md#verified-identity-recommended-for-signed-in-apps)
 in the integration guide. Keep forwarding it on every `identify`: an identify
 without a matching hash clears an existing badge.
 
