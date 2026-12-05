@@ -115,6 +115,12 @@ export async function seedTenant(prisma: PrismaClient, label: string): Promise<T
     },
   });
   await prisma.messageReadReceipt.create({ data: { membershipId: membership.id, messageId: message.id } });
+  const webhook = await prisma.webhookEndpoint.create({
+    data: { workspaceId, url: `https://hooks.example.com/${tag}`, events: ["message.received"], secretCiphertext: `v1.canary.${tag}` },
+  });
+  const webhookDelivery = await prisma.webhookDelivery.create({
+    data: { workspaceId, endpointId: webhook.id, eventId: `evt_${tag}`, eventType: "message.received", payload: `{"canary":"${tag}"}` },
+  });
 
   const where: TenantRows["where"] = {
     Workspace: { id: workspaceId },
@@ -132,6 +138,8 @@ export async function seedTenant(prisma: PrismaClient, label: string): Promise<T
     ApiToken: { id: token.id },
     ApiAuditLog: { id: audit.id },
     IdempotencyKey: { id: idempotency.id },
+    WebhookEndpoint: { id: webhook.id },
+    WebhookDelivery: { id: webhookDelivery.id },
     ChatVisitor: { id: visitor.id },
     WidgetHostSignal: { id: signal.id },
     ProductDomain: { id: domain.id },

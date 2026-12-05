@@ -62,6 +62,8 @@ export const TENANT_MODELS = {
   ApiToken: { kind: "direct", refs: { createdById: "User" } },
   ApiAuditLog: { kind: "direct", refs: { tokenId: "ApiToken" } },
   IdempotencyKey: { kind: "direct", refs: { tokenId: "ApiToken" } },
+  WebhookEndpoint: { kind: "direct", refs: {} },
+  WebhookDelivery: { kind: "direct", refs: { endpointId: "WebhookEndpoint" } },
   ChatVisitor: { kind: "via", path: ["product"], refs: { productId: "Product", conversationId: "Conversation", blockedContactId: "Contact" } },
   WidgetHostSignal: { kind: "via", path: ["product"], refs: { productId: "Product" } },
   ProductDomain: { kind: "via", path: ["product"], refs: { productId: "Product" } },

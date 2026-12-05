@@ -678,6 +678,99 @@ disclosure duties, and a token is not a person. Rotating the form key and the
 identity secret are dashboard-only for now. Product responses carry the form
 key (keep it on your server, see step 4) but never the identity secret.
 
+## 12. Get notified with webhooks
+
+Instead of polling, let SupportSeal call your agent the moment a customer
+writes. This needs a token with **Manage webhooks** (`webhooks:write`; listing
+needs `webhooks:read`). Your receiver must be reachable over `https` at a public
+address: SupportSeal refuses `http`, loopback, private-network and cloud
+metadata addresses, checks them again on every delivery and never follows a
+redirect.
+
+```sh
+install -m 600 /dev/null webhook.json && \
+curl --fail-with-body -sS -X POST "$SUPPORTSEAL_URL/api/v1/webhooks" \
+  -H "Authorization: Bearer $SUPPORTSEAL_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"url":"https://agent.acme.example/hooks/supportseal","events":["message.received"],"description":"Support agent"}' -o webhook.json
+export WEBHOOK_ID=$(jq -r '.id // empty' webhook.json)
+export WEBHOOK_SECRET=$(jq -r '.secret // empty' webhook.json)
+```
+
+`201 Created` returns the endpoint with its signing secret. This is the only
+time the secret is shown:
+
+```json
+{
+  "id": "6b0f8e21-4c3a-4d9e-b1f7-2a5c8d0e9f13",
+  "url": "https://agent.acme.example/hooks/supportseal",
+  "description": "Support agent",
+  "events": ["message.received"],
+  "enabled": true,
+  "disabledReason": null,
+  "createdAt": "2026-12-05T09:00:00.000Z",
+  "updatedAt": "2026-12-05T09:00:00.000Z",
+  "secret": "whsec_Qm9vbXNoYWthbGFrYUJvb21zaGFrYWxha2FCb29tc2g"
+}
+```
+
+There are two events. `message.received` fires for every customer message (chat,
+email or contact form), the first one included. `conversation.created` fires once,
+for the first message of a new conversation. Each delivery is a `POST` with this
+body:
+
+```text
+{ "id": "evt_…", "type": "message.received", "createdAt": "…", "apiVersion": "2026-12-05",
+  "workspaceId": "…", "data": { "conversation": { "id": "…", "ticket": "SS-42", "productId": "…",
+  "contactId": "…", "status": "OPEN", "channel": "CHAT", "subject": null, "createdAt": "…" },
+  "message": { "id": "…", "body": "…", "channel": "CHAT", "attachmentCount": 0, "createdAt": "…" } } }
+```
+
+It also carries three headers: `SupportSeal-Event` (the type),
+`SupportSeal-Delivery` (unique per delivery) and
+`SupportSeal-Signature: t=<unix seconds>,v1=<hex>`. Check the signature before
+you trust the body. `v1` is HMAC-SHA256 of `<t>.<raw body>` with the secret.
+Reject a `t` older than 5 minutes, and compare in constant time:
+
+```text
+const [t, v1] = header.split(",").map((part) => part.split("=")[1]);
+const expected = crypto.createHmac("sha256", secret).update(`${t}.${rawBody}`).digest("hex");
+const fresh = Math.abs(Date.now() / 1000 - Number(t)) < 300;
+const valid = fresh && crypto.timingSafeEqual(Buffer.from(v1, "hex"), Buffer.from(expected, "hex"));
+```
+
+Answer any `2xx` within 15 seconds. Anything else is retried after about 30
+seconds, 2 minutes, 10 minutes, 1 hour, 6 hours and 24 hours, then dropped.
+Delivery is at-least-once, so ignore a `SupportSeal-Delivery` you have already
+handled. An endpoint whose deliveries all fail for 3 days is switched off, and
+`disabledReason` says why. Then use the API to read what you missed
+(`GET /api/v1/conversations?updatedAfter=…`, step 7).
+
+Manage endpoints with the same token:
+
+```sh
+curl --fail-with-body -sS "$SUPPORTSEAL_URL/api/v1/webhooks" -H "Authorization: Bearer $SUPPORTSEAL_TOKEN"
+curl --fail-with-body -sS "$SUPPORTSEAL_URL/api/v1/webhooks/$WEBHOOK_ID" -H "Authorization: Bearer $SUPPORTSEAL_TOKEN"
+curl --fail-with-body -sS -X PATCH "$SUPPORTSEAL_URL/api/v1/webhooks/$WEBHOOK_ID" \
+  -H "Authorization: Bearer $SUPPORTSEAL_TOKEN" -H "Content-Type: application/json" \
+  -d '{"enabled":true,"events":["conversation.created","message.received"]}'
+curl --fail-with-body -sS -X POST "$SUPPORTSEAL_URL/api/v1/webhooks/$WEBHOOK_ID/rotate-secret" \
+  -H "Authorization: Bearer $SUPPORTSEAL_TOKEN"
+curl --fail-with-body -sS -o /dev/null -w '%{http_code}\n' -X DELETE "$SUPPORTSEAL_URL/api/v1/webhooks/$WEBHOOK_ID" \
+  -H "Authorization: Bearer $SUPPORTSEAL_TOKEN"
+```
+
+A rotated secret applies at once, so update your receiver straight after.
+A Workspace can have up to 10 endpoints. Creating and rotating can't be safely
+repeated with an `Idempotency-Key`, because the stored response would hold the
+secret. If a create times out, list the endpoints and delete any duplicate.
+
+Self-hosted: a receiver on your own network is refused unless its host name is
+listed in `WEBHOOK_ALLOWED_HOSTS`. Secrets are stored encrypted, under
+`WEBHOOK_SECRET_KEY` if set, otherwise under a key derived from
+`BETTER_AUTH_SECRET`. If you change whichever of these is in use, rotate every
+endpoint's secret afterwards.
+
 ## Errors
 
 Every failure from the API has one JSON shape. Branch on `code`, never on

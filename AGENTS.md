@@ -25,7 +25,7 @@ this file keeps only what they cannot catch.
   Single file: `npm run test:run -- <path>`.
 - E2E boots its own `next dev` servers (3100 hosted, 3200 self-hosted) on
   throwaway PGlite; needs `npx playwright install chromium` once and free
-  ports 3100/3101/3102/3200/1025. Where the pinned Chromium cannot run, set
+  ports 3100/3101/3102/3103/3200/1025. Where the pinned Chromium cannot run, set
   `PLAYWRIGHT_CHROMIUM_EXECUTABLE`.
 - Schema change: edit `prisma/schema.prisma`, `npx prisma generate`, and add
   a migration (`npx prisma migrate dev` against a real Postgres, or

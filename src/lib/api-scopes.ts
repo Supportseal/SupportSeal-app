@@ -61,6 +61,8 @@ export const SELECTABLE_SCOPES = [
   { scope: "contacts:write", label: "Block senders", description: "Block or unblock a contact." },
   { scope: "products:read", label: "Read Products", description: "List Products and read their settings and keys." },
   { scope: "products:write", label: "Manage Products", description: "Create Products and change their settings and domains." },
+  { scope: "webhooks:read", label: "Read webhooks", description: "List the webhook endpoints that receive events." },
+  { scope: "webhooks:write", label: "Manage webhooks", description: "Add, change and remove webhook endpoints and rotate their secrets." },
 ] as const satisfies readonly { scope: ApiScope; label: string; description: string }[];
 
 export type SelectableScope = (typeof SELECTABLE_SCOPES)[number]["scope"];

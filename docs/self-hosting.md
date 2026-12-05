@@ -52,7 +52,9 @@ Copy `.env.example` and fill in at least the required values:
 | `SENDGRID_API_KEY` | for email (either) | API key (Mail Send scope only) — outbound mail goes through the SendGrid API. One outbound provider (`SENDGRID_API_KEY` or `SMTP_URL`) is required to deliver replies; SendGrid takes precedence when both are set. |
 | `SMTP_URL` | for email (either) | `smtps://user:pass@smtp.provider:465` — the SMTP alternative to `SENDGRID_API_KEY`. Without an outbound provider, replies are recorded but not delivered. |
 | `OUTBOUND_EMAIL_LOCAL` | no | Local part of the managed sender (default `no-reply`). |
-| `CRON_SECRET` | no | Enables `POST /api/internal/escalations/sweep` (Bearer auth) so a scheduler can trigger the unanswered-request alert sweep every minute. Alerts also fire from in-app activity and timers without it; see [design/escalation.md](design/escalation.md). |
+| `CRON_SECRET` | no | Enables `POST /api/internal/escalations/sweep` (Bearer auth) so a scheduler can trigger the unanswered-request alert sweep and webhook retries every minute. Alerts also fire from in-app activity and timers without it; see [design/escalation.md](design/escalation.md). |
+| `WEBHOOK_ALLOWED_HOSTS` | no | Comma-separated host names on your own network that webhooks may be sent to. Without it, webhooks only reach public addresses; see [api-quickstart.md](api-quickstart.md#12-get-notified-with-webhooks). |
+| `WEBHOOK_SECRET_KEY` | no | Key that encrypts stored webhook signing secrets. Defaults to a key derived from `BETTER_AUTH_SECRET`. Changing whichever is in use means rotating every webhook's secret. |
 | `HOSTED_MODE` | no | Leave unset for self-hosting. `1` enables multi-Workspace SaaS modules (billing). Never set this on a self-hosted install. |
 | `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET` | no | Turn on "Sign in with GitHub". Both must be set; see [GitHub sign-in](#github-sign-in-optional). |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | no | Turn on "Sign in with Google". Both must be set; see [Google sign-in](#google-sign-in-optional). |
