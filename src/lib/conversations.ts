@@ -214,8 +214,10 @@ export async function createConversationWithFirstMessage(input: {
     );
   }
   armAgentAlertTimer(outcome.conversation.id);
+  // The kick sends this event's first attempts; the throttled sweep still runs
+  // so retries a restart left without a timer are picked up.
   if (outcome.webhooks > 0) kickWebhookDeliveries();
-  else sweepWebhooksLazily();
+  sweepWebhooksLazily();
   sweepEscalationsLazily();
   sweepAgentAlertsLazily();
   sweepAutoCloseLazily();
@@ -389,7 +391,7 @@ export async function addCustomerMessage(input: {
   }
   armAgentAlertTimer(conversation.id);
   if (webhooks > 0) kickWebhookDeliveries();
-  else sweepWebhooksLazily();
+  sweepWebhooksLazily();
   sweepEscalationsLazily();
   sweepAgentAlertsLazily();
   sweepAutoCloseLazily();

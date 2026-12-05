@@ -282,6 +282,29 @@ describe("webhook outbox housekeeping", () => {
     expect(left).toEqual(["evt_old_pending", "evt_recent"]);
   });
 
+  it("a sweep leaves a delivery another sender has leased alone until the lease ends", async () => {
+    const alpha = await seed("Alpha");
+    await subscribe(alpha, ["message.received"]);
+    await newConversation(alpha);
+    const leaseEnds = new Date(Date.now() + 60_000);
+    await db.prisma.webhookDelivery.updateMany({ data: { claimedUntil: leaseEnds } });
+    expect(await sweepWebhookDeliveries()).toEqual({ sent: 0, failed: 0, retrying: 0 });
+    expect(sent).toEqual([]);
+    expect(await sweepWebhookDeliveries({ now: new Date(leaseEnds.getTime() + 1_000) })).toEqual({ sent: 1, failed: 0, retrying: 0 });
+    expect(sent).toHaveLength(1);
+  });
+
+  it("intake still runs the throttled sweep when it enqueues, so a stranded retry is picked up", async () => {
+    const deliver = await import("@/lib/webhooks/deliver");
+    const alpha = await seed("Alpha");
+    await subscribe(alpha, ["message.received"]);
+    vi.mocked(deliver.kickWebhookDeliveries).mockClear();
+    vi.mocked(deliver.sweepWebhooksLazily).mockClear();
+    await newConversation(alpha);
+    expect(deliver.kickWebhookDeliveries).toHaveBeenCalledTimes(1);
+    expect(deliver.sweepWebhooksLazily).toHaveBeenCalledTimes(1);
+  });
+
   it("a kick after intake sends only first attempts, not the retry backlog", async () => {
     const alpha = await seed("Alpha");
     await subscribe(alpha, ["message.received"]);
