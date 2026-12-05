@@ -98,11 +98,12 @@ function retryDelay(attempts: number): number {
  * (signature timestamp, lease, failure streak), never once per batch.
  */
 export async function sweepWebhookDeliveries(
-  input: { now?: Date; send?: Sender; freshOnly?: boolean } = {},
+  input: { now?: Date; send?: Sender; freshOnly?: boolean; batch?: number } = {},
 ): Promise<WebhookSweepResult> {
   const clock = () => input.now ?? new Date();
   const send = input.send ?? sendWebhook;
   const result: WebhookSweepResult = { sent: 0, failed: 0, retrying: 0 };
+  const batch = input.batch ?? BATCH;
   const start = clock();
   if (!input.freshOnly) await pruneFinishedDeliveries(start);
   const due = await prisma.webhookDelivery.findMany({
@@ -113,7 +114,7 @@ export async function sweepWebhookDeliveries(
       OR: [{ claimedUntil: null }, { claimedUntil: { lt: start } }],
     },
     orderBy: { nextAttemptAt: "asc" },
-    take: BATCH,
+    take: batch,
     select: { id: true },
   });
 
@@ -122,8 +123,16 @@ export async function sweepWebhookDeliveries(
     while (next < due.length) {
       const { id } = due[next++];
       const now = clock();
+      // The claim repeats every selection predicate: another sweep may have
+      // tried and rescheduled this row since it was selected.
       const claimed = await prisma.webhookDelivery.updateMany({
-        where: { id, status: "PENDING", OR: [{ claimedUntil: null }, { claimedUntil: { lt: now } }] },
+        where: {
+          id,
+          status: "PENDING",
+          nextAttemptAt: { lte: now },
+          ...(input.freshOnly ? { attempts: 0 } : {}),
+          OR: [{ claimedUntil: null }, { claimedUntil: { lt: now } }],
+        },
         data: { claimedUntil: new Date(now.getTime() + LEASE_MS) },
       });
       if (claimed.count === 0) continue;
@@ -132,6 +141,20 @@ export async function sweepWebhookDeliveries(
     }
   };
   await Promise.all(Array.from({ length: Math.min(CONCURRENCY, due.length) }, worker));
+
+  // Keep a timer for the earliest retry still waiting (a sweep can succeed
+  // without arming one), and go again at once if the batch was full.
+  if (!input.now) {
+    if (due.length === batch) runSweepInBackground();
+    else {
+      const nextRetry = await prisma.webhookDelivery.findFirst({
+        where: { status: "PENDING", nextAttemptAt: { gt: clock() } },
+        orderBy: { nextAttemptAt: "asc" },
+        select: { nextAttemptAt: true },
+      });
+      if (nextRetry) armRetryTimer(nextRetry.nextAttemptAt);
+    }
+  }
   return result;
 }
 
@@ -190,17 +213,22 @@ async function attempt(id: string, clock: () => Date, send: Sender): Promise<key
     return "sent";
   }
 
-  const failingSince = endpoint.failingSince ?? now;
-  if (now.getTime() - failingSince.getTime() >= DISABLE_AFTER_MS) {
-    await prisma.webhookEndpoint.updateMany({
-      where: { id: endpoint.id, workspaceId: endpoint.workspaceId },
-      data: { enabled: false, disabledReason: "Every delivery failed for 3 days. Fix the receiver, then turn the endpoint back on." },
-    });
-    return finalFail(sent.error, sent.status);
-  }
-  if (!endpoint.failingSince) {
-    await prisma.webhookEndpoint.updateMany({ where: { id: endpoint.id, workspaceId: endpoint.workspaceId }, data: { failingSince: now } });
-  }
+  // Both writes test the stored streak, not the value read before the send:
+  // a delivery to the same endpoint that succeeded meanwhile has reset it.
+  await prisma.webhookEndpoint.updateMany({
+    where: { id: endpoint.id, workspaceId: endpoint.workspaceId, failingSince: null },
+    data: { failingSince: now },
+  });
+  const disabled = await prisma.webhookEndpoint.updateMany({
+    where: {
+      id: endpoint.id,
+      workspaceId: endpoint.workspaceId,
+      enabled: true,
+      failingSince: { lte: new Date(now.getTime() - DISABLE_AFTER_MS) },
+    },
+    data: { enabled: false, disabledReason: "Every delivery failed for 3 days. Fix the receiver, then turn the endpoint back on." },
+  });
+  if (disabled.count > 0) return finalFail(sent.error, sent.status);
   if (attempts >= MAX_ATTEMPTS) return finalFail(sent.error, sent.status);
   const nextAttemptAt = new Date(now.getTime() + retryDelay(attempts));
   await prisma.webhookDelivery.update({

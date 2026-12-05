@@ -20,6 +20,8 @@ function digest(value: string): Buffer {
  * reported under `agentAlerts`, and webhook delivery retries
  * (docs/api-quickstart.md, step 12), reported under `webhooks`.
  */
+const WEBHOOK_CRON_BATCH = 5;
+
 export async function POST(request: NextRequest) {
   const secret = process.env.CRON_SECRET?.trim();
   if (!secret) return NextResponse.json({ error: "not found" }, { status: 404 });
@@ -32,7 +34,9 @@ export async function POST(request: NextRequest) {
   try {
     const escalations = await sweepEscalations();
     const agentAlerts = await sweepAgentAlerts();
-    const webhooks = await sweepWebhookDeliveries();
+    // One round of concurrent sends at most (each ≤ 15 s), so this URL keeps
+    // answering quickly; a fuller backlog continues in the background.
+    const webhooks = await sweepWebhookDeliveries({ batch: WEBHOOK_CRON_BATCH });
     return NextResponse.json({ ...escalations, agentAlerts, webhooks });
   } catch (error) {
     console.error("escalation sweep failed:", error);

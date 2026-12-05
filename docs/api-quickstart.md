@@ -733,13 +733,17 @@ you trust the body. `v1` is HMAC-SHA256 of `<t>.<raw body>` with the secret.
 Reject a `t` older than 5 minutes, and compare in constant time:
 
 ```text
-const [t, v1] = header.split(",").map((part) => part.split("=")[1]);
+const [t, v1] = header.split(",").map((part) => part.split("=")[1] ?? "");
 const expected = crypto.createHmac("sha256", secret).update(`${t}.${rawBody}`).digest("hex");
 const fresh = Math.abs(Date.now() / 1000 - Number(t)) < 300;
-const valid = fresh && crypto.timingSafeEqual(Buffer.from(v1, "hex"), Buffer.from(expected, "hex"));
+const wellFormed = /^[0-9a-f]{64}$/.test(v1); // timingSafeEqual throws on unequal lengths
+const valid = fresh && wellFormed && crypto.timingSafeEqual(Buffer.from(v1, "hex"), Buffer.from(expected, "hex"));
 ```
 
-Answer any `2xx` within 15 seconds. Anything else is retried after about 30
+Answer with any `2xx` status. The sender allows 5 seconds to connect, then 10
+seconds for your response headers, 15 seconds in all; a `2xx` counts as soon as
+its headers arrive, so acknowledge first and do slow work afterwards. Anything
+else is retried after about 30
 seconds, 2 minutes, 10 minutes, 1 hour, 6 hours and 24 hours, then dropped.
 Delivery is at-least-once, so ignore a `SupportSeal-Delivery` you have already
 handled. An endpoint whose deliveries all fail for 3 days is switched off, and

@@ -23,7 +23,9 @@ describe("webhook secret storage", () => {
     process.env.WEBHOOK_SECRET_KEY = "key-one";
     const stored = encryptWebhookSecret("whsec_x");
     const [v, iv, tag, data] = stored.split(".");
-    expect(decryptWebhookSecret([v, iv, tag, `${data.slice(0, -2)}AA`].join("."))).toBeNull();
+    const flipped = Buffer.from(data, "base64url");
+    flipped[0] ^= 0xff;
+    expect(decryptWebhookSecret([v, iv, tag, flipped.toString("base64url")].join("."))).toBeNull();
     expect(decryptWebhookSecret("garbage")).toBeNull();
     process.env.WEBHOOK_SECRET_KEY = "key-two";
     expect(decryptWebhookSecret(stored)).toBeNull();

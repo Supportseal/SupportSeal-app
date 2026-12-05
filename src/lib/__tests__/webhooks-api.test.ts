@@ -235,6 +235,24 @@ describe("webhook delivery", () => {
     expect(endpoint.disabledReason).toMatch(/3 days/u);
   });
 
+  it("a failure that raced a success does not switch the endpoint off on the old streak", async () => {
+    const alpha = await seed("Alpha");
+    const hook = await subscribe(alpha, ["message.received"]);
+    await db.prisma.webhookEndpoint.update({ where: { id: hook.id }, data: { failingSince: new Date(Date.now() - DISABLE_AFTER_MS - 60_000) } });
+    await newConversation(alpha);
+    reply = () => ({ ok: false, status: 500, error: "down" });
+    // While this send is in flight, another delivery to the endpoint succeeds and resets the streak.
+    const send = async () => {
+      await db.prisma.webhookEndpoint.update({ where: { id: hook.id }, data: { failingSince: null } });
+      return { ok: false as const, status: 500, error: "down" };
+    };
+    await sweepWebhookDeliveries({ send });
+    const endpoint = await db.prisma.webhookEndpoint.findUniqueOrThrow({ where: { id: hook.id } });
+    expect(endpoint.enabled).toBe(true);
+    expect(endpoint.failingSince).toBeInstanceOf(Date);
+    expect((await db.prisma.webhookDelivery.findFirstOrThrow()).status).toBe("PENDING");
+  });
+
   it("a success resets the failure streak", async () => {
     const alpha = await seed("Alpha");
     const hook = await subscribe(alpha, ["message.received"]);

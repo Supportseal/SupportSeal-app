@@ -120,4 +120,22 @@ describe("sendWebhook", () => {
       error: "No response within 0.1 seconds of connecting.",
     });
   });
+
+  it("counts a 2xx as delivered when its headers arrive, even if the body never ends", async () => {
+    process.env.WEBHOOK_ALLOWED_HOSTS = "receiver.test";
+    handler = (_req, _body, res) => {
+      res.writeHead(200);
+      res.write("partial");
+    };
+    expect(await send("/hook", { connectMs: 1_000, headersMs: 1_000, totalMs: 500 })).toEqual({ ok: true, status: 200 });
+  });
+
+  it("refuses a private IP-literal URL unless it is allowed right now", async () => {
+    handler = () => {
+      throw new Error("must not be reached");
+    };
+    const toIp = () =>
+      sendWebhook({ url: `https://127.0.0.1:${port}/hook`, body: "{}", secret: "whsec_test", eventType: "message.received", deliveryId: "del_2", tls: { ca: cert } });
+    expect(await toIp()).toEqual({ ok: false, status: null, error: "The URL must point to a public address." });
+  });
 });
