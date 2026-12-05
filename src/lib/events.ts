@@ -9,7 +9,8 @@ import { EventEmitter } from "node:events";
 export type ConversationEvent = {
   conversationId: string;
   workspaceId: string;
-  kind: "message" | "status" | "context";
+  /** `draft`: the Conversation's draft reply changed (API writes only; never reaches the widget). */
+  kind: "message" | "status" | "context" | "draft";
 };
 
 const globalForBus = globalThis as unknown as { __supportsealEvents?: EventEmitter };

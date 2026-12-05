@@ -17,6 +17,7 @@ import {
   IconMessageCircle,
   IconLayoutSidebarRight,
   IconPaperclip,
+  IconPencil,
 } from "@tabler/icons-react";
 
 import { cn } from "@/lib/cn";
@@ -50,6 +51,7 @@ import {
   type PaletteReply,
 } from "./saved-reply-palette";
 import { SaveReplyModal } from "./save-reply-modal";
+import { useDraftAutosave, type DraftProp } from "./use-draft-autosave";
 import { UNREAD_MARK_BATCH } from "@/lib/unread-shared";
 
 import { ContextSection } from "./context-section";
@@ -151,6 +153,7 @@ function DaySeparator({ date }: { date: string }) {
 
 export function ConversationView({
   conversation,
+  draft = null,
   availableTags,
   savedReplies,
   canManageSavedReplies,
@@ -162,6 +165,8 @@ export function ConversationView({
   canDelete = false,
 }: {
   conversation: ConversationViewData;
+  /** The Conversation's saved draft reply or note; restored into the composer. */
+  draft?: DraftProp;
   availableTags: { id: string; name: string }[];
   /** This conversation's offered saved replies (All-products + this Product). */
   savedReplies: PaletteReply[];
@@ -179,8 +184,8 @@ export function ConversationView({
   const router = useRouter();
   const searchParams = useSearchParams();
   const [pending, startTransition] = useTransition();
-  const [mode, setMode] = useState<"REPLY" | "NOTE">("REPLY");
-  const [body, setBody] = useState("");
+  const [mode, setMode] = useState<"REPLY" | "NOTE">(draft?.kind === "NOTE" ? "NOTE" : "REPLY");
+  const [body, setBody] = useState(draft?.body ?? "");
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const pendingCaret = useRef<number | null>(null);
   const [savedOpen, setSavedOpen] = useState(false);
@@ -195,6 +200,38 @@ export function ConversationView({
   const [uploadErrors, setUploadErrors] = useState<string[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [sending, setSending] = useState(false);
+  const storedDraft = { body: draft?.body ?? "", kind: draft?.kind ?? ("AGENT" as const) };
+  const draftKind = mode === "NOTE" ? ("NOTE" as const) : ("AGENT" as const);
+  const autosave = useDraftAutosave({
+    conversationId: conversation.id,
+    current: { body, kind: draftKind },
+    initial: storedDraft,
+    initialAt: draft?.updatedAt ?? null,
+    paused: sending,
+  });
+  // A draft written elsewhere (another member, or an API token drafting for
+  // review) replaces the composer only while it holds no unsaved edits, and
+  // only when it is newer than the last write this tab knows the server took
+  // (server timestamps on both sides), so a slow refresh carrying an older
+  // draft never overwrites newer text. A deletion elsewhere leaves the
+  // composer alone.
+  const [seenDraftAt, setSeenDraftAt] = useState(draft?.updatedAt ?? null);
+  if ((draft?.updatedAt ?? null) !== seenDraftAt) {
+    setSeenDraftAt(draft?.updatedAt ?? null);
+    const local = autosave.stored;
+    const untouched = body === local.body && draftKind === local.kind;
+    const newer = draft !== null && (autosave.storedAt === null || draft.updatedAt > autosave.storedAt);
+    const differs = storedDraft.body !== local.body || storedDraft.kind !== local.kind;
+    if (draft !== null && newer && untouched && differs) {
+      autosave.adopt(storedDraft, draft.updatedAt);
+      setBody(storedDraft.body);
+      setMode(storedDraft.kind === "NOTE" ? "NOTE" : "REPLY");
+    } else if (draft !== null && newer && !differs) {
+      // Same text, newer write (often this tab's own): move the fence up so
+      // an older read cannot win later.
+      autosave.acknowledge(draft.updatedAt);
+    }
+  }
   const [contextOpen, setContextOpen] = useState(false);
   // Set while the closed thread animates out ahead of the next one opening.
   const [leavingId, setLeavingId] = useState<string | null>(null);
@@ -391,6 +428,8 @@ export function ConversationView({
     const text = body.trim();
     if ((!text && attachments.length === 0) || sending) return;
     setSending(true);
+    // A late autosave must not land after the send has deleted the draft.
+    await autosave.settle();
     const result = await sendMessageAction({
       conversationId: conversation.id,
       body: text || "(attachment)",
@@ -402,6 +441,7 @@ export function ConversationView({
       toast.error(result.error);
       return;
     }
+    autosave.markCleared(draftKind, result.draftClearedAt ?? null);
     setBody("");
     setAttachments([]);
     setUploadErrors([]);
@@ -892,6 +932,11 @@ export function ConversationView({
           />
           </div>
           <div className="mt-2 flex items-center gap-2">
+            <DraftStatusLine
+              status={autosave.status}
+              draft={draft}
+              showAuthor={draft !== null && body === draft.body}
+            />
             {conversation.status === "CLOSED" ? (
               <span className="text-xs text-muted">Sending reopens this conversation</span>
             ) : null}
@@ -1004,6 +1049,45 @@ export function ConversationView({
         onSaved={() => startTransition(() => router.refresh())}
       />
     </div>
+  );
+}
+
+/**
+ * Where the composer's draft stands (docs/design/draft-replies.md). A draft
+ * someone else wrote (an API token, another member) names its author until
+ * the agent edits it.
+ */
+function DraftStatusLine({
+  status,
+  draft,
+  showAuthor,
+}: {
+  status: "idle" | "saving" | "saved" | "error";
+  draft: DraftProp;
+  showAuthor: boolean;
+}) {
+  let text: string | null = null;
+  if (status === "saving") text = "Saving draft…";
+  else if (status === "saved") text = "Draft saved";
+  else if (status === "error") text = "Draft not saved. Check your connection.";
+  else if (draft && showAuthor) {
+    text = draft.authorName ? `Draft by ${draft.authorName}` : "Draft";
+  }
+  if (!text) return null;
+  return (
+    <span
+      // Only news is announced (a failed save, a draft written elsewhere);
+      // the saving/saved progress after every pause in typing is not.
+      role={status === "saving" || status === "saved" ? undefined : "status"}
+      data-testid="draft-status"
+      className={cn(
+        "flex min-w-0 items-center gap-1 truncate text-xs",
+        status === "error" ? "text-danger" : "text-muted",
+      )}
+    >
+      <IconPencil className="size-3.5 shrink-0" aria-hidden />
+      <span className="truncate">{text}</span>
+    </span>
   );
 }
 

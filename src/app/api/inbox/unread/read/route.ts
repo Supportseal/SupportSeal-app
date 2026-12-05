@@ -4,19 +4,10 @@ import { getSessionUser } from "@/lib/session";
 import { getPrimaryMembership } from "@/lib/workspace";
 import { serviceOriginFrom } from "@/lib/widget";
 import { markCustomerMessagesRead } from "@/lib/unread";
+import { sameServiceOrigin } from "@/lib/same-origin";
 import { MAX_MARK_IDS } from "@/lib/unread-shared";
 
 export const dynamic = "force-dynamic";
-
-/** Cookie-authenticated writes must carry a same-service Origin header. */
-function sameServiceOrigin(originHeader: string | null, serviceOrigin: string): boolean {
-  if (!originHeader) return false; // reject missing, unlike read-only widget routes
-  try {
-    return new URL(originHeader).origin === serviceOrigin;
-  } catch {
-    return false;
-  }
-}
 
 /**
  * Record read receipts for displayed customer messages (FR-INBOX-04).

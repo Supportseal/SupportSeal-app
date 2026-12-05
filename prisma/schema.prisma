@@ -23,6 +23,7 @@ model User {
   accounts    Account[]
   invitesSent Invite[]    @relation("InviteSentBy")
   messages    Message[]   @relation("MessageAuthor")
+  drafts      ConversationDraft[] @relation("DraftAuthor")
   diagnosticsEnabledFor Product[] @relation("DiagnosticsEnabledBy")
   apiTokensCreated ApiToken[] @relation("ApiTokenCreatedBy")
 
@@ -438,6 +439,7 @@ model Conversation {
   tags      ConversationTag[]
   chatVisitors ChatVisitor[]
   diagnosticSnapshots DiagnosticSnapshot[]
+  draft     ConversationDraft?
   webhookDeliveries WebhookDelivery[]
 
   @@unique([workspaceId, ticketNumber])
@@ -480,6 +482,28 @@ model Message {
   /// Agent alert sweep: unclaimed CUSTOMER Messages in a recent window.
   @@index([kind, agentAlertedAt, createdAt])
   @@map("messages")
+}
+
+/// The unsent reply or note in a Conversation's composer
+/// (docs/design/draft-replies.md): one shared draft per Conversation,
+/// autosaved as an agent types and deleted when the composer sends it. An API
+/// token can write it too (an AI agent drafting replies for a human to
+/// review), so the author is a User or an ApiToken, like Message.
+model ConversationDraft {
+  conversationId String       @id
+  /// AGENT (a reply) or NOTE; never CUSTOMER.
+  kind           MessageKind
+  body           String
+  authorUserId   String?
+  authorTokenId  String?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  authorUser   User?        @relation("DraftAuthor", fields: [authorUserId], references: [id], onDelete: SetNull)
+  authorToken  ApiToken?    @relation(fields: [authorTokenId], references: [id], onDelete: SetNull)
+
+  @@map("conversation_drafts")
 }
 
 /// Durable per-agent read receipt for a customer Message (FR-INBOX-04).
@@ -698,6 +722,7 @@ model ApiToken {
   auditLog        ApiAuditLog[]
   idempotencyKeys IdempotencyKey[]
   messages        Message[]
+  drafts          ConversationDraft[]
 
   @@index([workspaceId])
   @@map("api_tokens")

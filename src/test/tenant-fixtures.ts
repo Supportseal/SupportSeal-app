@@ -115,6 +115,9 @@ export async function seedTenant(prisma: PrismaClient, label: string): Promise<T
     },
   });
   await prisma.messageReadReceipt.create({ data: { membershipId: membership.id, messageId: message.id } });
+  await prisma.conversationDraft.create({
+    data: { conversationId, kind: "AGENT", body: `draft canary ${tag}`, authorUserId: user.id },
+  });
   const webhook = await prisma.webhookEndpoint.create({
     data: { workspaceId, url: `https://hooks.example.com/${tag}`, events: ["message.received"], secretCiphertext: `v1.canary.${tag}` },
   });
@@ -146,6 +149,7 @@ export async function seedTenant(prisma: PrismaClient, label: string): Promise<T
     ProductMailDomain: { id: mailDomain.id },
     Message: { id: message.id },
     ConversationTag: { id: conversationTag.id },
+    ConversationDraft: { conversationId },
     MessageReadReceipt: { membershipId_messageId: { membershipId: membership.id, messageId: message.id } },
     SavedReplyProduct: { savedReplyId_productId: { savedReplyId: savedReply.id, productId } },
   };

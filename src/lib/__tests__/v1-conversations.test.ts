@@ -354,6 +354,7 @@ describe("PATCH /api/v1/conversations/{id}", () => {
       "channel",
       "contactId",
       "createdAt",
+      "hasDraft",
       "id",
       "lastMessageAt",
       "productId",

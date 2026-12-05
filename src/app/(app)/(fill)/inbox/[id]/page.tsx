@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 
 import { listEarlierConversations } from "@/lib/contacts";
+import { getDraftView } from "@/lib/drafts";
 import { countFailedOutboundDeliveries, getConversationDetail, listTags } from "@/lib/conversations";
 import { orderContextForDisplay } from "@/lib/dev-context";
 import { hasExpiredSnapshotsForConversation, listSnapshotsForConversation } from "@/lib/diagnostics/store";
@@ -20,10 +21,11 @@ export default async function ConversationPage({
   const { id } = await params;
   const ctx = await requireWorkspace(`/inbox/${id}`);
 
-  const [conversation, tags, failedDeliveries] = await Promise.all([
+  const [conversation, tags, failedDeliveries, draft] = await Promise.all([
     getConversationDetail({ workspaceId: ctx.workspace.id, conversationId: id }),
     listTags(ctx.workspace.id),
     countFailedOutboundDeliveries(id),
+    getDraftView(ctx.workspace.id, id),
   ]);
   if (!conversation) notFound();
 
@@ -44,6 +46,8 @@ export default async function ConversationPage({
 
   return (
     <ConversationView
+      // One composer and draft per conversation: switching remounts.
+      key={conversation.id}
       conversation={{
         id: conversation.id,
         ticketNumber: conversation.ticketNumber,
@@ -81,6 +85,7 @@ export default async function ConversationPage({
           })),
         })),
       }}
+      draft={draft ? { ...draft, updatedAt: draft.updatedAt.toISOString() } : null}
       availableTags={tags}
       savedReplies={savedReplies.map((r) => ({
         id: r.id,

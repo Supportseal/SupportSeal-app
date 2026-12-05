@@ -40,6 +40,8 @@ export type ConversationListItem = {
   preview: string | null;
   messageCount: number;
   tags: { id: string; name: string }[];
+  /** The Conversation has an unsent draft reply or note (docs/design/draft-replies.md). */
+  hasDraft: boolean;
 };
 
 /**
@@ -425,7 +427,9 @@ export async function addAgentMessage(input: {
   body: string;
   kind?: "AGENT" | "NOTE";
   attachmentIds?: string[];
-}): Promise<{ ok: true; messageId: string } | { ok: false; error: string }> {
+  /** The composer sent its draft (docs/design/draft-replies.md): delete it with the send. */
+  clearDraft?: boolean;
+}): Promise<{ ok: true; messageId: string; draftClearedAt?: string } | { ok: false; error: string }> {
   const body = input.body.trim();
   if (!body || body.length > MAX_BODY_LENGTH) {
     return { ok: false, error: "Message body is empty or too long." };
@@ -441,6 +445,9 @@ export async function addAgentMessage(input: {
     return { ok: false, error: REPLIES_PAUSED_MESSAGE };
   }
 
+  // Taken just before the draft is deleted (clearDraft): every draft the
+  // delete removed is older than this, every draft written after it is newer.
+  let draftClearedAt: string | undefined;
   const messageId = await prisma.$transaction(async (tx) => {
     const message = await tx.message.create({
       data: {
@@ -469,6 +476,15 @@ export async function addAgentMessage(input: {
       });
       if (linked !== wanted.length) throw new AttachmentUnavailableError();
     }
+    if (input.clearDraft) {
+      draftClearedAt = new Date().toISOString();
+      const { count } = await tx.conversationDraft.deleteMany({ where: { conversationId: conversation.id } });
+      // A Note skips the Conversation update below, so touch updatedAt here:
+      // other app processes' inbox streams notice the cleared draft by it.
+      if (count > 0 && kind === "NOTE") {
+        await tx.conversation.update({ where: { id: conversation.id }, data: { updatedAt: new Date() } });
+      }
+    }
     return message.id;
   }).catch((error: unknown) => {
     if (error instanceof AttachmentUnavailableError) return null;
@@ -491,7 +507,7 @@ export async function addAgentMessage(input: {
     workspaceId: conversation.workspaceId,
     kind: "message",
   });
-  return { ok: true, messageId };
+  return { ok: true, messageId, draftClearedAt };
 }
 
 export async function setConversationStatus(input: {
@@ -726,6 +742,8 @@ export async function listConversations(
         select: { body: true },
       },
       _count: { select: { messages: { where: { kind: { not: "NOTE" as MessageKind } } } } },
+      // Primary-key lookup per row: the list's "Draft" marker.
+      draft: { select: { kind: true } },
     },
   });
 
@@ -746,6 +764,7 @@ export async function listConversations(
       preview: row.messages[0]?.body.slice(0, 140) ?? null,
       messageCount: row._count.messages,
       tags: row.tags.map((t) => t.tag),
+      hasDraft: row.draft !== null,
     })),
     nextCursor: hasMore ? inboxCursor(page[page.length - 1]) : null,
   };
