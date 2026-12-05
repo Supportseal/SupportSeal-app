@@ -356,19 +356,21 @@ export async function createProduct(input: {
 export async function ensureProductInboundEmail(input: {
   ctx: ProductWriteContext;
   productId: string;
-}): Promise<{ ok: true; inboundEmail: string } | { ok: false; error: string }> {
+}): Promise<
+  { ok: true; inboundEmail: string } | { ok: false; kind: "forbidden" | "not_found" | "internal"; error: string }
+> {
   try {
     assertAdmin(input.ctx);
   } catch (error) {
-    return { ok: false, error: (error as Error).message };
+    return { ok: false, kind: "forbidden", error: (error as Error).message };
   }
 
   const product = await getProductForWorkspace(input.ctx.workspace.id, input.productId);
-  if (!product) return { ok: false, error: "Product not found." };
+  if (!product) return { ok: false, kind: "not_found", error: "Product not found." };
   if (product.inboundEmail) return { ok: true, inboundEmail: product.inboundEmail };
 
   const allocated = await generateUniqueInboundEmail();
-  if (!allocated.ok) return allocated;
+  if (!allocated.ok) return { ok: false, kind: "internal", error: allocated.error };
   // The `inboundEmail: null` guard keeps a concurrent call from overwriting.
   await prisma.product.updateMany({
     where: { id: product.id, workspaceId: input.ctx.workspace.id, inboundEmail: null },
@@ -377,7 +379,7 @@ export async function ensureProductInboundEmail(input: {
   invalidateProductLookups();
 
   const after = await getProductForWorkspace(input.ctx.workspace.id, product.id);
-  if (!after?.inboundEmail) return { ok: false, error: "Could not allocate the inbound address." };
+  if (!after?.inboundEmail) return { ok: false, kind: "internal", error: "Could not allocate the inbound address." };
   return { ok: true, inboundEmail: after.inboundEmail };
 }
 

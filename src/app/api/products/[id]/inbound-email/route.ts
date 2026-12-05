@@ -23,7 +23,7 @@ export function POST(request: Request, { params }: RouteContext) {
     const ctx = { workspace: { id: auth.ctx.workspaceId }, role: "ADMIN" as const };
     const result = await ensureProductInboundEmail({ ctx, productId: id });
     if (!result.ok) {
-      return result.error === "Product not found."
+      return result.kind === "not_found"
         ? apiError("not_found", "Product not found.")
         : apiError("internal_error", "Could not allocate an inbound address. Retry.");
     }

@@ -47,14 +47,17 @@ returns:
   "products": [
     {
       "id": "3f6c0a52-...", "name": "Acme App", "archived": false,
-      "primaryColor": "#7367f0", "supportEmail": null, "domains": ["acme.example"], "widgetKey": "pk_...", "formKey": "fk_..."
+      "primaryColor": "#7367f0", "supportEmail": null, "greeting": null,
+      "domains": ["acme.example"], "widgetKey": "pk_...", "formKey": "fk_...",
+      "inboundEmail": "k7m2q9x4@in.example.com",
+      "escalation": { "enabled": true, "afterMinutes": 20 }, "diagnosticsEnabled": false
     }
   ]
 }
 ```
 
 `formKey` is for a server-side contact form, not the page; see the
-[API quickstart](api-quickstart.md#4-read-the-keys). The single endpoint returns one of those objects. Status codes: `401` without a
+[API quickstart](api-quickstart.md#4-read-the-keys). The single endpoint returns one of those objects; the full field list is the `Product` schema in [openapi.json](openapi.json). Status codes: `401` without a
 session, `403` for non-admins or accounts with no Workspace, `404` for an id
 outside your Workspace; error bodies use the JSON envelope in
 [api-tokens.md](api-tokens.md#errors). Responses are `private, no-store`, and the server never
