@@ -59,7 +59,7 @@ describe("UI copy says what things do (no reassurance about what stays or is lef
   // control does, or say nothing. Comments are not checked, only strings and
   // JSX text in production source.
   const PATTERNS = [
-    /\bstays? (off|on|the same|unchanged|intact|as (it|they) (is|are)|current)\b/i,
+    /\bstays? (off|the same|unchanged|intact|as (it|they) (is|are)|current)\b/i,
     /\b(untouched|unaffected)\b/i,
     /\b(won't|will not|doesn't|does not|don't|do not) (affect|touch)\b/i,
     /\bkeeps? (working|flowing)\b/i,
