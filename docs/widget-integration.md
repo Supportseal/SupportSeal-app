@@ -242,7 +242,8 @@ Notes:
   an identified — let alone verified — visitor never survives into the next
   person's browser session on a shared machine.
 - Products created before this feature have no identity secret yet; generate
-  one from the Developer tab. Rotating the secret stops hashes signed with
+  one from the Developer tab, or with an API token that has `products:secrets`
+  (see [api-quickstart.md](api-quickstart.md#13-set-up-verified-identity)). Rotating the secret stops hashes signed with
   the old one from verifying on the visitor's next `identify()` call.
 - Keep the secret server-side (environment variable or secret manager).
   Anyone holding it can prove any user id of your Product. Unlike the widget

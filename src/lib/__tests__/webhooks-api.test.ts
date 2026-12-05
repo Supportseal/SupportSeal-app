@@ -240,7 +240,6 @@ describe("webhook delivery", () => {
     const hook = await subscribe(alpha, ["message.received"]);
     await db.prisma.webhookEndpoint.update({ where: { id: hook.id }, data: { failingSince: new Date(Date.now() - DISABLE_AFTER_MS - 60_000) } });
     await newConversation(alpha);
-    reply = () => ({ ok: false, status: 500, error: "down" });
     // While this send is in flight, another delivery to the endpoint succeeds and resets the streak.
     const send = async () => {
       await db.prisma.webhookEndpoint.update({ where: { id: hook.id }, data: { failingSince: null } });

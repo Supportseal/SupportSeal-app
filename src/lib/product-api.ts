@@ -21,6 +21,9 @@ export function serializeProduct(product: ProductWithDomains) {
     inboundEmail: product.inboundEmail,
     escalation: { enabled: product.escalationEnabled, afterMinutes: product.escalationAfterMinutes },
     diagnosticsEnabled: product.diagnosticsEnabledAt !== null,
+    // Whether signed identify() can work; the secret itself is only ever
+    // returned by rotateProductIdentitySecret (products:secrets).
+    identityVerification: { secretSet: product.identitySecret !== null },
   };
 }
 

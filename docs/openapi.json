@@ -100,7 +100,10 @@
                         "enabled": true,
                         "afterMinutes": 20
                       },
-                      "diagnosticsEnabled": false
+                      "diagnosticsEnabled": false,
+                      "identityVerification": {
+                        "secretSet": true
+                      }
                     }
                   ]
                 }
@@ -204,7 +207,10 @@
                     "enabled": true,
                     "afterMinutes": 20
                   },
-                  "diagnosticsEnabled": false
+                  "diagnosticsEnabled": false,
+                  "identityVerification": {
+                    "secretSet": true
+                  }
                 }
               }
             }
@@ -290,7 +296,10 @@
                     "enabled": true,
                     "afterMinutes": 20
                   },
-                  "diagnosticsEnabled": false
+                  "diagnosticsEnabled": false,
+                  "identityVerification": {
+                    "secretSet": true
+                  }
                 }
               }
             }
@@ -395,7 +404,10 @@
                     "enabled": true,
                     "afterMinutes": 20
                   },
-                  "diagnosticsEnabled": false
+                  "diagnosticsEnabled": false,
+                  "identityVerification": {
+                    "secretSet": true
+                  }
                 }
               }
             }
@@ -481,7 +493,10 @@
                     "enabled": true,
                     "afterMinutes": 20
                   },
-                  "diagnosticsEnabled": false
+                  "diagnosticsEnabled": false,
+                  "identityVerification": {
+                    "secretSet": true
+                  }
                 }
               }
             }
@@ -1702,7 +1717,10 @@
                     "enabled": true,
                     "afterMinutes": 20
                   },
-                  "diagnosticsEnabled": false
+                  "diagnosticsEnabled": false,
+                  "identityVerification": {
+                    "secretSet": true
+                  }
                 }
               }
             }
@@ -2173,6 +2191,73 @@
           }
         }
       }
+    },
+    "/api/v1/products/{productId}/rotate-identity-secret": {
+      "post": {
+        "operationId": "rotateProductIdentitySecret",
+        "tags": [
+          "Products"
+        ],
+        "summary": "Create or replace a Product's identity-verification secret",
+        "x-required-scope": "products:secrets",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "productId",
+            "in": "path",
+            "required": true,
+            "description": "Product id.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "description": "Generates a new identity-verification secret for the Product and returns it, shown only here. Works the same whether the Product had a secret or not. Immediate: hashes signed with the old secret stop verifying on the visitor's next `identify()`, so install the new secret in your backend straight after. Needs `products:secrets`, a scope that no preset includes. Refused while the Product is archived. The request takes no body. Not replayable, so the secret is never stored for an idempotent replay.",
+        "responses": {
+          "200": {
+            "description": "The new secret.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/CacheControl"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IdentitySecret"
+                },
+                "example": {
+                  "productId": "3f6c0a52-0b1e-4c52-9d1c-5f0e7a8f1c11",
+                  "identitySecret": "is_Qm9vbXNoYWthbGFrYUJvb21zaGFrYWxha2FCb29tc2g"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/InsufficientScope"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/ProductArchivedConflict"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -2237,7 +2322,8 @@
           "formKey",
           "inboundEmail",
           "escalation",
-          "diagnosticsEnabled"
+          "diagnosticsEnabled",
+          "identityVerification"
         ],
         "properties": {
           "id": {
@@ -2323,6 +2409,20 @@
           "diagnosticsEnabled": {
             "type": "boolean",
             "description": "Whether browser diagnostics are on for this Product. Read-only here: a Workspace admin switches them in the dashboard, because enabling them records which person took on the disclosure duties and a token is not a person."
+          },
+          "identityVerification": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "secretSet"
+            ],
+            "properties": {
+              "secretSet": {
+                "type": "boolean",
+                "description": "True when the Product has an identity-verification secret, so signed `identify()` calls can be verified. The secret itself is never part of a Product: create or replace it with `rotateProductIdentitySecret`."
+              }
+            },
+            "description": "Signed visitor identity (the Developer tab's Identity verification card)."
           }
         }
       },
@@ -3281,6 +3381,24 @@
             "description": "`false` stops deliveries; `true` turns the endpoint back on and clears `disabledReason`."
           }
         }
+      },
+      "IdentitySecret": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "productId",
+          "identitySecret"
+        ],
+        "properties": {
+          "productId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "identitySecret": {
+            "type": "string",
+            "description": "HMAC-SHA256 key for signing the visitor's user id on your server. Shown only in this response; store it in your backend, never in browser code."
+          }
+        }
       }
     },
     "responses": {
@@ -3399,7 +3517,7 @@
         }
       },
       "ProductArchivedConflict": {
-        "description": "`conflict`: the Product is archived, so its widget key cannot be rotated. Unarchive it first. Nothing was changed.",
+        "description": "`conflict`: the Product is archived, so its widget key or identity secret cannot be rotated. Unarchive it first. Nothing was changed.",
         "headers": {
           "Cache-Control": {
             "$ref": "#/components/headers/CacheControl"

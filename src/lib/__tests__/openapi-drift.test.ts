@@ -147,6 +147,7 @@ describe("openapi.json success contract", () => {
       "PATCH /api/v1/webhooks/{webhookId}": ["200"],
       "DELETE /api/v1/webhooks/{webhookId}": ["204"],
       "POST /api/v1/webhooks/{webhookId}/rotate-secret": ["200"],
+      "POST /api/v1/products/{productId}/rotate-identity-secret": ["200"],
     });
   });
 });
@@ -183,6 +184,8 @@ describe("openapi.json status codes per operation", () => {
     "PATCH /api/v1/webhooks/{webhookId}": ["200", "400", "401", "403", "404", "409", "429", "500"],
     "DELETE /api/v1/webhooks/{webhookId}": ["204", "401", "403", "404", "429", "500"],
     "POST /api/v1/webhooks/{webhookId}/rotate-secret": ["200", "401", "403", "404", "429", "500"],
+    // No body (no 400); an archived Product is refused (409), like widget-key rotation.
+    "POST /api/v1/products/{productId}/rotate-identity-secret": ["200", "401", "403", "404", "409", "429", "500"],
   };
 
   it("documents exactly the statuses each operation can return", () => {
@@ -294,6 +297,7 @@ describe("openapi.json schemas vs the real zod schemas", () => {
       supportEmail: null,
       archivedAt: null,
       diagnosticsEnabledAt: null,
+      identitySecret: null,
       escalationEnabled: false,
       escalationAfterMinutes: 5,
       greeting: null,
@@ -476,6 +480,7 @@ type Example = {
     | "webhookList"
     | "webhookCreate"
     | "webhookPatch"
+    | "identitySecret"
     | "emptyList"
     | "error";
   value: unknown;
@@ -572,7 +577,9 @@ const bodyKind = (value: object): Example["kind"] => {
     if (items.length === 0) return "emptyList";
     if (typeof items[0] === "object" && items[0] !== null) return listKind(items[0]);
   }
-  return "events" in value
+  return "identitySecret" in value
+    ? "identitySecret"
+    : "events" in value
     ? "webhook"
     : "products" in value
     ? "list"
@@ -603,6 +610,11 @@ const productShape = z.strictObject({
   inboundEmail: z.string().email().nullable(),
   escalation: z.strictObject({ enabled: z.boolean(), afterMinutes: z.number().int().min(5).max(1440) }),
   diagnosticsEnabled: z.boolean(),
+  identityVerification: z.strictObject({ secretSet: z.boolean() }),
+});
+const identitySecretShape = z.strictObject({
+  productId: z.uuid(),
+  identitySecret: z.string().regex(/^is_[A-Za-z0-9_-]{43}$/u),
 });
 const whoamiShape = z.strictObject({
   workspace: z.strictObject({ id: z.uuid(), name: z.string().min(1) }),
@@ -726,6 +738,7 @@ describe.each([
       else if (kind === "webhookList") expect(webhookListShape.safeParse(value).error?.message, hint).toBeUndefined();
       else if (kind === "webhookCreate") expect(webhookCreateBody.safeParse(value).error?.message, hint).toBeUndefined();
       else if (kind === "webhookPatch") expect(webhookPatchBody.safeParse(value).error?.message, hint).toBeUndefined();
+      else if (kind === "identitySecret") expect(identitySecretShape.safeParse(value).error?.message, hint).toBeUndefined();
       else if (kind === "emptyList") expect(emptyListShape.safeParse(value).error?.message, hint).toBeUndefined();
       else expect(errorShape.safeParse(value).error?.message, hint).toBeUndefined();
     }
@@ -749,7 +762,7 @@ describe("api-quickstart.md vs the spec", () => {
       // The widget config and the live spec itself are public endpoints, not operations of this API.
       if (!url || url.startsWith("/api/widget/") || url === "/api/openapi.json") continue;
       const method = /-X (\w+)/u.exec(command)?.[1] ?? "GET";
-      called.add(`${method} ${url.replace("$PRODUCT_ID", "{id}").replace("$CONVERSATION_ID", "{conversationId}").replace("$CONTACT_ID", "{contactId}").replace("$WEBHOOK_ID", "{webhookId}")}`);
+      called.add(`${method} ${url.replace("/api/v1/products/$PRODUCT_ID", "/api/v1/products/{productId}").replace("$PRODUCT_ID", "{id}").replace("$CONVERSATION_ID", "{conversationId}").replace("$CONTACT_ID", "{contactId}").replace("$WEBHOOK_ID", "{webhookId}")}`);
     }
     expect(called.size, "No curl calls found in api-quickstart.md.").toBeGreaterThan(0);
     for (const call of called) {

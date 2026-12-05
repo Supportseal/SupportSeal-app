@@ -60,7 +60,7 @@ accept tokens only**, never a session cookie.
 
 | Scope | Grants |
 | --- | --- |
-| `products:read` | Read Products (`GET /api/products`, `GET /api/products/[id]`), including their widget and form keys, inbound address and alert settings. |
+| `products:read` | Read Products (`GET /api/products`, `GET /api/products/[id]`), including their widget and form keys, inbound address, alert settings and whether an identity secret is set (never the secret). |
 | `products:write` | Everything `products:read` grants, and create or edit Products (`POST /api/products`, `PATCH /api/products/[id]`: name, colour, support email, greeting, domains, unanswered-request alerts and archiving), rotate the widget key and allocate the inbound address. |
 | `conversations:read` | List the Workspace's Conversations (`GET /api/v1/conversations`), read one on its own (`GET /api/v1/conversations/{id}`), read a Conversation's Messages (`GET /api/v1/conversations/{id}/messages`) and list the Workspace's tags (`GET /api/v1/tags`). The three conversation scopes below imply it. |
 | `conversations:reply` | Send a reply to the customer (`POST /api/v1/conversations/{id}/messages` with `kind: "reply"`). A reply emails or chats a customer under the Product's name. |
@@ -70,6 +70,7 @@ accept tokens only**, never a session cookie.
 | `contacts:write` | Everything `contacts:read` grants, and block or unblock a sender (`PATCH /api/v1/contacts/{id}`). |
 | `webhooks:read` | List and read webhook endpoints (`GET /api/v1/webhooks`, `GET /api/v1/webhooks/{id}`). Never their secrets. |
 | `webhooks:write` | Everything `webhooks:read` grants, and add, change, delete webhook endpoints and rotate their secrets ([quickstart step 12](api-quickstart.md#12-get-notified-with-webhooks)). |
+| `products:secrets` | Create or replace a Product's identity-verification secret and read it once (`POST /api/v1/products/{id}/rotate-identity-secret`, [quickstart step 13](api-quickstart.md#13-set-up-verified-identity)). Implies nothing else and is in no preset: tick it on its own. |
 
 The dashboard's permission picker offers each of these, with these presets:
 
@@ -77,7 +78,7 @@ The dashboard's permission picker offers each of these, with these presets:
 | --- | --- |
 | Read only | `conversations:read`, `contacts:read`, `products:read` |
 | Support agent | `conversations:reply`, `conversations:write`, `contacts:read`, `products:read` |
-| Full access | every scope above |
+| Full access | every scope above except `products:secrets` |
 
 The picker starts with `products:write`, `conversations:reply`,
 `conversations:write` and `contacts:read`, the set every token got before the
