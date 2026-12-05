@@ -55,6 +55,10 @@ export const PUT = v1Route<{ conversationId: string }>(
       update: data,
       select: draftSelect,
     });
+    // A draft write counts as a change to the Conversation: `updatedAfter`
+    // finds it, and dashboards served by another app process see it (their
+    // stream's database tick compares updatedAt; this event never reaches them).
+    await db.conversation.update({ where: { id: conversation.id }, data: { updatedAt: new Date() } });
     // Open inboxes refetch: the list shows the Draft marker, an open
     // composer without unsaved edits shows the new text.
     notifyConversationEvent({ conversationId: conversation.id, workspaceId: scope.workspaceId, kind: "draft" });
@@ -70,6 +74,7 @@ export const DELETE = v1Route<{ conversationId: string }>(
     auditResource("conversation", conversation.id);
     const { count } = await db.conversationDraft.deleteMany({ where: { conversationId: conversation.id } });
     if (count > 0) {
+      await db.conversation.update({ where: { id: conversation.id }, data: { updatedAt: new Date() } });
       notifyConversationEvent({ conversationId: conversation.id, workspaceId: scope.workspaceId, kind: "draft" });
     }
     return new Response(null, { status: 204, headers: PRIVATE_NO_STORE });

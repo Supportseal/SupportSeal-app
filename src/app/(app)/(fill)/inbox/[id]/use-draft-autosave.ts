@@ -19,6 +19,8 @@ export type DraftStatus = "idle" | "saving" | "saved" | "error";
 /** Quiet time after the last keystroke before the draft is written. */
 export const DRAFT_SAVE_DELAY_MS = 1200;
 /** `keepalive` requests are capped at 64 KiB in browsers; larger flushes use a normal fetch. */
+/** A stalled autosave gives up after this, so it can neither block Send nor hold later writes. */
+const SAVE_TIMEOUT_MS = 8_000;
 const KEEPALIVE_MAX_CHARS = 15_000;
 
 type Snapshot = { body: string; kind: "AGENT" | "NOTE" };
@@ -29,6 +31,7 @@ function putDraft(conversationId: string, draft: Snapshot, keepalive: boolean) {
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ conversationId, kind: draft.kind, body: draft.body }),
     keepalive: keepalive && draft.body.length <= KEEPALIVE_MAX_CHARS,
+    signal: AbortSignal.timeout(SAVE_TIMEOUT_MS),
   });
 }
 
@@ -90,9 +93,10 @@ export function useDraftAutosave(input: {
         try {
           const response = await putDraft(id, snapshot, keepalive);
           if (!response.ok) throw new Error(String(response.status));
-          const answer = (await response.json().catch(() => null)) as { updatedAt?: string | null } | null;
+          const answer = (await response.json().catch(() => null)) as { saved?: boolean; updatedAt?: string | null } | null;
           setStored(snapshot, answer?.updatedAt ?? null);
-          setStatus("saved");
+          // A blank composer deleted the draft: nothing was kept to report.
+          setStatus(answer?.saved === false ? "idle" : "saved");
           announceDraft(id, snapshot.body.trim() !== "");
         } catch {
           setStatus("error");

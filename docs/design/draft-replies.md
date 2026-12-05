@@ -33,7 +33,10 @@ per-member drafts.
 `GET`, `PUT` and `DELETE /api/v1/conversations/{conversationId}/draft`
 (docs/openapi.json). `PUT` needs `conversations:write`, replaces any draft
 (including a member's), records the token as the author and emits a
-conversation event so open dashboards refetch. Conversations carry `hasDraft`,
+conversation event so open dashboards refetch. `PUT` and `DELETE` also move
+the Conversation's `updatedAt`, so `updatedAfter` finds the change and a
+dashboard served by another app process sees it through its stream's
+database tick. Conversations carry `hasDraft`,
 and `GET /api/v1/conversations?hasDraft=false` lists those still waiting for a
 draft.
 
@@ -43,7 +46,8 @@ draft.
 - Autosave writes only when the text differs from what is stored, at most
   once per pause in typing; each write is a session lookup, a membership and
   a Conversation check, and one upsert.
-- Dashboard autosaves emit no conversation event, so they never make other
-  tabs refetch. Only API writes do.
+- Dashboard autosaves emit no conversation event and leave `updatedAt`
+  alone, so they never make other tabs refetch. Only API writes do. An
+  autosave gives up after 8 s, so a stalled request cannot hold up Send.
 - Reading costs one primary-key lookup per inbox page and per opened
   Conversation, batched by Prisma with the existing queries.

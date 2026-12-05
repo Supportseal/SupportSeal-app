@@ -1327,7 +1327,7 @@
         ],
         "summary": "Write a draft reply for a human to review",
         "x-required-scope": "conversations:write",
-        "description": "Stores the draft, replacing any earlier one (including a member's unsent text), and makes this token its author. Nothing reaches the customer: the dashboard shows the Conversation with a Draft marker and puts the text in the composer, where a member reviews, edits and sends it. Use it to draft replies for review instead of sending them with `POST .../messages`. Writing the same draft again is harmless, so no `Idempotency-Key` is taken. To clear a draft, use `DELETE`.",
+        "description": "Stores the draft, replacing any earlier one (including a member's unsent text), and makes this token its author. Nothing reaches the customer: the dashboard shows the Conversation with a Draft marker and puts the text in the composer, where a member reviews, edits and sends it. Use it to draft replies for review instead of sending them with `POST .../messages`. Writing the same draft again is harmless, so no `Idempotency-Key` is taken. It also moves the Conversation's `updatedAt`, so `updatedAfter` finds it. To clear a draft, use `DELETE`.",
         "parameters": [
           {
             "name": "conversationId",
@@ -1451,7 +1451,7 @@
             "$ref": "#/components/responses/InternalError"
           }
         },
-        "description": "Deletes the draft, whoever wrote it. Answers 204 when the Conversation has no draft, so a retry is safe.",
+        "description": "Deletes the draft, whoever wrote it. Deleting one moves the Conversation's `updatedAt`. Answers 204 when the Conversation has no draft, so a retry is safe.",
         "security": [
           {
             "bearerAuth": []

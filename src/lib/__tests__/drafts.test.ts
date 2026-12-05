@@ -153,6 +153,9 @@ describe("/api/v1/conversations/{id}/draft", () => {
         author: { type: "token", id: writer.id, name: "Drafting agent" },
       });
       expect(events).toContainEqual({ conversationId, workspaceId: alpha.workspaceId, kind: "draft" });
+      // Other app processes see it through the Conversation's updatedAt.
+      const touched = await db.prisma.conversation.findUniqueOrThrow({ where: { id: conversationId }, select: { updatedAt: true } });
+      expect(touched.updatedAt.getTime()).toBeGreaterThanOrEqual(new Date(stored.updatedAt).getTime());
 
       const got = await getDraft(readOnly);
       expect(got.status).toBe(200);
