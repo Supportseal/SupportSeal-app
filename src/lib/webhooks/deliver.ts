@@ -98,11 +98,12 @@ function retryDelay(attempts: number): number {
  * (signature timestamp, lease, failure streak), never once per batch.
  */
 export async function sweepWebhookDeliveries(
-  input: { now?: Date; send?: Sender; freshOnly?: boolean } = {},
+  input: { now?: Date; send?: Sender; freshOnly?: boolean; batch?: number } = {},
 ): Promise<WebhookSweepResult> {
   const clock = () => input.now ?? new Date();
   const send = input.send ?? sendWebhook;
   const result: WebhookSweepResult = { sent: 0, failed: 0, retrying: 0 };
+  const batch = input.batch ?? BATCH;
   const start = clock();
   if (!input.freshOnly) await pruneFinishedDeliveries(start);
   const due = await prisma.webhookDelivery.findMany({
@@ -113,7 +114,7 @@ export async function sweepWebhookDeliveries(
       OR: [{ claimedUntil: null }, { claimedUntil: { lt: start } }],
     },
     orderBy: { nextAttemptAt: "asc" },
-    take: BATCH,
+    take: batch,
     select: { id: true },
   });
 
@@ -144,7 +145,7 @@ export async function sweepWebhookDeliveries(
   // Keep a timer for the earliest retry still waiting (a sweep can succeed
   // without arming one), and go again at once if the batch was full.
   if (!input.now) {
-    if (due.length === BATCH) runSweepInBackground();
+    if (due.length === batch) runSweepInBackground();
     else {
       const nextRetry = await prisma.webhookDelivery.findFirst({
         where: { status: "PENDING", nextAttemptAt: { gt: clock() } },
