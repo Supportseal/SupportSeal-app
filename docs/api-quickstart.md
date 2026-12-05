@@ -545,8 +545,8 @@ no other parameters to combine them with.
 ## 8. Look up the contact
 
 Every Conversation carries the `contactId` of the person it belongs to. The
-contact endpoints read that person (the `contacts:read` scope, which every
-dashboard token carries):
+contact endpoints read that person (the `contacts:read` scope, which the
+dashboard's permission picker starts with):
 
 ```sh
 curl -sS "$SUPPORTSEAL_URL/api/v1/contacts?email=Dana@Example.TEST" \
