@@ -68,6 +68,8 @@ accept tokens only**, never a session cookie.
 | `conversations:delete` | Permanently delete a Conversation and its attachments (`DELETE /api/v1/conversations/{id}`). |
 | `contacts:read` | List the Workspace's Contacts (`GET /api/v1/contacts`, with the `email` exact-match filter) and read one by id (`GET /api/v1/contacts/{id}`). |
 | `contacts:write` | Everything `contacts:read` grants, and block or unblock a sender (`PATCH /api/v1/contacts/{id}`). |
+| `webhooks:read` | List and read webhook endpoints (`GET /api/v1/webhooks`, `GET /api/v1/webhooks/{id}`). Never their secrets. |
+| `webhooks:write` | Everything `webhooks:read` grants, and add, change, delete webhook endpoints and rotate their secrets ([quickstart step 12](api-quickstart.md#12-get-notified-with-webhooks)). |
 
 The dashboard's permission picker offers each of these, with these presets:
 
@@ -85,7 +87,7 @@ can do. A token acts for the whole Workspace and cannot reach another one. A
 token without the scope an endpoint needs gets `403 insufficient_scope`, and
 `GET /api/v1/whoami` lists the scopes a token holds.
 
-> **Planned, not yet available:** webhook scopes, and a `tokens:admin` scope that lets a token create and revoke other tokens through the API. Until it ships, tokens are created in the dashboard only. See the [agent-first API plan](agent-api-plan.md).
+> **Planned, not yet available:** a `tokens:admin` scope that lets a token create and revoke other tokens through the API. Until it ships, tokens are created in the dashboard only. See the [agent-first API plan](agent-api-plan.md).
 
 ## Errors
 

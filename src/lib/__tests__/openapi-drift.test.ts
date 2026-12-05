@@ -7,6 +7,8 @@ import { z } from "zod";
 import { API_ERROR_STATUS } from "@/lib/api-errors";
 import { API_SCOPES, type ApiScope } from "@/lib/api-scopes";
 import { DEFAULT_LIST_LIMIT, MAX_CURSOR_LENGTH, MAX_LIST_LIMIT } from "@/lib/api/query";
+import { MAX_WEBHOOK_DESCRIPTION, webhookCreateBody, webhookPatchBody } from "@/lib/webhooks/api";
+import { WEBHOOK_EVENT_TYPES } from "@/lib/webhooks/events";
 import { conversationPatchBody, MAX_SEARCH_LENGTH, MAX_TAG_NAME_LENGTH, messageBody, serializeConversation, serializeMessage } from "@/lib/conversation-api";
 import { CONTACT_EMAIL_REGEX } from "@/lib/contact-email";
 import { contactPatchBody, serializeContact } from "@/lib/contact-api";
@@ -139,6 +141,12 @@ describe("openapi.json success contract", () => {
       "GET /api/v1/contacts/{contactId}": ["200"],
       "PATCH /api/v1/contacts/{contactId}": ["200"],
       "GET /api/v1/tags": ["200"],
+      "GET /api/v1/webhooks": ["200"],
+      "POST /api/v1/webhooks": ["201"],
+      "GET /api/v1/webhooks/{webhookId}": ["200"],
+      "PATCH /api/v1/webhooks/{webhookId}": ["200"],
+      "DELETE /api/v1/webhooks/{webhookId}": ["204"],
+      "POST /api/v1/webhooks/{webhookId}/rotate-secret": ["200"],
     });
   });
 });
@@ -168,6 +176,13 @@ describe("openapi.json status codes per operation", () => {
     // Same class as the Contacts list: query validation (400), no path id
     // (no 404). Tags take no filters beyond the shared page controls.
     "GET /api/v1/tags": ["200", "400", "401", "403", "429", "500"],
+    // At most 10 endpoints: one page, no query (no 400). Create can hit the cap (409).
+    "GET /api/v1/webhooks": ["200", "401", "403", "429", "500"],
+    "POST /api/v1/webhooks": ["201", "400", "401", "403", "409", "429", "500"],
+    "GET /api/v1/webhooks/{webhookId}": ["200", "401", "403", "404", "429", "500"],
+    "PATCH /api/v1/webhooks/{webhookId}": ["200", "400", "401", "403", "404", "409", "429", "500"],
+    "DELETE /api/v1/webhooks/{webhookId}": ["204", "401", "403", "404", "429", "500"],
+    "POST /api/v1/webhooks/{webhookId}/rotate-secret": ["200", "401", "403", "404", "429", "500"],
   };
 
   it("documents exactly the statuses each operation can return", () => {
@@ -457,13 +472,21 @@ type Example = {
     | "contact"
     | "contactList"
     | "tagList"
+    | "webhook"
+    | "webhookList"
+    | "webhookCreate"
+    | "webhookPatch"
     | "emptyList"
     | "error";
   value: unknown;
 };
 
 const requestKind = (method: string, route: string): Example["kind"] =>
-  route.includes("/api/v1/contacts")
+  route.includes("/api/v1/webhooks")
+    ? method === "POST"
+      ? "webhookCreate"
+      : "webhookPatch"
+    : route.includes("/api/v1/contacts")
     ? "contactPatch"
     : route.includes("/api/v1/conversations")
     ? method === "POST"
@@ -525,7 +548,9 @@ function quickstartExamples(): Example[] {
 
 /** Which paged list a non-empty envelope is, by its first item; empty ones check the envelope only (emptyList). */
 const listKind = (item: object): Example["kind"] =>
-  "kind" in item
+  "events" in item
+    ? "webhookList"
+    : "kind" in item
     ? "messageList"
     : "ticket" in item
       ? "conversationList"
@@ -547,7 +572,9 @@ const bodyKind = (value: object): Example["kind"] => {
     if (items.length === 0) return "emptyList";
     if (typeof items[0] === "object" && items[0] !== null) return listKind(items[0]);
   }
-  return "products" in value
+  return "events" in value
+    ? "webhook"
+    : "products" in value
     ? "list"
     : "workspace" in value
       ? "whoami"
@@ -644,6 +671,19 @@ const tagShape = z.strictObject({
 const tagListShape = listOf(tagShape);
 /** An empty page: a valid list response with no item whose shape could be checked. */
 const emptyListShape = z.strictObject({ items: z.array(z.unknown()).length(0), nextCursor: z.string().min(1).nullable() });
+const webhookShape = z.strictObject({
+  id: z.uuid(),
+  url: z.url({ protocol: /^https$/u }),
+  description: z.string().max(MAX_WEBHOOK_DESCRIPTION).nullable(),
+  events: z.array(z.enum(WEBHOOK_EVENT_TYPES)).min(1),
+  enabled: z.boolean(),
+  disabledReason: z.string().nullable(),
+  createdAt: z.iso.datetime(),
+  updatedAt: z.iso.datetime(),
+  // Only on creation and rotation.
+  secret: z.string().regex(/^whsec_[A-Za-z0-9_-]+$/u).optional(),
+});
+const webhookListShape = z.strictObject({ items: z.array(webhookShape.omit({ secret: true })).min(1), nextCursor: z.null() });
 const errorShape = z.strictObject({
   error: z.strictObject({
     code: z.enum(Object.keys(API_ERROR_STATUS) as [keyof typeof API_ERROR_STATUS]),
@@ -682,6 +722,10 @@ describe.each([
       else if (kind === "contact") expect(contactShape.safeParse(value).error?.message, hint).toBeUndefined();
       else if (kind === "contactList") expect(contactListShape.safeParse(value).error?.message, hint).toBeUndefined();
       else if (kind === "tagList") expect(tagListShape.safeParse(value).error?.message, hint).toBeUndefined();
+      else if (kind === "webhook") expect(webhookShape.safeParse(value).error?.message, hint).toBeUndefined();
+      else if (kind === "webhookList") expect(webhookListShape.safeParse(value).error?.message, hint).toBeUndefined();
+      else if (kind === "webhookCreate") expect(webhookCreateBody.safeParse(value).error?.message, hint).toBeUndefined();
+      else if (kind === "webhookPatch") expect(webhookPatchBody.safeParse(value).error?.message, hint).toBeUndefined();
       else if (kind === "emptyList") expect(emptyListShape.safeParse(value).error?.message, hint).toBeUndefined();
       else expect(errorShape.safeParse(value).error?.message, hint).toBeUndefined();
     }
@@ -705,7 +749,7 @@ describe("api-quickstart.md vs the spec", () => {
       // The widget config and the live spec itself are public endpoints, not operations of this API.
       if (!url || url.startsWith("/api/widget/") || url === "/api/openapi.json") continue;
       const method = /-X (\w+)/u.exec(command)?.[1] ?? "GET";
-      called.add(`${method} ${url.replace("$PRODUCT_ID", "{id}").replace("$CONVERSATION_ID", "{conversationId}").replace("$CONTACT_ID", "{contactId}")}`);
+      called.add(`${method} ${url.replace("$PRODUCT_ID", "{id}").replace("$CONVERSATION_ID", "{conversationId}").replace("$CONTACT_ID", "{contactId}").replace("$WEBHOOK_ID", "{webhookId}")}`);
     }
     expect(called.size, "No curl calls found in api-quickstart.md.").toBeGreaterThan(0);
     for (const call of called) {

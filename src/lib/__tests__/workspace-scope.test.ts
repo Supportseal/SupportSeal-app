@@ -39,6 +39,7 @@ const NOT_FOREIGN_KEYS = new Set([
   "ChatVisitor.externalUserId",
   "Conversation.emailMessageId",
   "EmailDelivery.providerMessageId",
+  "WebhookDelivery.eventId",
   "ProcessedStripeEvent.eventId",
   "ProcessedStripeEvent.workspaceId",
   "Workspace.stripeCustomerId",
