@@ -60,7 +60,7 @@ export function graceReminderEmail(input: {
   const daysLeft = usage.plan.graceDays - graceDay;
   const paused = daysLeft <= 0;
   const cutoff = usage.graceEndsAt ? formatCutoff(usage.graceEndsAt) : "the end of your grace period";
-  const nothingLost = "Emails your customers send are still saved in your inbox, so nothing is lost.";
+  const nothingLost = "Emails your customers send are still saved in your inbox.";
 
   if (paused) {
     const subject = `${workspaceName}: chat and replies are paused`;

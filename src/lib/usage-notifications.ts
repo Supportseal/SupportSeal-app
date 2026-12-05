@@ -120,8 +120,8 @@ function allowanceEmail(input: {
   const paragraphs = [
     `${used} conversations used this period. A conversation counts once, in the period it opens.`,
     input.pausesAfterGrace
-      ? `We never upgrade your plan on our own and never send a surprise bill.`
-      : `Customer messages keep flowing: we never block intake, never upgrade your plan on our own and never send a surprise bill.`,
+      ? `You choose if and when to upgrade.`
+      : `Customer messages arrive as usual, and you choose if and when to change plans.`,
     graceParagraph,
   ];
   return renderNoticeEmail({ headline, paragraphs, cta: "Review your plan and upgrade", url: billingUrl() });

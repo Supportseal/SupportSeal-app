@@ -97,10 +97,9 @@ describe("admin allowance notifications (issue #15, FR-USE-02)", () => {
     for (const body of [sent[0].text, sent[0].html ?? ""]) {
       expect(body).toContain(`${used} conversations used this period`);
       expect(body).toContain("A conversation counts once, in the period it opens.");
-      expect(body).toContain("never upgrade your plan on our own");
-      expect(body).toContain("never send a surprise bill");
+      expect(body).toContain("You choose if and when to upgrade.");
       // Free pauses after grace (2026-10-28), so it no longer promises open intake.
-      expect(body).not.toContain("never block intake");
+      expect(body).not.toContain("arrive as usual");
       expect(body).toContain(
         `If you go over, you have ${PLANS.free.graceDays} days to upgrade before your chat widget and replies pause.`,
       );
@@ -164,7 +163,7 @@ describe("admin allowance notifications (issue #15, FR-USE-02)", () => {
       expect(sent[0].text).toContain("11 of 10 conversations used");
       // Paid plans keep the soft window and are never paused.
       expect(sent[0].text).toContain(`${PLANS.pro.graceDays}-day grace window applies from the point you went over`);
-      expect(sent[0].text).toContain("never block intake");
+      expect(sent[0].text).toContain("arrive as usual");
     } finally {
       PLANS.pro.monthlyConversations = original;
     }

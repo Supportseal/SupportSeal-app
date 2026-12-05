@@ -718,8 +718,8 @@ export function ConversationView({
         {conversation.productArchived ? (
           <div className="shrink-0 border-t border-border bg-secondary-label p-3 text-sm text-body">
             {conversation.product.name} is archived. Incoming email bounces and new chats are
-            blocked. Unarchive it in Product settings to reply. Notes, tags and status changes
-            still work.
+            blocked. Unarchive it in Product settings to reply. You can add notes and tags and
+            change the status.
           </div>
         ) : (
         <div

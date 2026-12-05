@@ -65,8 +65,8 @@ export function WidgetTab({ product }: { product: PreviewProduct }) {
             <div>
               <h3 className="text-lg font-medium text-heading">Preview</h3>
               <p className="mt-1 text-sm text-muted">
-                The real chat bubble, exactly as visitors will see it. Messages
-                here stay in preview mode — nothing reaches the inbox.
+                The real chat bubble, as visitors see it. Messages you send here
+                appear only in this preview.
               </p>
             </div>
             <div className="flex items-center gap-2">

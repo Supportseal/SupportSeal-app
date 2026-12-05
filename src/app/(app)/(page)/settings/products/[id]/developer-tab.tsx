@@ -352,7 +352,7 @@ export function DeveloperTab({ product }: { product: DeveloperProduct }) {
             <DialogTitle>Delete collected diagnostics?</DialogTitle>
             <DialogDescription>
               Every snapshot collected for {product.name} is deleted immediately, including
-              unexpired ones. Messages are untouched.
+              unexpired ones.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
