@@ -35,8 +35,7 @@ export default async function MailStepPage({
         <Alert color="info" title="Your support address is ready — no DNS needed">
           Customers can already email{" "}
           {product.inboundEmail ? <code>{product.inboundEmail}</code> : "your Product's generated address"}.
-          {" "}This included address needs no DNS changes from you. Custom-domain setup is optional
-          and does not affect when your chat widget works. Find this address again in Settings →
+          {" "}Custom-domain setup is optional. Find this address again in Settings →
           Products → your Product → Email.
         </Alert>
         <Card>

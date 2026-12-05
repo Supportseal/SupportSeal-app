@@ -16,8 +16,7 @@ export default async function SetupChecklistPage() {
       <header>
         <h2 className="text-lg font-medium text-heading">Setup checklist</h2>
         <p className="mt-1 text-muted">
-          What is left to get your Workspace fully set up. Progress is read from your real data,
-          so it stays current across devices and teammates.
+          What is left to get your Workspace fully set up. Items check off as your Workspace records each step.
         </p>
       </header>
       <SetupChecklistView checklist={checklist} />

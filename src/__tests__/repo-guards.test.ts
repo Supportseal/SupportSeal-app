@@ -53,6 +53,53 @@ describe("brand name comes from config (AGENTS.md: never hard-code it)", () => {
   });
 });
 
+describe("UI copy says what things do (no reassurance about what stays or is left alone)", () => {
+  // AI-written UI is full of false contrasts: "Messages are untouched",
+  // "Notifications stay off", "This won't affect your widget". Say what the
+  // control does, or say nothing. Comments are not checked, only strings and
+  // JSX text in production source.
+  const PATTERNS = [
+    /\bstays? (off|the same|unchanged|intact|as (it|they) (is|are)|current)\b/i,
+    /\b(is|are|stays?|remains?|left) (untouched|unaffected)\b/i,
+    /\b(won't|will not|doesn't|does not|don't|do not) (affect|touch)\b/i,
+    /\bkeeps? (working|flowing)\b/i,
+    /\bnothing (is|gets) (lost|broken|touched)\b/i,
+    /\bonly affects\b/i,
+    /\bsurprise bill\b/i,
+  ];
+  const SOURCE = /\.(ts|tsx)$/;
+  const isProductionSource = (file: string) => SOURCE.test(file) && !/__tests__|\.test\.tsx?$/.test(file);
+
+  it("no user-facing string or JSX text matches a negative-explanation phrase", () => {
+    const offenders: string[] = [];
+    for (const file of walk(path.join(ROOT, "src"), isProductionSource)) {
+      const text = fs.readFileSync(file, "utf8");
+      const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, file.endsWith("x") ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
+      const visit = (node: ts.Node) => {
+        if (ts.isStringLiteralLike(node) || ts.isJsxText(node) || ts.isTemplateLiteralToken(node)) {
+          // Template literals also hold the widget's inline script: skip its `// ` comments.
+          const value = node
+            .getText(source)
+            .replace(/(^|\s)\/\/ .*$/gm, "")
+            .replace(/&apos;|&#39;|\u2019/g, "'")
+            .replace(/\s+/g, " ");
+          const hit = PATTERNS.find((re) => re.test(value));
+          if (hit) {
+            const { line } = source.getLineAndCharacterOfPosition(node.getStart(source));
+            offenders.push(`${rel(file)}:${line + 1} ${hit}`);
+          }
+        }
+        ts.forEachChild(node, visit);
+      };
+      visit(source);
+    }
+    expect(
+      offenders,
+      "Rewrite the copy to say plainly what the control or page does, or drop the sentence",
+    ).toEqual([]);
+  });
+});
+
 describe("no marketing pages in the app (AGENTS.md: marketing lives in supportseal-marketing)", () => {
   const MARKETING_SEGMENTS = new Set([
     "pricing", "features", "open-source", "privacy", "terms", "legal", "blog",
