@@ -283,8 +283,9 @@ function customerMessageEvents(input: {
     attachmentCount: input.attachments ?? 0,
     createdAt: input.message.createdAt.toISOString(),
   };
-  const received: WebhookEvent = { type: "message.received", data: { conversation, message } };
-  return input.isFirst ? [{ type: "conversation.created", data: { conversation, message } }, received] : [received];
+  const conversationId = input.conversation.id;
+  const received: WebhookEvent = { type: "message.received", data: { conversation, message }, conversationId };
+  return input.isFirst ? [{ type: "conversation.created", data: { conversation, message }, conversationId }, received] : [received];
 }
 
 export type CustomerMessageSource =

@@ -20,16 +20,28 @@ import { sendWebhook, type SendInput, type SendResult } from "@/lib/webhooks/sen
  * endpoint carry the same `workspaceId` before the secret is decrypted.
  */
 
-export type WebhookEvent = { type: WebhookEventType; data: Record<string, unknown> };
+/**
+ * `conversationId` links the outbox row to the Conversation it reports, so
+ * deleting the Conversation deletes the row and its copy of the message
+ * (FR-SEC-02). It is never sent; the payload carries its own ids.
+ */
+export type WebhookEvent = { type: WebhookEventType; data: Record<string, unknown>; conversationId?: string };
 
 /** Waits after attempts 1..6; the 7th failure is final (about 31 hours in all). */
 export const RETRY_DELAYS_MS = [30_000, 120_000, 600_000, 3_600_000, 21_600_000, 86_400_000];
 export const MAX_ATTEMPTS = RETRY_DELAYS_MS.length + 1;
 /** An endpoint failing without a single success for this long is switched off. */
 export const DISABLE_AFTER_MS = 3 * 86_400_000;
+/** Longer than one send can take (15 s), so a claimed row is never sent twice at once. */
 const LEASE_MS = 60_000;
 const BATCH = 50;
+/** Sends in flight per sweep: one slow receiver cannot hold up the rest of a batch. */
+const CONCURRENCY = 5;
 const LAZY_SWEEP_INTERVAL_MS = 60_000;
+/** Finished deliveries are kept this long for the delivery log, then deleted. */
+export const DELIVERY_LOG_RETENTION_MS = 14 * 86_400_000;
+const PRUNE_INTERVAL_MS = 3_600_000;
+const PRUNE_BATCH = 500;
 
 /**
  * Write one delivery per subscribed, enabled endpoint of this Workspace.
@@ -63,7 +75,7 @@ export async function enqueueWebhookEvents(
     });
     for (const endpoint of endpoints) {
       if (!endpoint.events.includes(event.type)) continue;
-      rows.push({ workspaceId, endpointId: endpoint.id, eventId, eventType: event.type, payload });
+      rows.push({ workspaceId, endpointId: endpoint.id, eventId, eventType: event.type, conversationId: event.conversationId, payload });
     }
   }
   if (rows.length > 0) await tx.webhookDelivery.createMany({ data: rows });
@@ -79,30 +91,73 @@ function retryDelay(attempts: number): number {
   return Math.round(base * (0.9 + Math.random() * 0.2));
 }
 
-export async function sweepWebhookDeliveries(input: { now?: Date; send?: Sender } = {}): Promise<WebhookSweepResult> {
-  const now = input.now ?? new Date();
+/**
+ * Send due deliveries. `freshOnly` limits the run to first attempts: that is
+ * what a kick after intake sends, so a retry backlog for one slow receiver
+ * never delays new events for anyone else. The clock is read per delivery
+ * (signature timestamp, lease, failure streak), never once per batch.
+ */
+export async function sweepWebhookDeliveries(
+  input: { now?: Date; send?: Sender; freshOnly?: boolean } = {},
+): Promise<WebhookSweepResult> {
+  const clock = () => input.now ?? new Date();
   const send = input.send ?? sendWebhook;
   const result: WebhookSweepResult = { sent: 0, failed: 0, retrying: 0 };
+  const start = clock();
+  if (!input.freshOnly) await pruneFinishedDeliveries(start);
   const due = await prisma.webhookDelivery.findMany({
-    where: { status: "PENDING", nextAttemptAt: { lte: now }, OR: [{ claimedUntil: null }, { claimedUntil: { lt: now } }] },
+    where: {
+      status: "PENDING",
+      nextAttemptAt: { lte: start },
+      ...(input.freshOnly ? { attempts: 0 } : {}),
+      OR: [{ claimedUntil: null }, { claimedUntil: { lt: start } }],
+    },
     orderBy: { nextAttemptAt: "asc" },
     take: BATCH,
     select: { id: true },
   });
 
-  for (const { id } of due) {
-    const claimed = await prisma.webhookDelivery.updateMany({
-      where: { id, status: "PENDING", OR: [{ claimedUntil: null }, { claimedUntil: { lt: now } }] },
-      data: { claimedUntil: new Date(now.getTime() + LEASE_MS) },
-    });
-    if (claimed.count === 0) continue;
-    const outcome = await attempt(id, now, send);
-    result[outcome] += 1;
-  }
+  let next = 0;
+  const worker = async () => {
+    while (next < due.length) {
+      const { id } = due[next++];
+      const now = clock();
+      const claimed = await prisma.webhookDelivery.updateMany({
+        where: { id, status: "PENDING", OR: [{ claimedUntil: null }, { claimedUntil: { lt: now } }] },
+        data: { claimedUntil: new Date(now.getTime() + LEASE_MS) },
+      });
+      if (claimed.count === 0) continue;
+      const outcome = await attempt(id, clock, send);
+      result[outcome] += 1;
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(CONCURRENCY, due.length) }, worker));
   return result;
 }
 
-async function attempt(id: string, now: Date, send: Sender): Promise<keyof WebhookSweepResult> {
+/**
+ * Delete finished deliveries past the log's 14 days, a bounded batch at a
+ * time and at most hourly per process, so the outbox does not grow forever.
+ * Pending rows stay until they are sent or fail for good.
+ */
+async function pruneFinishedDeliveries(now: Date): Promise<void> {
+  const last = globalForWebhooks.__supportsealWebhookLastPruneAt ?? 0;
+  if (Date.now() - last < PRUNE_INTERVAL_MS) return;
+  globalForWebhooks.__supportsealWebhookLastPruneAt = Date.now();
+  const old = await prisma.webhookDelivery.findMany({
+    where: { status: { in: ["SUCCEEDED", "FAILED"] }, createdAt: { lt: new Date(now.getTime() - DELIVERY_LOG_RETENTION_MS) } },
+    select: { id: true },
+    take: PRUNE_BATCH,
+  });
+  if (old.length > 0) await prisma.webhookDelivery.deleteMany({ where: { id: { in: old.map((row) => row.id) } } });
+}
+
+/** Tests only: let the next sweep prune again. */
+export function resetWebhookPruneThrottle(): void {
+  globalForWebhooks.__supportsealWebhookLastPruneAt = undefined;
+}
+
+async function attempt(id: string, clock: () => Date, send: Sender): Promise<keyof WebhookSweepResult> {
   const delivery = await prisma.webhookDelivery.findUniqueOrThrow({ where: { id } });
   // Same-Workspace proof: the endpoint is read by its id AND the delivery's Workspace.
   const endpoint = await prisma.webhookEndpoint.findFirst({
@@ -112,7 +167,7 @@ async function attempt(id: string, now: Date, send: Sender): Promise<keyof Webho
   const finalFail = async (error: string, statusCode: number | null = null) => {
     await prisma.webhookDelivery.update({
       where: { id },
-      data: { status: "FAILED", attempts, lastAttemptAt: now, lastStatusCode: statusCode, lastError: error, claimedUntil: null },
+      data: { status: "FAILED", attempts, lastAttemptAt: clock(), lastStatusCode: statusCode, lastError: error, claimedUntil: null },
     });
     return "failed" as const;
   };
@@ -121,7 +176,9 @@ async function attempt(id: string, now: Date, send: Sender): Promise<keyof Webho
   const secret = decryptWebhookSecret(endpoint.secretCiphertext);
   if (secret === null) return finalFail("The signing secret could not be read; rotate the endpoint's secret.");
 
-  const sent = await send({ url: endpoint.url, body: delivery.payload, secret, eventType: delivery.eventType, deliveryId: delivery.id, now });
+  const sent = await send({ url: endpoint.url, body: delivery.payload, secret, eventType: delivery.eventType, deliveryId: delivery.id, now: clock() });
+  // Read after the send, which can take up to 15 s.
+  const now = clock();
   if (sent.ok) {
     await prisma.$transaction([
       prisma.webhookDelivery.update({
@@ -156,6 +213,7 @@ async function attempt(id: string, now: Date, send: Sender): Promise<keyof Webho
 
 const globalForWebhooks = globalThis as unknown as {
   __supportsealWebhookChain?: Promise<unknown>;
+  __supportsealWebhookLastPruneAt?: number;
   __supportsealWebhookLastSweepAt?: number;
   __supportsealWebhookTimer?: { at: number; handle: ReturnType<typeof setTimeout> };
 };
@@ -168,9 +226,13 @@ function runSweepInBackground(): void {
     .catch((error: unknown) => console.error("webhook sweep failed:", error));
 }
 
-/** After a commit that enqueued deliveries: send them now, in the background. */
+/**
+ * After a commit that enqueued deliveries: send first attempts now, in the
+ * background. Not chained behind the retry sweep, so a backlog of slow
+ * retries never delays fresh events; leases keep the two from double-sending.
+ */
 export function kickWebhookDeliveries(): void {
-  runSweepInBackground();
+  void sweepWebhookDeliveries({ freshOnly: true }).catch((error: unknown) => console.error("webhook send failed:", error));
 }
 
 /** Throttled lazy sweep for intake paths: at most once a minute per process; picks up retries a restart lost. */

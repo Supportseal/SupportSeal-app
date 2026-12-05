@@ -438,6 +438,7 @@ model Conversation {
   tags      ConversationTag[]
   chatVisitors ChatVisitor[]
   diagnosticSnapshots DiagnosticSnapshot[]
+  webhookDeliveries WebhookDelivery[]
 
   @@unique([workspaceId, ticketNumber])
   @@index([workspaceId, status, lastMessageAt])
@@ -818,6 +819,8 @@ model WebhookDelivery {
   endpointId     String
   eventId        String
   eventType      String
+  /// The Conversation the event reports: deleting it deletes these rows, so no copy of its messages survives (FR-SEC-02).
+  conversationId String?
   /// The exact JSON body that is signed and sent.
   payload        String
   status         WebhookDeliveryStatus @default(PENDING)
@@ -833,8 +836,11 @@ model WebhookDelivery {
 
   workspace Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   endpoint  WebhookEndpoint @relation(fields: [endpointId], references: [id], onDelete: Cascade)
+  conversation Conversation? @relation(fields: [conversationId], references: [id], onDelete: Cascade)
 
   @@index([status, nextAttemptAt])
+  @@index([conversationId])
+  @@index([status, createdAt])
   @@index([endpointId, createdAt])
   @@index([workspaceId, createdAt])
   @@map("webhook_deliveries")

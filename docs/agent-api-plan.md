@@ -330,7 +330,9 @@ attempt):
 backoff and jitter (30 s, 2 min, 10 min, 1 h, 6 h, 24 h; six retries, then
 `FAILED`). A subscription whose deliveries fail continuously for 3 days is
 disabled and Workspace admins are emailed (AA15). The delivery log keeps 14 days
-(attempt time, status, latency, response excerpt). `replayDelivery` re-sends the
+(attempt time, status, latency, response excerpt); finished deliveries older
+than that are pruned by the sweep, and deleting a Conversation deletes its
+deliveries with it (FR-SEC-02). `replayDelivery` re-sends the
 stored payload with a fresh timestamp and signature.
 
 **Isolation specifics.** The outbox row and the subscription both carry

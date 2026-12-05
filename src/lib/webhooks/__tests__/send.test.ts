@@ -49,8 +49,9 @@ afterEach(() => {
 
 const toLoopback = async () => [{ address: "127.0.0.1", family: 4 }];
 
-function send(path = "/hook") {
+function send(path = "/hook", timeouts?: { connectMs: number; headersMs: number; totalMs: number }) {
   return sendWebhook({
+    timeouts,
     url: `https://receiver.test:${port}${path}`,
     body: '{"type":"message.received"}',
     secret: "whsec_test",
@@ -102,5 +103,21 @@ describe("sendWebhook", () => {
     process.env.WEBHOOK_ALLOWED_HOSTS = "receiver.test";
     handler = (_req, _body, res) => res.writeHead(500).end("boom");
     expect(await send()).toEqual({ ok: false, status: 500, error: "The endpoint did not answer 2xx: boom" });
+  });
+
+  it("waits past the connect limit for a receiver that connected and is still answering", async () => {
+    process.env.WEBHOOK_ALLOWED_HOSTS = "receiver.test";
+    handler = (_req, _body, res) => setTimeout(() => res.writeHead(200).end(), 300);
+    expect(await send("/hook", { connectMs: 100, headersMs: 1_000, totalMs: 2_000 })).toEqual({ ok: true, status: 200 });
+  });
+
+  it("gives up when the response headers do not come within the limit after connecting", async () => {
+    process.env.WEBHOOK_ALLOWED_HOSTS = "receiver.test";
+    handler = (_req, _body, res) => setTimeout(() => res.writeHead(200).end(), 500);
+    expect(await send("/hook", { connectMs: 1_000, headersMs: 100, totalMs: 2_000 })).toEqual({
+      ok: false,
+      status: null,
+      error: "No response within 0.1 seconds of connecting.",
+    });
   });
 });

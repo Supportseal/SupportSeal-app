@@ -24,6 +24,7 @@ CREATE TABLE "webhook_deliveries" (
     "endpointId" TEXT NOT NULL,
     "eventId" TEXT NOT NULL,
     "eventType" TEXT NOT NULL,
+    "conversationId" TEXT,
     "payload" TEXT NOT NULL,
     "status" "WebhookDeliveryStatus" NOT NULL DEFAULT 'PENDING',
     "attempts" INTEGER NOT NULL DEFAULT 0,
@@ -40,9 +41,12 @@ CREATE TABLE "webhook_deliveries" (
 
 CREATE INDEX "webhook_endpoints_workspaceId_enabled_idx" ON "webhook_endpoints"("workspaceId", "enabled");
 CREATE INDEX "webhook_deliveries_status_nextAttemptAt_idx" ON "webhook_deliveries"("status", "nextAttemptAt");
+CREATE INDEX "webhook_deliveries_conversationId_idx" ON "webhook_deliveries"("conversationId");
+CREATE INDEX "webhook_deliveries_status_createdAt_idx" ON "webhook_deliveries"("status", "createdAt");
 CREATE INDEX "webhook_deliveries_endpointId_createdAt_idx" ON "webhook_deliveries"("endpointId", "createdAt");
 CREATE INDEX "webhook_deliveries_workspaceId_createdAt_idx" ON "webhook_deliveries"("workspaceId", "createdAt");
 
 ALTER TABLE "webhook_endpoints" ADD CONSTRAINT "webhook_endpoints_workspaceId_fkey" FOREIGN KEY ("workspaceId") REFERENCES "workspaces"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 ALTER TABLE "webhook_deliveries" ADD CONSTRAINT "webhook_deliveries_workspaceId_fkey" FOREIGN KEY ("workspaceId") REFERENCES "workspaces"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 ALTER TABLE "webhook_deliveries" ADD CONSTRAINT "webhook_deliveries_endpointId_fkey" FOREIGN KEY ("endpointId") REFERENCES "webhook_endpoints"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "webhook_deliveries" ADD CONSTRAINT "webhook_deliveries_conversationId_fkey" FOREIGN KEY ("conversationId") REFERENCES "conversations"("id") ON DELETE CASCADE ON UPDATE CASCADE;

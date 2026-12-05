@@ -447,9 +447,11 @@ the section that explains the topic in full.
 
 ## Security notes
 
-- Keep `BETTER_AUTH_SECRET` and `INBOUND_WEBHOOK_SECRET` secret; rotate by
-  setting a new value and restarting (sessions invalidate; widgets re-issue
-  visitor cookies automatically).
+- Keep `BETTER_AUTH_SECRET`, `INBOUND_WEBHOOK_SECRET` and, when set,
+  `WEBHOOK_SECRET_KEY` secret; rotate by setting a new value and restarting
+  (sessions invalidate; widgets re-issue visitor cookies automatically). If
+  `WEBHOOK_SECRET_KEY` is unset, rotating `BETTER_AUTH_SECRET` also means
+  rotating every API webhook's signing secret afterwards.
 - The widget key in the embed snippet is public by design — it only works on
   the domains you allowlisted for that Product.
 - Registration closes itself once the Workspace exists; users join by

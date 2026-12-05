@@ -6,8 +6,14 @@ import { GET as listRoute, POST as createRoute } from "@/app/api/v1/webhooks/rou
 import { DELETE as deleteRoute, GET as getRoute, PATCH as patchRoute } from "@/app/api/v1/webhooks/[webhookId]/route";
 import { POST as rotateRoute } from "@/app/api/v1/webhooks/[webhookId]/rotate-secret/route";
 import type { ApiScope } from "@/lib/api-scopes";
-import { addCustomerMessage, createConversationWithFirstMessage } from "@/lib/conversations";
-import { DISABLE_AFTER_MS, MAX_ATTEMPTS, sweepWebhookDeliveries } from "@/lib/webhooks/deliver";
+import { addCustomerMessage, createConversationWithFirstMessage, deleteConversation } from "@/lib/conversations";
+import {
+  DELIVERY_LOG_RETENTION_MS,
+  DISABLE_AFTER_MS,
+  MAX_ATTEMPTS,
+  resetWebhookPruneThrottle,
+  sweepWebhookDeliveries,
+} from "@/lib/webhooks/deliver";
 import type { SendInput, SendResult } from "@/lib/webhooks/send";
 import { startTestDb, stopTestDb, type TestDb } from "@/test/integration-db";
 import { mintToken, snapshot, v1Request } from "@/test/v1-harness";
@@ -239,6 +245,55 @@ describe("webhook delivery", () => {
     reply = () => ({ ok: true, status: 204 });
     await sweepWebhookDeliveries({ now: new Date(Date.now() + 60 * 60_000) });
     expect((await db.prisma.webhookEndpoint.findUniqueOrThrow({ where: { id: hook.id } })).failingSince).toBeNull();
+  });
+});
+
+describe("webhook outbox housekeeping", () => {
+  it("deleting a Conversation deletes its queued and logged deliveries, so no copy of its messages survives", async () => {
+    const alpha = await seed("Alpha");
+    await subscribe(alpha);
+    const doomed = await newConversation(alpha, "my card number is in here");
+    const kept = await newConversation(alpha, "unrelated");
+    await sweepWebhookDeliveries();
+    await addCustomerMessage({ workspaceId: alpha.workspace.id, conversationId: doomed, body: "still pending", source: { kind: "email", fromEmail: "alpha@example.com" } });
+    expect(await db.prisma.webhookDelivery.count({ where: { conversationId: doomed } })).toBe(3);
+
+    expect(await deleteConversation({ workspaceId: alpha.workspace.id, conversationId: doomed })).toEqual({ ok: true });
+    expect(await db.prisma.webhookDelivery.count({ where: { conversationId: doomed } })).toBe(0);
+    expect(await db.prisma.webhookDelivery.count({ where: { payload: { contains: "card number" } } })).toBe(0);
+    expect(await db.prisma.webhookDelivery.count({ where: { conversationId: kept } })).toBe(2);
+  });
+
+  it("prunes finished deliveries older than the 14-day log, never pending ones", async () => {
+    const alpha = await seed("Alpha");
+    const hook = await subscribe(alpha);
+    const old = new Date(Date.now() - DELIVERY_LOG_RETENTION_MS - 60_000);
+    const row = (eventId: string, status: "SUCCEEDED" | "FAILED" | "PENDING", createdAt: Date) =>
+      db.prisma.webhookDelivery.create({
+        data: { workspaceId: alpha.workspace.id, endpointId: hook.id, eventId, eventType: "message.received", payload: "{}", status, createdAt, nextAttemptAt: new Date(Date.now() + 3_600_000) },
+      });
+    await row("evt_old_ok", "SUCCEEDED", old);
+    await row("evt_old_failed", "FAILED", old);
+    await row("evt_old_pending", "PENDING", old);
+    await row("evt_recent", "SUCCEEDED", new Date());
+    resetWebhookPruneThrottle();
+    await sweepWebhookDeliveries();
+    const left = (await db.prisma.webhookDelivery.findMany({ select: { eventId: true } })).map((r) => r.eventId).sort();
+    expect(left).toEqual(["evt_old_pending", "evt_recent"]);
+  });
+
+  it("a kick after intake sends only first attempts, not the retry backlog", async () => {
+    const alpha = await seed("Alpha");
+    await subscribe(alpha, ["message.received"]);
+    reply = () => ({ ok: false, status: 500, error: "down" });
+    await newConversation(alpha, "first");
+    await sweepWebhookDeliveries();
+    reply = () => ({ ok: true, status: 200 });
+    await newConversation(alpha, "second");
+    sent.length = 0;
+    const later = new Date(Date.now() + 3_600_000);
+    expect(await sweepWebhookDeliveries({ now: later, freshOnly: true })).toEqual({ sent: 1, failed: 0, retrying: 0 });
+    expect(JSON.parse(sent[0].body).data.message.body).toBe("second");
   });
 });
 

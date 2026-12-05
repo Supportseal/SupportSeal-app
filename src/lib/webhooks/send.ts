@@ -14,8 +14,8 @@ import { resolvePublicAddresses, type Resolver } from "@/lib/webhooks/url-guard"
 
 /** Header names are protocol constants, not branding: they stay the same on a rebranded install. */
 export const SIGNATURE_HEADER = "supportseal-signature";
-const CONNECT_TIMEOUT_MS = 5_000;
-const TOTAL_TIMEOUT_MS = 15_000;
+/** Documented limits (docs/agent-api-plan.md): 5 s to connect (TCP + TLS), 10 s more for the response headers, 15 s in all. */
+export const WEBHOOK_TIMEOUTS = { connectMs: 5_000, headersMs: 10_000, totalMs: 15_000 };
 const MAX_RESPONSE_EXCERPT = 4 * 1024;
 
 /** `t=<unix seconds>,v1=<hex HMAC-SHA256 of "<t>.<body>">`, the documented scheme. */
@@ -36,6 +36,7 @@ export type SendInput = {
   /** Tests only: a resolver and TLS trust for a local receiver. */
   resolve?: Resolver;
   tls?: Pick<RequestOptions, "ca">;
+  timeouts?: typeof WEBHOOK_TIMEOUTS;
 };
 
 function guardedLookup(resolve: Resolver | undefined): LookupFunction {
@@ -61,13 +62,21 @@ function guardedLookup(resolve: Resolver | undefined): LookupFunction {
 
 export function sendWebhook(input: SendInput): Promise<SendResult> {
   const timestamp = Math.floor((input.now ?? new Date()).getTime() / 1000);
+  const limits = input.timeouts ?? WEBHOOK_TIMEOUTS;
+  const seconds = (ms: number) => `${ms / 1000} seconds`;
   return new Promise((resolve) => {
     let settled = false;
+    let phase: ReturnType<typeof setTimeout> | undefined;
     const done = (result: SendResult) => {
       if (settled) return;
       settled = true;
       clearTimeout(total);
+      clearTimeout(phase);
       resolve(result);
+    };
+    const fail = (error: string) => {
+      req.destroy();
+      done({ ok: false, status: null, error });
     };
     const req = httpsRequest(
       input.url,
@@ -76,7 +85,6 @@ export function sendWebhook(input: SendInput): Promise<SendResult> {
         // A fresh connection every time: a pooled socket would skip the guarded lookup below.
         agent: false,
         lookup: guardedLookup(input.resolve),
-        timeout: CONNECT_TIMEOUT_MS,
         headers: {
           "content-type": "application/json",
           "user-agent": "supportseal-webhooks/1",
@@ -87,6 +95,7 @@ export function sendWebhook(input: SendInput): Promise<SendResult> {
         ...input.tls,
       },
       (res) => {
+        clearTimeout(phase);
         const status = res.statusCode ?? 0;
         let size = 0;
         const chunks: Buffer[] = [];
@@ -108,13 +117,15 @@ export function sendWebhook(input: SendInput): Promise<SendResult> {
         res.on("error", finish);
       },
     );
-    const total = setTimeout(() => {
-      req.destroy();
-      done({ ok: false, status: null, error: `No answer within ${TOTAL_TIMEOUT_MS / 1000} seconds.` });
-    }, TOTAL_TIMEOUT_MS);
-    req.on("timeout", () => {
-      req.destroy();
-      done({ ok: false, status: null, error: `Could not connect within ${CONNECT_TIMEOUT_MS / 1000} seconds.` });
+    const total = setTimeout(() => fail(`No answer within ${seconds(limits.totalMs)}.`), limits.totalMs);
+    // Phase timers, not the socket idle timeout: that one would also cut off a
+    // receiver that connected at once but takes a few seconds to answer.
+    phase = setTimeout(() => fail(`Could not connect within ${seconds(limits.connectMs)}.`), limits.connectMs);
+    req.on("socket", (socket) => {
+      socket.once("secureConnect", () => {
+        clearTimeout(phase);
+        phase = setTimeout(() => fail(`No response within ${seconds(limits.headersMs)} of connecting.`), limits.headersMs);
+      });
     });
     req.on("error", (error: NodeJS.ErrnoException) => {
       const message = error.code === "EWEBHOOKBLOCKED" ? error.message : `Connection failed (${error.code ?? "error"}).`;
