@@ -7,9 +7,9 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { DEFAULT_TOKEN_SCOPES, SCOPE_PRESETS, SELECTABLE_SCOPES, type SelectableScope } from "@/lib/api-scopes";
+import { DEFAULT_TOKEN_SCOPES, SCOPE_PRESETS, SELECTABLE_SCOPES, scopesGrant, type SelectableScope } from "@/lib/api-scopes";
 import { createApiTokenAction, type CreateTokenState } from "./actions";
-import { scopeLabel } from "./scope-labels";
+import { describeScopes } from "./scope-labels";
 
 const initialState: CreateTokenState = {};
 
@@ -65,6 +65,8 @@ export function CreateTokenForm() {
           <ul className="grid gap-3 sm:grid-cols-2">
             {SELECTABLE_SCOPES.map(({ scope, label, description }) => {
               const id = `scope-${scope.replace(":", "-")}`;
+              // Granted anyway by another ticked scope (reply implies read): shown ticked and locked.
+              const implied = !picked.has(scope) && scopesGrant([...picked], scope);
               return (
                 <li key={scope} className="flex items-start gap-2">
                   <Checkbox
@@ -72,7 +74,8 @@ export function CreateTokenForm() {
                     name="scopes"
                     value={scope}
                     className="mt-0.5"
-                    checked={picked.has(scope)}
+                    checked={picked.has(scope) || implied}
+                    disabled={implied}
                     onCheckedChange={(checked) => toggle(scope, checked === true)}
                     aria-describedby={`${id}-help`}
                   />
@@ -81,7 +84,7 @@ export function CreateTokenForm() {
                       {label}
                     </label>
                     <p id={`${id}-help`} className="text-xs text-muted">
-                      {description}
+                      {implied ? "Included: another ticked permission needs it." : description}
                     </p>
                   </div>
                 </li>
@@ -108,7 +111,7 @@ export function CreateTokenForm() {
             <code className="min-w-0 flex-1 break-all text-sm select-all">{state.created.token}</code>
             <CopyButton value={state.created.token} label="Copy token" />
           </div>
-          <p className="text-xs text-muted">Can: {state.created.scopes.map(scopeLabel).join(", ")}.</p>
+          <p className="text-xs text-muted">Can: {describeScopes(state.created.scopes)}.</p>
         </div>
       ) : null}
     </div>

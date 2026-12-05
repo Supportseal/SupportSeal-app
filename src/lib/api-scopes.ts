@@ -116,3 +116,12 @@ export function normalizeSelectedScopes(
   if (scopes.length === 0) return { ok: false, error: "Choose at least one permission." };
   return { ok: true, scopes };
 }
+
+/**
+ * The selectable scopes a stored list actually grants, implications included
+ * (`conversations:reply` also reads conversations), in registry order. What
+ * the dashboard shows as a token's "Can:" line.
+ */
+export function effectiveSelectableScopes(held: readonly string[]): SelectableScope[] {
+  return SELECTABLE_SCOPES.map((s) => s.scope).filter((scope) => scopesGrant(held, scope));
+}

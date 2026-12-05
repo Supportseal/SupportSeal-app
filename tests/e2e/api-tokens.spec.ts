@@ -117,6 +117,10 @@ test.describe.serial("workspace API tokens", () => {
   test("a token needs at least one permission", async () => {
     await page.goto("/settings/api-tokens");
     await page.locator("#token-name").fill("Empty");
+    // Replying needs reading: with the default picks, Read conversations is ticked and locked.
+    const read = page.getByRole("checkbox", { name: "Read conversations" });
+    await expect(read).toBeChecked();
+    await expect(read).toBeDisabled();
     for (const name of ["Reply to customers", "Notes, status and tags", "Read contacts", "Manage Products"]) {
       await page.getByRole("checkbox", { name }).click();
     }

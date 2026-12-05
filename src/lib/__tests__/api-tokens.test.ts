@@ -1,3 +1,4 @@
+import { effectiveSelectableScopes } from "@/lib/api-scopes";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { GET as getProduct } from "@/app/api/products/[id]/route";
@@ -156,6 +157,16 @@ describe("API token storage", () => {
       ok: false,
     });
     expect(await db.prisma.apiToken.count()).toBe(0);
+  });
+
+  it("describes a token by everything it can do, implied scopes included", () => {
+    expect(effectiveSelectableScopes(["conversations:reply", "products:write"])).toEqual([
+      "conversations:read",
+      "conversations:reply",
+      "products:read",
+      "products:write",
+    ]);
+    expect(effectiveSelectableScopes(["legacy:unknown"])).toEqual([]);
   });
 
   it("stores exactly the picked scopes, in registry order, and refuses empty or unknown picks", async () => {
