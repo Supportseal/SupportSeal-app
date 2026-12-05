@@ -53,7 +53,7 @@
           "Products"
         ],
         "summary": "List the Workspace's Products",
-        "description": "Returns every Product of the token's Workspace (archived ones included, `archived: true`), oldest first. Needs the `products:write` scope (it implies read). Also accepts the dashboard session cookie of a Workspace admin; a request that carries an `Authorization` header is judged on the token alone.",
+        "description": "Returns every Product of the token's Workspace (archived ones included, `archived: true`), oldest first. Needs the `products:read` scope (`products:write` implies it). Also accepts the dashboard session cookie of a Workspace admin; a request that carries an `Authorization` header is judged on the token alone.",
         "x-required-scope": "products:read (granted by products:write)",
         "security": [
           {
@@ -1727,7 +1727,7 @@
       "bearerAuth": {
         "type": "http",
         "scheme": "bearer",
-        "description": "A Workspace API token (`ss_live_` followed by 43 characters), created in the dashboard under Settings → API tokens and shown once. Every dashboard-created token has the `products:write` scope (which also grants reading) plus `conversations:reply` and `conversations:write`. A request that sends an `Authorization` header is judged on the token alone and never falls back to a session cookie. Unknown, malformed, revoked and expired tokens are indistinguishable by design."
+        "description": "A Workspace API token (`ss_live_` followed by 43 characters), created in the dashboard under Settings → API tokens and shown once. The admin picks the token's permissions (scopes) when creating it; `GET /api/v1/whoami` lists them. A request that sends an `Authorization` header is judged on the token alone and never falls back to a session cookie. Unknown, malformed, revoked and expired tokens are indistinguishable by design."
       },
       "sessionCookie": {
         "type": "apiKey",
@@ -2686,7 +2686,7 @@
         }
       },
       "InsufficientScope": {
-        "description": "`insufficient_scope`: the token is valid but lacks a scope the operation needs (`products:write` for Products, `conversations:reply` to send a reply, `conversations:write` for notes and Conversation changes). Tokens created in the dashboard carry all three, so this means a token minted before `conversations:reply` and `conversations:write` were added: create a fresh token.",
+        "description": "`insufficient_scope`: the token is valid but lacks the scope the operation needs (each operation names it under `x-required-scope`). Scopes are picked when the token is created and cannot be changed: check them with `GET /api/v1/whoami`, then create a token with the missing permission and revoke the old one.",
         "headers": {
           "Cache-Control": {
             "$ref": "#/components/headers/CacheControl"

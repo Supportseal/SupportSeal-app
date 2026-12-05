@@ -362,7 +362,7 @@ Step 6 assumed you already had `$CONVERSATION_ID`. A token with
 `conversations:read` can list the Workspace's Conversations — the same list the
 dashboard inbox shows, oldest last message first (a new message moves a
 Conversation to the end, so while you page it can appear again on a later
-page: dedupe by `id`). Every dashboard token has that scope:
+page: dedupe by `id`). The default permission picks include it, because
 `conversations:reply` and `conversations:write` both imply it.
 
 ```sh
