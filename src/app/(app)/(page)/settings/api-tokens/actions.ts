@@ -48,7 +48,7 @@ export async function revokeApiTokenAction(formData: FormData): Promise<void> {
   revalidatePath("/settings/api-tokens");
 }
 
-export type UpdateTokenScopesState = { error?: string; saved?: { scopes: string[]; at: number } };
+export type UpdateTokenScopesState = { error?: string; saved?: { scopes: string[]; changed: boolean; at: number } };
 
 /** Edit permissions: the token keeps its secret and applies the new scopes from its next request. */
 export async function updateApiTokenScopesAction(
@@ -65,5 +65,5 @@ export async function updateApiTokenScopesAction(
   });
   if (!result.ok) return { error: result.error };
   revalidatePath("/settings/api-tokens");
-  return { saved: { scopes: result.scopes, at: Date.now() } };
+  return { saved: { scopes: result.scopes, changed: result.changed, at: Date.now() } };
 }

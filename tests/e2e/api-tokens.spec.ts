@@ -169,6 +169,11 @@ test.describe.serial("workspace API tokens", () => {
     await dialog.getByRole("checkbox", { name: "Manage Products" }).click();
     await dialog.getByRole("button", { name: "Cancel" }).click();
     await expect(row).toContainText("Manage Products");
+
+    // Saving without a change says so instead of claiming an update.
+    await page.getByRole("button", { name: "Edit permissions of Editable agent" }).click();
+    await dialog.getByRole("button", { name: "Save permissions" }).click();
+    await expect(page.getByText("No changes to save")).toBeVisible();
   });
 
   test("a token needs at least one permission", async () => {

@@ -427,7 +427,9 @@ describe("settings actions are admin-only", () => {
     expect(state.created?.scopes).toEqual(row.scopes);
 
     const edited = await updateApiTokenScopesAction({}, form({ tokenId: row.id, scopes: ["products:read"] }));
-    expect(edited.saved?.scopes).toEqual(["products:read"]);
+    expect(edited.saved).toMatchObject({ scopes: ["products:read"], changed: true });
+    const again = await updateApiTokenScopesAction({}, form({ tokenId: row.id, scopes: ["products:read"] }));
+    expect(again.saved?.changed).toBe(false);
     expect((await listApiTokens(workspaceId))[0].scopes).toEqual(["products:read"]);
 
     await revokeApiTokenAction(form({ tokenId: row.id }));

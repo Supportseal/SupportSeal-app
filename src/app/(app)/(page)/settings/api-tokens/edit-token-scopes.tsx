@@ -34,7 +34,7 @@ export function EditTokenScopes({ tokenId, tokenName, scopes }: { tokenId: strin
       setShowError(true);
       if (next.saved) {
         setOpen(false);
-        toast(`Permissions of “${tokenName}” updated`);
+        toast(next.saved.changed ? `Permissions of “${tokenName}” updated` : "No changes to save");
       }
       return next;
     },

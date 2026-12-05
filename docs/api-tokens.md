@@ -91,8 +91,8 @@ The dashboard's permission picker offers each of these, with these presets:
 
 The picker starts with `products:write`, `conversations:reply`,
 `conversations:write` and `contacts:read`, the set every token got before the
-picker existed. A token keeps the scopes it was created with; to change them,
-create a new token and revoke the old one. The token list shows what each token
+picker existed. A token keeps its scopes until an admin changes them with
+**Edit permissions**; it never gains one on its own. The token list shows what each token
 can do. A token acts for the whole Workspace and cannot reach another one. A
 token without the scope an endpoint needs gets `403 insufficient_scope`, and
 `GET /api/v1/whoami` lists the scopes a token holds.
