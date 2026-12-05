@@ -342,11 +342,12 @@ before signing. The worker is the one internal module allowed outside
 its own test: an event from Alpha never reaches a Beta subscription, and a
 payload never contains an id from another Workspace.
 
-**Infrastructure note (needs Pete, AA13).** The repo has no scheduler. The
-delivery loop is the first long-lived background activity. Recommendation: an
-in-process bounded polling loop started from `instrumentation.ts`, consistent
-with ADR-0003's database-polling decision, no new service and no Redis. The
-alternative is an external cron calling a protected endpoint.
+**Delivery model (AA13, decided 2026-12-05).** No always-on loop and no
+required cron. Deliveries are written to the outbox in the transaction of the
+change they report and sent straight after its commit; retries run from an
+in-process timer, a throttled lazy sweep on intake and the optional
+`CRON_SECRET` sweep URL, the same shape as agent alerts
+(`src/lib/webhooks/deliver.ts`).
 
 ### Phase 3: Agent onboarding (hosted only)
 
@@ -512,7 +513,7 @@ free of numbers that would then need to match the draft.
 ## Dependencies and risks
 
 - **Assignment (1f)** depends on the V2 assignment/priority schema (AA4).
-- **Tokens-as-authors** adds a column and an inbox label (1d).
+- **Delivery** runs without a background loop: send after commit, timer and lazy-sweep retries (AA13).
 - **Delivery worker** is the first background loop (AA13).
 - **Ownerless pending Workspace** needs a spike before 3a.
 - **In-process rate limits** weaken per-token limits on multi-process

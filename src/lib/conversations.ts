@@ -333,11 +333,12 @@ export async function addCustomerMessage(input: {
         channel: input.source.kind === "email" ? "EMAIL" : "CHAT",
       },
     });
+    let linkedAttachments = 0;
     if (input.attachmentIds && input.attachmentIds.length > 0) {
       // Inside the transaction (issue #102 follow-up): the message, its
       // attachment links and the caller's marker commit together — a crash
       // can no longer leave a completed message with unlinked attachments.
-      await linkAttachmentToMessage({
+      linkedAttachments = await linkAttachmentToMessage({
         workspaceId: input.workspaceId,
         attachmentIds: input.attachmentIds,
         conversationId: conversation.id,
@@ -374,8 +375,7 @@ export async function addCustomerMessage(input: {
     webhooks = await enqueueWebhookEvents(tx, input.workspaceId, ["conversation.created", "message.received"], async () => {
       // Inbound email creates its Conversation first and adds the first message here.
       const earlier = await tx.message.count({ where: { conversationId: conversation.id, kind: "CUSTOMER", id: { not: message.id } } });
-      const attachments = input.attachmentIds?.length ?? 0;
-      return customerMessageEvents({ conversation: { ...conversation, status: "OPEN" }, message, isFirst: earlier === 0, attachments });
+      return customerMessageEvents({ conversation: { ...conversation, status: "OPEN" }, message, isFirst: earlier === 0, attachments: linkedAttachments });
     });
   });
   notifyConversationEvent({

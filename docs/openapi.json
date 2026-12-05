@@ -3126,16 +3126,65 @@
         }
       },
       "WebhookWithSecret": {
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/Webhook"
-          }
-        ],
         "type": "object",
+        "additionalProperties": false,
         "required": [
+          "id",
+          "url",
+          "description",
+          "events",
+          "enabled",
+          "disabledReason",
+          "createdAt",
+          "updatedAt",
           "secret"
         ],
         "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "url": {
+            "type": "string",
+            "description": "The HTTPS URL deliveries are POSTed to."
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 200
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "conversation.created",
+                "message.received"
+              ]
+            },
+            "description": "Subscribed event types, sorted."
+          },
+          "enabled": {
+            "type": "boolean",
+            "description": "`false` while switched off, by a `PATCH` or automatically after 3 days of failed deliveries."
+          },
+          "disabledReason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Why it was switched off automatically; `null` otherwise. Turning it back on clears it."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
           "secret": {
             "type": "string",
             "pattern": "^whsec_[A-Za-z0-9_-]+$",

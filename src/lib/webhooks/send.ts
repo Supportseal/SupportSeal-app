@@ -1,6 +1,6 @@
 import { createHmac } from "node:crypto";
 import { request as httpsRequest, type RequestOptions } from "node:https";
-import type { LookupFunction } from "node:net";
+import { isIP, type LookupFunction } from "node:net";
 
 import { resolvePublicAddresses, type Resolver } from "@/lib/webhooks/url-guard";
 
@@ -60,7 +60,18 @@ function guardedLookup(resolve: Resolver | undefined): LookupFunction {
   };
 }
 
-export function sendWebhook(input: SendInput): Promise<SendResult> {
+export async function sendWebhook(input: SendInput): Promise<SendResult> {
+  // Node skips `lookup` for an IP-literal host, so check those here, against
+  // the current WEBHOOK_ALLOWED_HOSTS: removing an allowance takes effect at once.
+  const host = new URL(input.url).hostname.replace(/^\[|\]$/gu, "");
+  if (isIP(host)) {
+    const checked = await resolvePublicAddresses(host, input.resolve);
+    if (!checked.ok) return { ok: false, status: null, error: checked.error };
+  }
+  return post(input);
+}
+
+function post(input: SendInput): Promise<SendResult> {
   const timestamp = Math.floor((input.now ?? new Date()).getTime() / 1000);
   const limits = input.timeouts ?? WEBHOOK_TIMEOUTS;
   const seconds = (ms: number) => `${ms / 1000} seconds`;
@@ -74,9 +85,11 @@ export function sendWebhook(input: SendInput): Promise<SendResult> {
       clearTimeout(phase);
       resolve(result);
     };
+    let responded: number | null = null;
     const fail = (error: string) => {
       req.destroy();
-      done({ ok: false, status: null, error });
+      // A status already received (a non-2xx whose body stalled) is kept.
+      done({ ok: false, status: responded, error: responded === null ? error : "The endpoint did not answer 2xx." });
     };
     const req = httpsRequest(
       input.url,
@@ -97,6 +110,13 @@ export function sendWebhook(input: SendInput): Promise<SendResult> {
       (res) => {
         clearTimeout(phase);
         const status = res.statusCode ?? 0;
+        responded = status;
+        if (status >= 200 && status < 300) {
+          // Acknowledged once the headers arrive; a slow or endless body cannot undo that.
+          done({ ok: true, status });
+          res.destroy();
+          return;
+        }
         let size = 0;
         const chunks: Buffer[] = [];
         res.on("data", (chunk: Buffer) => {
@@ -105,12 +125,9 @@ export function sendWebhook(input: SendInput): Promise<SendResult> {
           if (size >= MAX_RESPONSE_EXCERPT) res.destroy();
         });
         const finish = () => {
-          if (status >= 200 && status < 300) done({ ok: true, status });
-          else {
-            const excerpt = Buffer.concat(chunks).toString("utf8").replace(/\s+/gu, " ").trim().slice(0, 200);
-            const kind = status >= 300 && status < 400 ? "Redirects are not followed" : "The endpoint did not answer 2xx";
-            done({ ok: false, status, error: excerpt ? `${kind}: ${excerpt}` : `${kind}.` });
-          }
+          const excerpt = Buffer.concat(chunks).toString("utf8").replace(/\s+/gu, " ").trim().slice(0, 200);
+          const kind = status >= 300 && status < 400 ? "Redirects are not followed" : "The endpoint did not answer 2xx";
+          done({ ok: false, status, error: excerpt ? `${kind}: ${excerpt}` : `${kind}.` });
         };
         res.on("end", finish);
         res.on("close", finish);
