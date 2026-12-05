@@ -250,6 +250,8 @@ ${WIDGET_SOUND_JS}
   var inkOnAccent = '#fff';
   var config = null;
   var state = { messages: [], email: null, conversationId: null, ticketRef: null };
+  // The email renderModes() last put into the Away form (null: none).
+  var prefilledEmail = null;
   // Attachment tiles are built with DOM APIs + textContent so untrusted
   // filenames can never enter an HTML context (defence-in-depth on top of
   // the server-side filename allowlist).
@@ -820,10 +822,16 @@ ${WIDGET_SOUND_JS}
     document.getElementById('composer').style.display = showAway ? 'none' : 'flex';
     if (showAway && state.email) {
       // An email the session already knows (identify() or an earlier reply
-      // address) pre-fills the empty field. It stays editable and is still
-      // validated on submit; whatever the visitor is typing is never replaced.
+      // address) pre-fills the field, and follows a later change of that
+      // email while the field still holds what was pre-filled. It stays
+      // editable and is validated on submit; text the visitor typed, or is
+      // typing, is never replaced.
       var emailField = document.getElementById('email');
-      if (!emailField.value && document.activeElement !== emailField) emailField.value = state.email;
+      var untouched = !emailField.value || emailField.value === prefilledEmail;
+      if (untouched && document.activeElement !== emailField) {
+        emailField.value = state.email;
+        prefilledEmail = state.email;
+      }
     }
     if (!showAway) {
       document.getElementById('emailHint') && document.getElementById('emailHint').remove();

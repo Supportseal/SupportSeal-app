@@ -18,11 +18,23 @@ async function renderModesSource() {
 }
 
 /** Runs the panel's renderModes() against a minimal DOM: the Away form with an empty thread. */
-async function renderAway({ email, typed = "", focused = false }: { email: string | null; typed?: string; focused?: boolean }) {
+async function renderAway({
+  email,
+  typed = "",
+  focused = false,
+  prefilled = null,
+}: {
+  email: string | null;
+  typed?: string;
+  focused?: boolean;
+  /** What an earlier render pre-filled. */
+  prefilled?: string | null;
+}) {
   const emailField = { value: typed };
   const element = (id: string) => (id === "email" ? emailField : { style: {}, remove: vi.fn(), before: vi.fn() });
   const scope = {
     config: { availability: "AWAY", paused: false },
+    prefilledEmail: prefilled,
     state: { messages: [], email },
     awayForm: { style: {} as { display?: string } },
     thread: { style: {} },
@@ -49,5 +61,13 @@ describe("Away form email (FR-CHAT-04)", () => {
   it("never replaces what the visitor has typed or is typing", async () => {
     expect(await renderAway({ email: "jo@acme.example", typed: "other@acme.example" })).toBe("other@acme.example");
     expect(await renderAway({ email: "jo@acme.example", focused: true })).toBe("");
+  });
+
+  it("follows a changed session email while the field still holds the pre-filled one", async () => {
+    const first = "jo@acme.example";
+    expect(await renderAway({ email: "sam@acme.example", typed: first, prefilled: first })).toBe("sam@acme.example");
+    expect(await renderAway({ email: "sam@acme.example", typed: "edited@acme.example", prefilled: first })).toBe(
+      "edited@acme.example",
+    );
   });
 });
