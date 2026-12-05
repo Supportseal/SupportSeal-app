@@ -818,6 +818,13 @@ ${WIDGET_SOUND_JS}
     awayForm.style.display = showAway ? 'flex' : 'none';
     thread.style.display = showAway ? 'none' : 'flex';
     document.getElementById('composer').style.display = showAway ? 'none' : 'flex';
+    if (showAway && state.email) {
+      // An email the session already knows (identify() or an earlier reply
+      // address) pre-fills the empty field. It stays editable and is still
+      // validated on submit; whatever the visitor is typing is never replaced.
+      var emailField = document.getElementById('email');
+      if (!emailField.value && document.activeElement !== emailField) emailField.value = state.email;
+    }
     if (!showAway) {
       document.getElementById('emailHint') && document.getElementById('emailHint').remove();
       if (away && !state.email) {
