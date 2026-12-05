@@ -1,3 +1,4 @@
+import { effectiveSelectableScopes } from "@/lib/api-scopes";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { GET as getProduct } from "@/app/api/products/[id]/route";
@@ -130,7 +131,7 @@ describe("API token storage", () => {
       tokenHash: hashApiToken(created.token),
       lastFour: created.token.slice(-4),
       name: "CI",
-      scopes: ["products:write", "conversations:reply", "conversations:write", "contacts:read"],
+      scopes: ["conversations:reply", "conversations:write", "contacts:read", "products:write"],
       createdById: userId,
     });
 
@@ -156,6 +157,31 @@ describe("API token storage", () => {
       ok: false,
     });
     expect(await db.prisma.apiToken.count()).toBe(0);
+  });
+
+  it("describes a token by everything it can do, implied scopes included", () => {
+    expect(effectiveSelectableScopes(["conversations:reply", "products:write"])).toEqual([
+      "conversations:read",
+      "conversations:reply",
+      "products:read",
+      "products:write",
+    ]);
+    expect(effectiveSelectableScopes(["legacy:unknown"])).toEqual([]);
+  });
+
+  it("stores exactly the picked scopes, in registry order, and refuses empty or unknown picks", async () => {
+    await signUpAndIn("picker@example.com");
+    const { userId, workspaceId } = await seedMember("picker@example.com", "ADMIN");
+    const base = { workspaceId, actorUserId: userId, actorRole: "ADMIN" as const, expiresAt: null, name: "agent" };
+    const created = await createApiToken({ ...base, scopes: ["products:read", "conversations:read", "contacts:read", "contacts:read"] });
+    expect(created).toMatchObject({ ok: true, scopes: ["conversations:read", "contacts:read", "products:read"] });
+    expect((await db.prisma.apiToken.findFirstOrThrow()).scopes).toEqual(["conversations:read", "contacts:read", "products:read"]);
+
+    expect(await createApiToken({ ...base, scopes: [] })).toEqual({ ok: false, error: "Choose at least one permission." });
+    // Real scopes that no picker offers (tokens:admin, AA9) and garbage are both refused.
+    expect(await createApiToken({ ...base, scopes: ["tokens:admin"] })).toMatchObject({ ok: false });
+    expect(await createApiToken({ ...base, scopes: ["conversations:read", "root"] })).toMatchObject({ ok: false });
+    expect(await db.prisma.apiToken.count()).toBe(1);
   });
 });
 
@@ -299,9 +325,11 @@ describe("revoking", () => {
 });
 
 describe("settings actions are admin-only", () => {
-  function form(fields: Record<string, string>) {
+  function form(fields: Record<string, string | string[]>) {
     const data = new FormData();
-    for (const [key, value] of Object.entries(fields)) data.set(key, value);
+    for (const [key, value] of Object.entries(fields)) {
+      for (const one of Array.isArray(value) ? value : [value]) data.append(key, one);
+    }
     return data;
   }
 
@@ -309,10 +337,12 @@ describe("settings actions are admin-only", () => {
     headerState.cookie = await signUpAndIn("act-admin@example.com");
     const { workspaceId } = await seedMember("act-admin@example.com", "ADMIN");
 
-    const state = await createApiTokenAction({}, form({ name: "Deploy", expiresAt: "2999-01-01" }));
+    const state = await createApiTokenAction({}, form({ name: "Deploy", expiresAt: "2999-01-01", scopes: ["contacts:read", "conversations:read"] }));
     expect(state.created?.token).toMatch(/^ss_live_/u);
     const [row] = await listApiTokens(workspaceId);
     expect(row.expiresAt?.toISOString()).toBe("2999-01-01T23:59:59.999Z");
+    expect(row.scopes).toEqual(["conversations:read", "contacts:read"]);
+    expect(state.created?.scopes).toEqual(row.scopes);
 
     await revokeApiTokenAction(form({ tokenId: row.id }));
     expect((await listApiTokens(workspaceId))[0].revokedAt).toBeInstanceOf(Date);
@@ -327,6 +357,7 @@ describe("settings actions are admin-only", () => {
     expect(await createApiTokenAction({}, form({ name: "x", expiresAt: "2001-01-01" }))).toMatchObject({
       error: expect.stringContaining("future"),
     });
+    expect(await createApiTokenAction({}, form({ name: "x" }))).toEqual({ error: "Choose at least one permission." });
     expect(await listApiTokens(workspaceId)).toHaveLength(0);
   });
 

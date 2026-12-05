@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { createApiToken, revokeApiToken } from "@/lib/api-tokens";
 import { requireWorkspace } from "@/lib/workspace";
 
-export type CreateTokenState = { error?: string; created?: { name: string; token: string } };
+export type CreateTokenState = { error?: string; created?: { name: string; token: string; scopes: string[] } };
 
 /** `YYYY-MM-DD` from a date input → the end of that day (UTC); empty → no expiry. */
 function parseExpiry(raw: FormDataEntryValue | null): Date | null | "invalid" {
@@ -30,10 +30,11 @@ export async function createApiTokenAction(
     actorRole: ctx.role,
     name,
     expiresAt,
+    scopes: formData.getAll("scopes").map(String),
   });
   if (!result.ok) return { error: result.error };
   revalidatePath("/settings/api-tokens");
-  return { created: { name: name.trim(), token: result.token } };
+  return { created: { name: name.trim(), token: result.token, scopes: result.scopes } };
 }
 
 export async function revokeApiTokenAction(formData: FormData): Promise<void> {

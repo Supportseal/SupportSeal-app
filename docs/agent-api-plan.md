@@ -161,7 +161,7 @@ operations it allows; `scopesGrant(scopes, capability)` stays the single check.
 Implication is explicit and one-directional: `x:write` implies `x:read`, and `conversations:read` also implies `attachments:read` (Messages already expose attachment ids, so a reader must be able to fetch them).
 `products:write` keeps its meaning and keeps implying `products:read`, so
 existing tokens and the published quickstart are unaffected. Dashboard-created
-tokens get `products:write`, `conversations:reply` and `conversations:write` (interim default, maintainer instruction 2026-10-31, AA7). When the scope picker lands, the admin chooses the scopes and this default goes away.
+tokens get `products:write`, `conversations:reply`, `conversations:write` and `contacts:read` (interim default, maintainer instruction 2026-10-31, AA7). Since 2026-12-05 the admin picks the scopes in the dashboard (AA7); this set is only where the picker starts.
 
 | Scope | Grants | Implies |
 | --- | --- | --- |

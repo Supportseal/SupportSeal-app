@@ -1,6 +1,6 @@
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 
-import type { ApiScope } from "@/lib/api-scopes";
+import { DEFAULT_TOKEN_SCOPES, normalizeSelectedScopes, type ApiScope } from "@/lib/api-scopes";
 import { prisma } from "@/lib/prisma";
 import type { MembershipRole } from "@/lib/workspace";
 
@@ -16,17 +16,8 @@ import type { MembershipRole } from "@/lib/workspace";
 export const API_TOKEN_PREFIX = "ss_live_";
 const TOKEN_PATTERN = /^ss_live_[A-Za-z0-9_-]{43}$/u;
 
-/**
- * Scopes a dashboard-created token gets. AA7 widened by maintainer instruction
- * (2026-10-31, docs/open-questions.md) so agents can reply through the API
- * before the scope picker lands; the picker replaces this default.
- */
-export const API_TOKEN_SCOPES = [
-  "products:write",
-  "conversations:reply",
-  "conversations:write",
-  "contacts:read",
-] as const satisfies readonly ApiScope[];
+/** Re-exported for callers that already import it from here. */
+export const API_TOKEN_SCOPES = DEFAULT_TOKEN_SCOPES;
 
 /** `lastUsedAt` is refreshed at most this often per token (write amplification). */
 export const LAST_USED_REFRESH_MS = 60 * 60 * 1000;
@@ -120,7 +111,9 @@ export async function createApiToken(input: {
   actorRole: MembershipRole;
   name: string;
   expiresAt: Date | null;
-}): Promise<{ ok: true; token: string } | { ok: false; error: string }> {
+  /** Picked in the dashboard; omitted means the default set. */
+  scopes?: readonly string[];
+}): Promise<{ ok: true; token: string; scopes: ApiScope[] } | { ok: false; error: string }> {
   if (input.actorRole !== "ADMIN") {
     return { ok: false, error: "Only Workspace admins can create API tokens." };
   }
@@ -131,6 +124,8 @@ export async function createApiToken(input: {
   if (input.expiresAt && input.expiresAt.getTime() <= Date.now()) {
     return { ok: false, error: "The expiry date must be in the future." };
   }
+  const picked = normalizeSelectedScopes(input.scopes ?? API_TOKEN_SCOPES);
+  if (!picked.ok) return picked;
 
   const { token, tokenHash, lastFour } = generateApiToken();
   await prisma.apiToken.create({
@@ -139,12 +134,12 @@ export async function createApiToken(input: {
       name,
       tokenHash,
       lastFour,
-      scopes: [...API_TOKEN_SCOPES],
+      scopes: picked.scopes,
       expiresAt: input.expiresAt,
       createdById: input.actorUserId,
     },
   });
-  return { ok: true, token };
+  return { ok: true, token, scopes: picked.scopes };
 }
 
 /** Idempotent: revoking a revoked token keeps its original `revokedAt`. */
