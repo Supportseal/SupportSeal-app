@@ -60,7 +60,7 @@ accept tokens only**, never a session cookie.
 
 | Scope | Grants |
 | --- | --- |
-| `products:read` | Read Products (`GET /api/products`, `GET /api/products/[id]`), including their widget and form keys. |
+| `products:read` | Read Products (`GET /api/products`, `GET /api/products/[id]`), including their widget and form keys, inbound address and alert settings. |
 | `products:write` | Everything `products:read` grants, and create or edit Products (`POST /api/products`, `PATCH /api/products/[id]`: name, colour, support email, greeting, domains, unanswered-request alerts and archiving), rotate the widget key and allocate the inbound address. |
 | `conversations:read` | List the Workspace's Conversations (`GET /api/v1/conversations`), read one on its own (`GET /api/v1/conversations/{id}`), read a Conversation's Messages (`GET /api/v1/conversations/{id}/messages`) and list the Workspace's tags (`GET /api/v1/tags`). The three conversation scopes below imply it. |
 | `conversations:reply` | Send a reply to the customer (`POST /api/v1/conversations/{id}/messages` with `kind: "reply"`). A reply emails or chats a customer under the Product's name. |
