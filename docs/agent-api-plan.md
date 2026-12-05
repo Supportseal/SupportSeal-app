@@ -513,8 +513,8 @@ free of numbers that would then need to match the draft.
 ## Dependencies and risks
 
 - **Assignment (1f)** depends on the V2 assignment/priority schema (AA4).
-- **Delivery** runs without a background loop: send after commit, timer and lazy-sweep retries (AA13).
-- **Delivery worker** is the first background loop (AA13).
+- **Tokens-as-authors** adds a column and an inbox label (1d).
+- **Webhook delivery** runs without a background loop: send after commit, timer and lazy-sweep retries (AA13).
 - **Ownerless pending Workspace** needs a spike before 3a.
 - **In-process rate limits** weaken per-token limits on multi-process
   deployments (documented; no Redis without need).
