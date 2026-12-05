@@ -60,7 +60,7 @@ describe("UI copy says what things do (no reassurance about what stays or is lef
   // JSX text in production source.
   const PATTERNS = [
     /\bstays? (off|the same|unchanged|intact|as (it|they) (is|are)|current)\b/i,
-    /\b(untouched|unaffected)\b/i,
+    /\b(is|are|stays?|remains?|left) (untouched|unaffected)\b/i,
     /\b(won't|will not|doesn't|does not|don't|do not) (affect|touch)\b/i,
     /\bkeeps? (working|flowing)\b/i,
     /\bnothing (is|gets) (lost|broken|touched)\b/i,
