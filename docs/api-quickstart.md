@@ -118,7 +118,10 @@ on.
   "greeting": null,
   "domains": [],
   "widgetKey": "pk_AbCdEfGhIjKlMnOpQrStUvWxYz012345",
-  "formKey": "fk_ZyXwVuTsRqPoNmLkJiHgFeDcBa987654"
+  "formKey": "fk_ZyXwVuTsRqPoNmLkJiHgFeDcBa987654",
+  "inboundEmail": "k7m2q9x4@in.supportseal.app",
+  "escalation": { "enabled": true, "afterMinutes": 20 },
+  "diagnosticsEnabled": false
 }
 ```
 
@@ -152,7 +155,10 @@ curl --fail-with-body -sS -X PATCH "$SUPPORTSEAL_URL/api/products/$PRODUCT_ID" \
   "greeting": null,
   "domains": ["acme.example", "www.acme.example"],
   "widgetKey": "pk_AbCdEfGhIjKlMnOpQrStUvWxYz012345",
-  "formKey": "fk_ZyXwVuTsRqPoNmLkJiHgFeDcBa987654"
+  "formKey": "fk_ZyXwVuTsRqPoNmLkJiHgFeDcBa987654",
+  "inboundEmail": "k7m2q9x4@in.supportseal.app",
+  "escalation": { "enabled": true, "afterMinutes": 20 },
+  "diagnosticsEnabled": false
 }
 ```
 
@@ -636,6 +642,41 @@ curl -sS -o /dev/null -w '%{http_code}\n' -X DELETE "$SUPPORTSEAL_URL/api/v1/con
 Contact left with no other Conversation goes too. It cannot be undone, and
 the ticket number is never reused. Deleting the same id again answers `404
 not_found`, so a retry after a lost response can treat `404` as done.
+
+## 11. Change a Product's other settings
+
+Besides name, colour, support email, greeting and domains, the same `PATCH`
+changes the settings an agent usually manages. All changes in one request apply
+together or not at all.
+
+- `escalation` turns the unanswered-request alert email on or off
+  (`enabled`) and sets how long a new conversation may wait for a first reply
+  (`afterMinutes`, 5 to 1440). Omitted parts stay as they are.
+- `archived: true` archives the Product: its widget, form and inbound address
+  stop taking new messages and history is kept. `false` brings it back.
+
+```sh
+curl --fail-with-body -sS -X PATCH "$SUPPORTSEAL_URL/api/products/$PRODUCT_ID" \
+  -H "Authorization: Bearer $SUPPORTSEAL_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"escalation":{"enabled":true,"afterMinutes":30}}'
+```
+
+Every Product response carries `inboundEmail`, the address that customer mail
+(or your support address's forward) goes to. A Product created before inbound
+addresses existed has `null`; this call allocates one and returns the Product
+(it changes nothing when the Product already has one):
+
+```sh
+curl --fail-with-body -sS -X POST "$SUPPORTSEAL_URL/api/products/$PRODUCT_ID/inbound-email" \
+  -H "Authorization: Bearer $SUPPORTSEAL_TOKEN"
+```
+
+`diagnosticsEnabled` is read-only here. Browser diagnostics are switched on in
+the dashboard, because enabling them records which person took on the
+disclosure duties, and a token is not a person. Rotating the form key and the
+identity secret are dashboard-only for the same kind of reason: they are true
+secrets and are never sent through the API.
 
 ## Errors
 

@@ -354,7 +354,7 @@ export async function createProduct(input: {
  * "Generate address" affordance for legacy Products.
  */
 export async function ensureProductInboundEmail(input: {
-  ctx: WorkspaceContext;
+  ctx: ProductWriteContext;
   productId: string;
 }): Promise<{ ok: true; inboundEmail: string } | { ok: false; error: string }> {
   try {
@@ -520,10 +520,32 @@ export async function patchProduct(input: {
   supportEmail?: string | null;
   /** Widget greeting (docs/design/branding.md); blank or null restores the built-in one, undefined leaves it. */
   greeting?: string | null;
+  /** Archive (true) or unarchive (false), like the dashboard's Archive button (FR-PROD-01). */
+  archived?: boolean;
+  /** Unanswered-request alerts (docs/design/escalation.md); omitted parts are left as they are. */
+  escalation?: { enabled?: boolean; afterMinutes?: number };
 }): Promise<{ ok: true; product: ProductWithDomains } | ProductFailure> {
   if (input.ctx.role !== "ADMIN") return fail("forbidden", ADMIN_ONLY);
 
-  const data: { name?: string; primaryColor?: string; supportEmail?: string | null; greeting?: string | null } = {};
+  const data: {
+    name?: string;
+    primaryColor?: string;
+    supportEmail?: string | null;
+    greeting?: string | null;
+    escalationEnabled?: boolean;
+    escalationAfterMinutes?: number;
+  } = {};
+  if (input.escalation?.afterMinutes !== undefined) {
+    if (!isValidEscalationMinutes(input.escalation.afterMinutes)) {
+      return fail(
+        "invalid",
+        `Wait time must be a whole number of minutes between ${ESCALATION_MIN_MINUTES} and ${ESCALATION_MAX_MINUTES}.`,
+        "escalation.afterMinutes",
+      );
+    }
+    data.escalationAfterMinutes = input.escalation.afterMinutes;
+  }
+  if (input.escalation?.enabled !== undefined) data.escalationEnabled = input.escalation.enabled;
   if (input.greeting !== undefined) {
     const greeting = parseGreeting(input.greeting);
     if (!greeting.ok) return fail("invalid", greeting.error, "greeting");
@@ -577,9 +599,14 @@ export async function patchProduct(input: {
 
   // The unique (productId, domain) index keeps skipDuplicates race-safe. A write
   // that would carry nothing is never issued.
+  // Archiving keeps its first timestamp: re-archiving an archived Product is a no-op.
+  const archive =
+    input.archived === undefined || input.archived === (product.archivedAt !== null)
+      ? {}
+      : { archivedAt: input.archived ? new Date() : null };
   const writes = [];
-  if (Object.keys(data).length > 0) {
-    writes.push(prisma.product.updateMany({ where: { id: product.id, workspaceId }, data }));
+  if (Object.keys(data).length > 0 || Object.keys(archive).length > 0) {
+    writes.push(prisma.product.updateMany({ where: { id: product.id, workspaceId }, data: { ...data, ...archive } }));
   }
   if (removing.domains.length > 0) {
     writes.push(

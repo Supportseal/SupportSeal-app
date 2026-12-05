@@ -127,6 +127,7 @@ describe("openapi.json success contract", () => {
       "GET /api/products/{id}": ["200"],
       "PATCH /api/products/{id}": ["200"],
       "POST /api/products/{id}/widget-key/rotate": ["200"],
+      "POST /api/products/{id}/inbound-email": ["200"],
       "GET /api/v1/whoami": ["200"],
       "GET /api/v1/conversations": ["200"],
       "GET /api/v1/conversations/{conversationId}": ["200"],
@@ -151,6 +152,7 @@ describe("openapi.json status codes per operation", () => {
     "GET /api/products/{id}": ["200", "401", "403", "404", "429", "500"],
     "PATCH /api/products/{id}": ["200", "400", "401", "403", "404", "409", "429", "500"],
     "POST /api/products/{id}/widget-key/rotate": ["200", "401", "403", "404", "409", "429", "500"],
+    "POST /api/products/{id}/inbound-email": ["200", "401", "403", "404", "429", "500"],
     "GET /api/v1/whoami": ["200", "401", "429", "500"],
     "GET /api/v1/conversations": ["200", "400", "401", "403", "404", "429", "500"],
     "GET /api/v1/conversations/{conversationId}": ["200", "401", "403", "404", "429", "500"],
@@ -571,6 +573,9 @@ const productShape = z.strictObject({
   domains: z.array(z.string()),
   widgetKey: z.string().regex(/^pk_[A-Za-z0-9_-]+$/u),
   formKey: z.string().regex(/^fk_[A-Za-z0-9_-]+$/u).nullable(),
+  inboundEmail: z.string().email().nullable(),
+  escalation: z.strictObject({ enabled: z.boolean(), afterMinutes: z.number().int().min(5).max(1440) }),
+  diagnosticsEnabled: z.boolean(),
 });
 const whoamiShape = z.strictObject({
   workspace: z.strictObject({ id: z.uuid(), name: z.string().min(1) }),
