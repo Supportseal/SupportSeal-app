@@ -30,6 +30,15 @@ A token looks like `ss_live_` followed by 43 random characters. The fixed
 prefix lets secret scanners find leaked tokens. Keep tokens out of source
 control and client-side code.
 
+## Change a token's permissions
+
+Choose **Edit permissions** next to an active token. The same picker opens,
+ticked with what the token can do now; change it and choose **Save
+permissions**. The token keeps its secret, name and expiry, so whatever uses it
+carries on and gets the new permissions from its next request. Each change is
+recorded in the Workspace's API audit log. Revoked and expired tokens cannot be
+changed.
+
 ## Revoke a token
 
 Choose **Revoke** next to the token. It stops working immediately, and the row
@@ -82,8 +91,8 @@ The dashboard's permission picker offers each of these, with these presets:
 
 The picker starts with `products:write`, `conversations:reply`,
 `conversations:write` and `contacts:read`, the set every token got before the
-picker existed. A token keeps the scopes it was created with; to change them,
-create a new token and revoke the old one. The token list shows what each token
+picker existed. A token keeps its scopes until an admin changes them with
+**Edit permissions**; it never gains one on its own. The token list shows what each token
 can do. A token acts for the whole Workspace and cannot reach another one. A
 token without the scope an endpoint needs gets `403 insufficient_scope`, and
 `GET /api/v1/whoami` lists the scopes a token holds.

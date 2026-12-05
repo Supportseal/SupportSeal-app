@@ -3812,7 +3812,7 @@
         }
       },
       "InsufficientScope": {
-        "description": "`insufficient_scope`: the token is valid but lacks the scope the operation needs (each operation names it under `x-required-scope`). Scopes are picked when the token is created and cannot be changed: check them with `GET /api/v1/whoami`, then create a token with the missing permission and revoke the old one.",
+        "description": "`insufficient_scope`: the token is valid but lacks the scope the operation needs (each operation names it under `x-required-scope`). A token keeps its scopes until a Workspace admin changes them: check them with `GET /api/v1/whoami`, then ask an admin to add the missing permission with **Edit permissions** in Settings → API tokens (the token keeps its secret).",
         "headers": {
           "Cache-Control": {
             "$ref": "#/components/headers/CacheControl"

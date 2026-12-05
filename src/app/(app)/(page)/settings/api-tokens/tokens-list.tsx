@@ -2,6 +2,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { API_TOKEN_PREFIX, type ApiTokenSummary } from "@/lib/api-tokens";
 import { revokeApiTokenAction } from "./actions";
+import { EditTokenScopes } from "./edit-token-scopes";
 import { describeScopes } from "./scope-labels";
 
 type TokenState = "active" | "expired" | "revoked";
@@ -50,12 +51,15 @@ export function TokensList({ tokens }: { tokens: ApiTokenSummary[] }) {
               </p>
             </div>
             {state === "active" ? (
-              <form action={revokeApiTokenAction} className="shrink-0">
-                <input type="hidden" name="tokenId" value={token.id} />
-                <Button type="submit" variant="text" color="danger" size="sm" aria-label={`Revoke ${token.name}`}>
-                  Revoke
-                </Button>
-              </form>
+              <div className="flex shrink-0 flex-col items-end gap-1 sm:flex-row sm:items-center">
+                <EditTokenScopes tokenId={token.id} tokenName={token.name} scopes={token.scopes} />
+                <form action={revokeApiTokenAction}>
+                  <input type="hidden" name="tokenId" value={token.id} />
+                  <Button type="submit" variant="text" color="danger" size="sm" aria-label={`Revoke ${token.name}`}>
+                    Revoke
+                  </Button>
+                </form>
+              </div>
             ) : null}
           </li>
         );

@@ -138,6 +138,45 @@ test.describe.serial("workspace API tokens", () => {
     await expect(page.getByText(identitySecret)).toBeVisible();
   });
 
+  test("an admin edits an existing token's permissions and they apply on its next request", async ({ request }) => {
+    await page.goto("/settings/api-tokens");
+    await page.locator("#token-name").fill("Editable agent");
+    await page.getByRole("button", { name: "Read only" }).click();
+    await page.getByRole("button", { name: "Create token" }).click();
+    const banner = page.getByTestId("new-api-token");
+    const secret = ((await banner.locator("code").textContent()) ?? "").trim();
+    const bearer = { authorization: `Bearer ${secret}` };
+    expect((await request.patch(`/api/products/${ownProductId}`, { headers: bearer, data: { greeting: "Hi" } })).status()).toBe(403);
+
+    await page.getByRole("button", { name: "Edit permissions of Editable agent" }).click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toContainText("Edit permissions of “Editable agent”");
+    await expect(dialog.getByRole("button", { name: "Read only" })).toHaveAttribute("aria-pressed", "true");
+    await dialog.getByRole("checkbox", { name: "Manage Products" }).click();
+    await dialog.getByRole("button", { name: "Save permissions" }).click();
+    await expect(dialog).toHaveCount(0);
+
+    // The confirmation toast is a list item too; the token row is the one showing the token prefix.
+    const row = page.getByRole("listitem").filter({ hasText: "Editable agent" }).filter({ hasText: "ss_live_" });
+    await expect(row).toContainText("Can: Read conversations, Read contacts, Read Products, Manage Products");
+    const whoami = await request.get("/api/v1/whoami", { headers: bearer });
+    expect((await whoami.json()).token.scopes).toEqual(["conversations:read", "contacts:read", "products:read", "products:write"]);
+    expect((await request.patch(`/api/products/${ownProductId}`, { headers: bearer, data: { greeting: "Hi" } })).status()).toBe(200);
+
+    // Reopening starts from what the token has now; Cancel changes nothing.
+    await page.getByRole("button", { name: "Edit permissions of Editable agent" }).click();
+    await expect(dialog.getByRole("checkbox", { name: "Manage Products" })).toBeChecked();
+    await dialog.getByRole("checkbox", { name: "Manage Products" }).click();
+    await dialog.getByRole("button", { name: "Cancel" }).click();
+    await expect(row).toContainText("Manage Products");
+    await expect(page.getByRole("button", { name: "Edit permissions of Editable agent" })).toBeFocused();
+
+    // Saving without a change says so instead of claiming an update.
+    await page.getByRole("button", { name: "Edit permissions of Editable agent" }).click();
+    await dialog.getByRole("button", { name: "Save permissions" }).click();
+    await expect(page.getByText("No changes to save")).toBeVisible();
+  });
+
   test("a token needs at least one permission", async () => {
     await page.goto("/settings/api-tokens");
     await page.locator("#token-name").fill("Empty");

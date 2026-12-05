@@ -868,7 +868,7 @@ Every failure from the API has one JSON shape. Branch on `code`, never on
 | 400 | `invalid_request` | Body is not JSON, is over 64 KiB, has an unknown field, a domain list longer than 100 entries, a bad value, the same domain in `addDomains` and `removeDomains`, or (`PATCH`) changes nothing. `details[].field` names the field when one is at fault (not for invalid JSON or an oversized body). | Fix the named field and resend. |
 | 400 | `invalid_cursor` | The `cursor` is not one this Workspace minted for this endpoint and filter set: garbage, tampered or truncated, from another Workspace, or reused with different filters. | Send back the previous response's `nextCursor` unchanged, with the same filters (step 7); otherwise start again from the first page. |
 | 401 | `unauthorized` | Token missing, malformed, unknown, revoked or expired (all look identical), or a write came without a token. Carries `WWW-Authenticate: Bearer` (except for a cookie read that is not signed in). | Send `Authorization: Bearer $SUPPORTSEAL_TOKEN`; if it was revoked or expired, create a new token (step 1). |
-| 403 | `insufficient_scope` | The token lacks the scope the call needs (`products:write` for Products, `conversations:read` for reading Conversations, their Messages and the Workspace's tags, `conversations:reply` for replies, `conversations:write` for notes, status and tags, `contacts:read` for Contacts). The admin picks a token's permissions when creating it, so this usually means a preset or pick without that permission (Read only and Support agent cannot change Products). | Check the token's `scopes` with `GET /api/v1/whoami` or its **Can:** line in **Settings → API tokens**, then create a token with the missing permission ticked and revoke the old one. |
+| 403 | `insufficient_scope` | The token lacks the scope the call needs (`products:write` for Products, `conversations:read` for reading Conversations, their Messages and the Workspace's tags, `conversations:reply` for replies, `conversations:write` for notes, status and tags, `contacts:read` for Contacts). The admin picks a token's permissions when creating it, so this usually means a preset or pick without that permission (Read only and Support agent cannot change Products). | Check the token's `scopes` with `GET /api/v1/whoami` or its **Can:** line in **Settings → API tokens**, then have an admin tick the missing permission with **Edit permissions** there (the token keeps its secret and gets it on its next request). |
 | 403 | `forbidden` | A signed-in session that is not a Workspace admin (reads with a cookie only). | Use an admin account, or a token. |
 | 402 | `service_paused` | `POST …/messages` with `kind: "reply"` while a Free-plan Workspace has used its monthly allowance. Nothing was stored. Notes keep working. | Show the `message` to your user; the Workspace must upgrade or wait for the next period. |
 | 404 | `not_found` | The id does not exist or belongs to another Workspace (indistinguishable). | Check the id and that the token belongs to the right Workspace. |
@@ -950,12 +950,13 @@ human has created the token.
 - **Scope:** the token acts in its own Workspace only: it can create and edit
   Products, list, read, reply to, note and retag Conversations (steps 6-7) and
   read Contacts (step 8). It cannot read or create other tokens, or anything
-  in another Workspace. A token keeps exactly the scopes it was created with:
-  one minted before a scope was added never gains it, so those calls answer
-  `403 insufficient_scope`. Check the token's `scopes` with
+  in another Workspace. A token keeps exactly the scopes an admin gave it:
+  one minted before a scope was added never gains it on its own, so those
+  calls answer `403 insufficient_scope`. Check the token's `scopes` with
   `GET /api/v1/whoami` first; if a scope you need is missing, a human has to
-  create a fresh token in **Settings → API tokens** (the API cannot create
-  tokens, and revoking the old one is optional — both keep working).
+  add it with **Edit permissions** in **Settings → API tokens** (the API
+  cannot change tokens; the token keeps its secret and gets the new scope on
+  its next request).
 
 ## Self-hosted notes
 

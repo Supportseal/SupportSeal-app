@@ -1,7 +1,8 @@
+import { randomUUID } from "node:crypto";
 import { isIP } from "node:net";
 
 import { clientIp } from "@/lib/client-ip";
-import type { ScopedDb } from "@/lib/workspace-scope";
+import type { ScopedDb, ScopedTx } from "@/lib/workspace-scope";
 
 /**
  * Append-only audit trail for the token API (docs/agent-api-plan.md,
@@ -18,7 +19,8 @@ export const AUDIT_RETENTION_MS = 90 * 24 * HOUR_MS;
 
 export type AuditEntry = {
   workspaceId: string;
-  tokenId: string;
+  /** The token that made the request; null for a change an admin made in the dashboard. */
+  tokenId: string | null;
   operationId: string;
   requestId: string;
   request: Pick<Request, "headers">;
@@ -28,7 +30,7 @@ export type AuditEntry = {
 
 const lastPurge = new Map<string, number>();
 
-async function purgeExpiredOccasionally(db: ScopedDb, workspaceId: string, now: Date): Promise<void> {
+export async function purgeExpiredOccasionally(db: ScopedDb, workspaceId: string, now: Date): Promise<void> {
   if (now.getTime() - (lastPurge.get(workspaceId) ?? 0) < HOUR_MS) return;
   lastPurge.set(workspaceId, now.getTime());
   try {
@@ -61,6 +63,21 @@ function row(entry: AuditEntry, denied: boolean) {
 export async function recordWrite(db: ScopedDb, entry: AuditEntry, now: Date = new Date()): Promise<void> {
   await purgeExpiredOccasionally(db, entry.workspaceId, now);
   await db.apiAuditLog.create({ data: row(entry, false) });
+}
+
+/**
+ * A dashboard change to a token-related resource (an admin editing a token's
+ * scopes): stored like a token write but with no acting token, so the trail
+ * shows what changed a token even though no token made the request. Takes the
+ * transaction client so the change and its row commit or fail together.
+ */
+export async function recordDashboardWrite(
+  tx: Pick<ScopedTx, "apiAuditLog">,
+  entry: Omit<AuditEntry, "tokenId" | "requestId" | "status">,
+): Promise<void> {
+  await tx.apiAuditLog.create({
+    data: row({ ...entry, tokenId: null, requestId: `dashboard-${randomUUID()}`, status: 200 }, false),
+  });
 }
 
 export async function recordDenied(db: ScopedDb, entry: AuditEntry, now: Date = new Date()): Promise<void> {

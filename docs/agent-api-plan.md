@@ -179,7 +179,7 @@ tokens get `products:write`, `conversations:reply`, `conversations:write` and `c
 | `saved-replies:read` / `saved-replies:write` | List/get; create/edit/delete | write implies read |
 | `attachments:read` | Fetch attachment metadata and content | also implied by `conversations:read` |
 | `webhooks:read` / `webhooks:write` | List/get subscriptions and deliveries; create/edit/delete, rotate, replay, test | write implies read |
-| `tokens:admin` | List/create/revoke tokens | n/a |
+| `tokens:admin` | List/create/revoke tokens and change their scopes | n/a |
 | `audit:read` | Read the audit log | n/a |
 | `workspace:read` / `workspace:write` | Workspace info, availability (Live/Away) and billing status read; change availability | write implies read |
 | `team:write` | Invite or remove members (sends mail to third parties; never in a default preset) | `workspace:read` |
@@ -213,6 +213,7 @@ is in [openapi-draft.json](openapi-draft.json).
 | `getAttachment` / `getAttachmentContent` | `GET /attachments/{id}`, `/attachments/{id}/content` | `attachments:read` (also implied by `conversations:read`) | n/a | Attachment download |
 | `createAttachment` | `POST /attachments` (multipart `file` plus `conversationId`; the Product comes from the Conversation, a foreign id is `404`; staged until referenced) | `conversations:reply` or `conversations:write` | optional | Composer upload |
 | `listTokens` / `createToken` / `revokeToken` | `/tokens`, `/tokens/{id}` | `tokens:admin` | create | Settings → API tokens |
+| `updateTokenScopes` (planned with the token endpoints) | `PATCH /tokens/{id}` | `tokens:admin` | n/a | Settings → API tokens → Edit permissions (dashboard since 2026-12-05). Same rules as `createToken`: the new scopes must be a subset of the caller's and never `tokens:admin`. |
 | `getWorkspace` / `setAvailability` | `GET /workspace`, `PATCH /workspace` | `workspace:read`/`write` | optional | Availability toggle |
 | `listAuditLog` | `GET /audit-log` | `audit:read` | n/a | n/a (new) |
 
