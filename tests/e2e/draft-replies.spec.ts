@@ -56,7 +56,7 @@ test.describe.serial("draft replies", () => {
 
     const reply = agentPage.getByRole("textbox", { name: /^Reply to / });
     await reply.fill("Hi! Your invoice is on its way, I will");
-    await expect(agentPage.getByRole("status").filter({ hasText: "Draft saved" })).toBeVisible();
+    await expect(agentPage.getByTestId("draft-status").filter({ hasText: "Draft saved" })).toBeVisible();
     if (shots) await agentPage.screenshot({ path: `${shots}/1-draft-saved.png` });
 
     // Leave and come back: the list marks the row, the composer is refilled.
@@ -94,7 +94,7 @@ test.describe.serial("draft replies", () => {
       // A note draft comes back as a note.
       await page.getByRole("tab", { name: "Note" }).click();
       await page.getByRole("textbox", { name: "Internal note" }).fill("Check the billing run first");
-      await expect(page.getByRole("status").filter({ hasText: "Draft saved" })).toBeVisible();
+      await expect(page.getByTestId("draft-status").filter({ hasText: "Draft saved" })).toBeVisible();
       await page.reload();
       await expect(page.getByRole("tab", { name: "Note" })).toHaveAttribute("aria-selected", "true");
       await expect(page.getByRole("textbox", { name: "Internal note" })).toHaveValue("Check the billing run first");

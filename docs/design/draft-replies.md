@@ -14,6 +14,7 @@ Conversation.
   (Reply or Note). The line under the composer says `Saving draft…`,
   `Draft saved`, `Draft not saved` (the write failed), or, before any edit,
   who wrote the draft: `Draft by Pete`, `Draft by Support agent (API)`.
+  Only the failure and the author line are announced to screen readers.
 - Sending from the composer deletes the draft in the same transaction as the
   message. Sending through the API does not touch it.
 - The inbox list shows a **Draft** marker on Conversations that have one. The
@@ -49,5 +50,6 @@ draft.
 - Dashboard autosaves emit no conversation event and leave `updatedAt`
   alone, so they never make other tabs refetch. Only API writes do. An
   autosave gives up after 8 s, so a stalled request cannot hold up Send.
-- Reading costs one primary-key lookup per inbox page and per opened
-  Conversation, batched by Prisma with the existing queries.
+- Reading costs one primary-key lookup per inbox page (batched by Prisma)
+  and one per opened Conversation in the dashboard. The widget's thread
+  reads never load the draft.

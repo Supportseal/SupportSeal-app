@@ -1072,8 +1072,10 @@ function DraftStatusLine({
   if (!text) return null;
   return (
     <span
-      role="status"
-      aria-live="polite"
+      // Only news is announced (a failed save, a draft written elsewhere);
+      // the saving/saved progress after every pause in typing is not.
+      role={status === "saving" || status === "saved" ? undefined : "status"}
+      data-testid="draft-status"
       className={cn(
         "flex min-w-0 items-center gap-1 truncate text-xs",
         status === "error" ? "text-danger" : "text-muted",

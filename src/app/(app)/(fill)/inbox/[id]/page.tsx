@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 
 import { listEarlierConversations } from "@/lib/contacts";
-import { toDraftView } from "@/lib/drafts";
+import { getDraftView } from "@/lib/drafts";
 import { countFailedOutboundDeliveries, getConversationDetail, listTags } from "@/lib/conversations";
 import { orderContextForDisplay } from "@/lib/dev-context";
 import { hasExpiredSnapshotsForConversation, listSnapshotsForConversation } from "@/lib/diagnostics/store";
@@ -21,10 +21,11 @@ export default async function ConversationPage({
   const { id } = await params;
   const ctx = await requireWorkspace(`/inbox/${id}`);
 
-  const [conversation, tags, failedDeliveries] = await Promise.all([
+  const [conversation, tags, failedDeliveries, draft] = await Promise.all([
     getConversationDetail({ workspaceId: ctx.workspace.id, conversationId: id }),
     listTags(ctx.workspace.id),
     countFailedOutboundDeliveries(id),
+    getDraftView(ctx.workspace.id, id),
   ]);
   if (!conversation) notFound();
 
@@ -84,11 +85,7 @@ export default async function ConversationPage({
           })),
         })),
       }}
-      draft={
-        conversation.draft
-          ? (({ updatedAt, ...draft }) => ({ ...draft, updatedAt: updatedAt.toISOString() }))(toDraftView(conversation.draft))
-          : null
-      }
+      draft={draft ? { ...draft, updatedAt: draft.updatedAt.toISOString() } : null}
       availableTags={tags}
       savedReplies={savedReplies.map((r) => ({
         id: r.id,

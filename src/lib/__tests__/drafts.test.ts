@@ -5,7 +5,7 @@ import { PUT as autosaveRoute } from "@/app/api/inbox/draft/route";
 import { GET as listConversationsRoute } from "@/app/api/v1/conversations/route";
 import { DELETE as deleteDraftRoute, GET as getDraftRoute, PUT as putDraftRoute } from "@/app/api/v1/conversations/[conversationId]/draft/route";
 import { addAgentMessage, getConversationDetail, listConversations } from "@/lib/conversations";
-import { saveDraft, toDraftView } from "@/lib/drafts";
+import { getDraftView, saveDraft } from "@/lib/drafts";
 import { subscribeToConversationEvents, type ConversationEvent } from "@/lib/events";
 import { getSessionUser } from "@/lib/session";
 import { startTestDb, stopTestDb, type TestDb } from "@/test/integration-db";
@@ -77,8 +77,11 @@ describe("saveDraft (the composer's autosave)", () => {
 
   it("is restored with the Conversation and marked in the inbox list", async () => {
     await saveDraft({ workspaceId: alpha.workspaceId, conversationId, kind: "AGENT", body: "Restored text", author: { userId: alpha.userId } });
+    expect(await getDraftView(alpha.workspaceId, conversationId)).toMatchObject({ kind: "AGENT", body: "Restored text", authorName: alpha.canary, byToken: false });
+    // Scoped: another Workspace never reads it, and the widget's thread read does not load it.
+    expect(await getDraftView(beta.workspaceId, conversationId)).toBeNull();
     const detail = await getConversationDetail({ workspaceId: alpha.workspaceId, conversationId });
-    expect(toDraftView(detail!.draft!)).toMatchObject({ kind: "AGENT", body: "Restored text", authorName: alpha.canary, byToken: false });
+    expect(detail && "draft" in detail).toBe(false);
     const list = await listConversations({ workspaceId: alpha.workspaceId, status: "ALL" });
     expect(list.items.find((item) => item.id === conversationId)?.hasDraft).toBe(true);
   });
@@ -176,8 +179,7 @@ describe("/api/v1/conversations/{id}/draft", () => {
   it("replaces a member's draft and shows up in the dashboard as the token's", async () => {
     await saveDraft({ workspaceId: alpha.workspaceId, conversationId, kind: "AGENT", body: "Mine", author: { userId: alpha.userId } });
     await putDraft(writer.token, { kind: "note", body: "Agent's note" });
-    const detail = await getConversationDetail({ workspaceId: alpha.workspaceId, conversationId });
-    expect(toDraftView(detail!.draft!)).toMatchObject({ kind: "NOTE", body: "Agent's note", authorName: "Drafting agent (API)", byToken: true });
+    expect(await getDraftView(alpha.workspaceId, conversationId)).toMatchObject({ kind: "NOTE", body: "Agent's note", authorName: "Drafting agent (API)", byToken: true });
   });
 
   it("needs conversations:write to write and refuses a blank body", async () => {

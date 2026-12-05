@@ -10,7 +10,6 @@ import { armAgentAlertTimer, sweepAgentAlertsLazily } from "@/lib/agent-alerts";
 import { armEscalationTimer, sweepEscalationsLazily } from "@/lib/escalation";
 import { MAX_TAG_NAME_LENGTH } from "@/lib/conversation-api";
 import { prisma } from "@/lib/prisma";
-import { draftSelect } from "@/lib/drafts";
 import { allocateTicketNumber, parseTicketSearch } from "@/lib/ticket";
 import { isServicePaused, REPLIES_PAUSED_MESSAGE } from "@/lib/service-pause";
 import { notifyAllowanceInBackground } from "@/lib/usage-notifications";
@@ -741,7 +740,6 @@ export async function getConversationDetail(input: {
         take: 1,
         select: { devContext: true, externalUserId: true, email: true, identityVerifiedAt: true },
       },
-      draft: { select: draftSelect },
       messages: {
         orderBy: { createdAt: "asc" },
         include: {

@@ -51,6 +51,19 @@ export function toDraftView(row: DraftRow): DraftView {
 }
 
 /**
+ * The Conversation's draft for the dashboard composer, or null. A separate
+ * primary-key read so the widget's thread reads (which share
+ * getConversationDetail) never pay for it. Scoped to the Workspace.
+ */
+export async function getDraftView(workspaceId: string, conversationId: string): Promise<DraftView | null> {
+  const row = await prisma.conversationDraft.findFirst({
+    where: { conversationId, conversation: { workspaceId } },
+    select: draftSelect,
+  });
+  return row ? toDraftView(row) : null;
+}
+
+/**
  * Store the Conversation's draft, replacing any earlier one. A blank body
  * deletes it instead (the agent cleared the composer). The Conversation must
  * belong to the Workspace; a foreign or unknown id is "not found".
