@@ -12,6 +12,10 @@ import { GET as listMessages, POST as createMessage } from "@/app/api/v1/convers
 import { DELETE as deleteConversation, GET as getConversation, PATCH as updateConversation } from "@/app/api/v1/conversations/[conversationId]/route";
 import { GET as listTags } from "@/app/api/v1/tags/route";
 import { GET as whoami } from "@/app/api/v1/whoami/route";
+import { GET as listWebhooks, POST as createWebhook } from "@/app/api/v1/webhooks/route";
+import { DELETE as deleteWebhook, GET as getWebhook, PATCH as updateWebhook } from "@/app/api/v1/webhooks/[webhookId]/route";
+import { POST as rotateWebhookSecret } from "@/app/api/v1/webhooks/[webhookId]/rotate-secret/route";
+import { POST as rotateProductIdentitySecret } from "@/app/api/v1/products/[productId]/rotate-identity-secret/route";
 import { Prisma } from "@/generated/prisma/client";
 import { generateApiToken } from "@/lib/api-tokens";
 import { NOT_FOUND_MESSAGE, v1Route } from "@/lib/api/v1-route";
@@ -36,6 +40,8 @@ type CrossTenantCase = { call: (token: string, ids: Ids) => Promise<Response>; w
 
 const conversationParams = (ids: Ids) => ({ params: Promise.resolve({ conversationId: ids.Conversation }) });
 const contactParams = (ids: Ids) => ({ params: Promise.resolve({ contactId: ids.Contact }) });
+const productParams = (ids: Ids) => ({ params: Promise.resolve({ productId: ids.Product }) });
+const webhookParams = (ids: Ids) => ({ params: Promise.resolve({ webhookId: ids.WebhookEndpoint }) });
 
 /**
  * One entry per implemented operationId. The coverage test below fails when a
@@ -119,6 +125,43 @@ const CROSS_TENANT: Record<string, CrossTenantCase> = {
     call: (token, ids) =>
       updateContact(v1Request("PATCH", `/api/v1/contacts/${ids.Contact}`, { token, body: { blocked: true } }), contactParams(ids)),
   },
+  listWebhooks: {
+    // No id positions: Beta's list holds only Beta's endpoint, whether Alpha's exists or not.
+    call: (token) => listWebhooks(v1Request("GET", "/api/v1/webhooks", { token }), noParams),
+  },
+  createWebhook: {
+    // Takes no ids. A refused body keeps the probe repeatable (a real create returns a fresh id and secret).
+    writer: true,
+    call: (token) => createWebhook(v1Request("POST", "/api/v1/webhooks", { token, body: { url: "https://93.184.215.14/x", events: [] } }), noParams),
+  },
+  getWebhook: {
+    call: (token, ids) => getWebhook(v1Request("GET", `/api/v1/webhooks/${ids.WebhookEndpoint}`, { token }), webhookParams(ids)),
+  },
+  updateWebhook: {
+    writer: true,
+    call: (token, ids) =>
+      updateWebhook(
+        v1Request("PATCH", `/api/v1/webhooks/${ids.WebhookEndpoint}`, { token, body: { enabled: false, url: "https://93.184.215.14/probe" } }),
+        webhookParams(ids),
+      ),
+  },
+  rotateWebhookSecret: {
+    writer: true,
+    call: (token, ids) =>
+      rotateWebhookSecret(v1Request("POST", `/api/v1/webhooks/${ids.WebhookEndpoint}/rotate-secret`, { token }), webhookParams(ids)),
+  },
+  deleteWebhook: {
+    writer: true,
+    call: (token, ids) => deleteWebhook(v1Request("DELETE", `/api/v1/webhooks/${ids.WebhookEndpoint}`, { token }), webhookParams(ids)),
+  },
+  rotateProductIdentitySecret: {
+    writer: true,
+    call: (token, ids) =>
+      rotateProductIdentitySecret(
+        v1Request("POST", `/api/v1/products/${ids.Product}/rotate-identity-secret`, { token }),
+        productParams(ids),
+      ),
+  },
   deleteConversation: {
     writer: true,
     call: (token, ids) =>
@@ -136,8 +179,8 @@ beforeAll(async () => {
   alpha = await seedTenant(db.prisma, "alpha");
   beta = await seedTenant(db.prisma, "beta");
   alphaToken = (await mintToken(db.prisma, alpha.workspaceId, ["conversations:read"], { name: `token ${alpha.canary}` })).token;
-  betaToken = (await mintToken(db.prisma, beta.workspaceId, ["conversations:read", "contacts:read"])).token;
-  betaWriterToken = (await mintToken(db.prisma, beta.workspaceId, ["conversations:reply", "conversations:write", "conversations:delete", "contacts:write"])).token;
+  betaToken = (await mintToken(db.prisma, beta.workspaceId, ["conversations:read", "contacts:read", "webhooks:read"])).token;
+  betaWriterToken = (await mintToken(db.prisma, beta.workspaceId, ["conversations:reply", "conversations:write", "conversations:delete", "contacts:write", "webhooks:write", "products:secrets"])).token;
 });
 
 afterAll(async () => {

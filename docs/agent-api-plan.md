@@ -161,12 +161,13 @@ operations it allows; `scopesGrant(scopes, capability)` stays the single check.
 Implication is explicit and one-directional: `x:write` implies `x:read`, and `conversations:read` also implies `attachments:read` (Messages already expose attachment ids, so a reader must be able to fetch them).
 `products:write` keeps its meaning and keeps implying `products:read`, so
 existing tokens and the published quickstart are unaffected. Dashboard-created
-tokens get `products:write`, `conversations:reply` and `conversations:write` (interim default, maintainer instruction 2026-10-31, AA7). When the scope picker lands, the admin chooses the scopes and this default goes away.
+tokens get `products:write`, `conversations:reply`, `conversations:write` and `contacts:read` (interim default, maintainer instruction 2026-10-31, AA7). Since 2026-12-05 the admin picks the scopes in the dashboard (AA7); this set is only where the picker starts.
 
 | Scope | Grants | Implies |
 | --- | --- | --- |
 | `products:read` | List/get Products | n/a |
 | `products:write` | Create/edit Products and domains | `products:read` |
+| `products:secrets` | Create/replace a Product's identity secret, returned once (VQ3 override, 2026-12-05); never in a preset | n/a |
 | `conversations:read` | List/get Conversations, Messages, Tags, tag list | n/a |
 | `conversations:write` | Status, tags, internal notes | `conversations:read` |
 | `conversations:reply` | Send agent replies (outbound to a customer; separate because it has a real-world effect) | `conversations:read` |
@@ -330,7 +331,9 @@ attempt):
 backoff and jitter (30 s, 2 min, 10 min, 1 h, 6 h, 24 h; six retries, then
 `FAILED`). A subscription whose deliveries fail continuously for 3 days is
 disabled and Workspace admins are emailed (AA15). The delivery log keeps 14 days
-(attempt time, status, latency, response excerpt). `replayDelivery` re-sends the
+(attempt time, status, latency, response excerpt); finished deliveries older
+than that are pruned by the sweep, and deleting a Conversation deletes its
+deliveries with it (FR-SEC-02). `replayDelivery` re-sends the
 stored payload with a fresh timestamp and signature.
 
 **Isolation specifics.** The outbox row and the subscription both carry
@@ -340,11 +343,12 @@ before signing. The worker is the one internal module allowed outside
 its own test: an event from Alpha never reaches a Beta subscription, and a
 payload never contains an id from another Workspace.
 
-**Infrastructure note (needs Pete, AA13).** The repo has no scheduler. The
-delivery loop is the first long-lived background activity. Recommendation: an
-in-process bounded polling loop started from `instrumentation.ts`, consistent
-with ADR-0003's database-polling decision, no new service and no Redis. The
-alternative is an external cron calling a protected endpoint.
+**Delivery model (AA13, decided 2026-12-05).** No always-on loop and no
+required cron. Deliveries are written to the outbox in the transaction of the
+change they report and sent straight after its commit; retries run from an
+in-process timer, a throttled lazy sweep on intake and the optional
+`CRON_SECRET` sweep URL, the same shape as agent alerts
+(`src/lib/webhooks/deliver.ts`).
 
 ### Phase 3: Agent onboarding (hosted only)
 
@@ -511,7 +515,7 @@ free of numbers that would then need to match the draft.
 
 - **Assignment (1f)** depends on the V2 assignment/priority schema (AA4).
 - **Tokens-as-authors** adds a column and an inbox label (1d).
-- **Delivery worker** is the first background loop (AA13).
+- **Webhook delivery** runs without a background loop: send after commit, timer and lazy-sweep retries (AA13).
 - **Ownerless pending Workspace** needs a spike before 3a.
 - **In-process rate limits** weaken per-token limits on multi-process
   deployments (documented; no Redis without need).

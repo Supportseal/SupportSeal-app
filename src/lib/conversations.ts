@@ -10,9 +10,10 @@ import { armAgentAlertTimer, sweepAgentAlertsLazily } from "@/lib/agent-alerts";
 import { armEscalationTimer, sweepEscalationsLazily } from "@/lib/escalation";
 import { MAX_TAG_NAME_LENGTH } from "@/lib/conversation-api";
 import { prisma } from "@/lib/prisma";
-import { allocateTicketNumber, parseTicketSearch } from "@/lib/ticket";
+import { allocateTicketNumber, formatTicketRef, parseTicketSearch } from "@/lib/ticket";
 import { isServicePaused, REPLIES_PAUSED_MESSAGE } from "@/lib/service-pause";
 import { notifyAllowanceInBackground } from "@/lib/usage-notifications";
+import { enqueueWebhookEvents, kickWebhookDeliveries, sweepWebhooksLazily, type WebhookEvent } from "@/lib/webhooks/deliver";
 import type { WorkspaceContext } from "@/lib/workspace";
 
 export type ConversationStatus = "OPEN" | "PENDING" | "CLOSED";
@@ -177,7 +178,7 @@ export async function createConversationWithFirstMessage(input: {
         subject: input.subject?.trim() || null,
       },
     });
-    await tx.message.create({
+    const message = await tx.message.create({
       data: {
         conversationId: created.id,
         kind: "CUSTOMER",
@@ -189,7 +190,10 @@ export async function createConversationWithFirstMessage(input: {
       where: { id: created.id },
       data: { lastMessageAt: new Date() },
     });
-    return { ok: true as const, conversation: created, escalation: product };
+    const webhooks = await enqueueWebhookEvents(tx, input.workspaceId, ["conversation.created", "message.received"], () =>
+      customerMessageEvents({ conversation: { ...created, status: "OPEN" }, message, isFirst: true }),
+    );
+    return { ok: true as const, conversation: created, escalation: product, webhooks };
   });
   if (!outcome.ok) {
     return { ok: false, error: "Product not found in this Workspace.", productGone: true };
@@ -212,6 +216,10 @@ export async function createConversationWithFirstMessage(input: {
     );
   }
   armAgentAlertTimer(outcome.conversation.id);
+  // The kick sends this event's first attempts; the throttled sweep still runs
+  // so retries a restart left without a timer are picked up.
+  if (outcome.webhooks > 0) kickWebhookDeliveries();
+  sweepWebhooksLazily();
   sweepEscalationsLazily();
   sweepAgentAlertsLazily();
   sweepAutoCloseLazily();
@@ -240,6 +248,48 @@ async function loadConversationForWorkspace(workspaceId: string, conversationId:
       tags: { include: { tag: true } },
     },
   });
+}
+
+/**
+ * Webhook events for a customer message (docs/api-quickstart.md, step 12): every one is
+ * `message.received`; the first of a Conversation is also
+ * `conversation.created`. Ids and text only, never attachment URLs (AA12).
+ */
+function customerMessageEvents(input: {
+  conversation: {
+    id: string;
+    ticketNumber: number;
+    productId: string;
+    contactId: string;
+    status: string;
+    channel: string;
+    subject: string | null;
+    createdAt: Date;
+  };
+  message: { id: string; body: string; channel: string | null; createdAt: Date };
+  isFirst: boolean;
+  attachments?: number;
+}): WebhookEvent[] {
+  const conversation = {
+    id: input.conversation.id,
+    ticket: formatTicketRef(input.conversation.ticketNumber),
+    productId: input.conversation.productId,
+    contactId: input.conversation.contactId,
+    status: input.conversation.status,
+    channel: input.conversation.channel,
+    subject: input.conversation.subject,
+    createdAt: input.conversation.createdAt.toISOString(),
+  };
+  const message = {
+    id: input.message.id,
+    body: input.message.body,
+    channel: input.message.channel,
+    attachmentCount: input.attachments ?? 0,
+    createdAt: input.message.createdAt.toISOString(),
+  };
+  const conversationId = input.conversation.id;
+  const received: WebhookEvent = { type: "message.received", data: { conversation, message }, conversationId };
+  return input.isFirst ? [{ type: "conversation.created", data: { conversation, message }, conversationId }, received] : [received];
 }
 
 export type CustomerMessageSource =
@@ -273,6 +323,7 @@ export async function addCustomerMessage(input: {
   if (!conversation) return { ok: false, error: "Conversation not found." };
 
   let diagnostics: CustomerMessageDiagnosticsOutcome | undefined;
+  let webhooks = 0;
   await prisma.$transaction(async (tx) => {
     const message = await tx.message.create({
       data: {
@@ -284,11 +335,12 @@ export async function addCustomerMessage(input: {
         channel: input.source.kind === "email" ? "EMAIL" : "CHAT",
       },
     });
+    let linkedAttachments = 0;
     if (input.attachmentIds && input.attachmentIds.length > 0) {
       // Inside the transaction (issue #102 follow-up): the message, its
       // attachment links and the caller's marker commit together — a crash
       // can no longer leave a completed message with unlinked attachments.
-      await linkAttachmentToMessage({
+      linkedAttachments = await linkAttachmentToMessage({
         workspaceId: input.workspaceId,
         attachmentIds: input.attachmentIds,
         conversationId: conversation.id,
@@ -322,6 +374,11 @@ export async function addCustomerMessage(input: {
         closedAt: conversation.status === "CLOSED" ? null : undefined,
       },
     });
+    webhooks = await enqueueWebhookEvents(tx, input.workspaceId, ["conversation.created", "message.received"], async () => {
+      // Inbound email creates its Conversation first and adds the first message here.
+      const earlier = await tx.message.count({ where: { conversationId: conversation.id, kind: "CUSTOMER", id: { not: message.id } } });
+      return customerMessageEvents({ conversation: { ...conversation, status: "OPEN" }, message, isFirst: earlier === 0, attachments: linkedAttachments });
+    });
   });
   notifyConversationEvent({
     conversationId: conversation.id,
@@ -335,6 +392,8 @@ export async function addCustomerMessage(input: {
     );
   }
   armAgentAlertTimer(conversation.id);
+  if (webhooks > 0) kickWebhookDeliveries();
+  sweepWebhooksLazily();
   sweepEscalationsLazily();
   sweepAgentAlertsLazily();
   sweepAutoCloseLazily();

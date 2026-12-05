@@ -13,15 +13,22 @@
  *                       the "fresh port" session-stickiness case is tested
  *                       (issue #61)
  *   SMTP :1025  minimal catch server the app sends to via SMTP_URL
+ *   HTTPS :3103 webhook receiver: records every POST; read them at
+ *              :3101/_webhooks, empty with POST :3101/_webhooks/reset
  */
+import fs from "node:fs";
 import http from "node:http";
+import https from "node:https";
 import net from "node:net";
+
+import { WEBHOOK_RECEIVER_PORT, ensureWebhookCert } from "./webhook-tls.mjs";
 
 const HTTP_PORT = Number(process.env.E2E_SUPPORT_PORT || 3101);
 const HTTP_PORT_ALT = HTTP_PORT + 1;
 const SMTP_PORT = Number(process.env.E2E_SMTP_PORT || 1025);
 
 const messages = [];
+const webhookHits = [];
 
 const HOST_PAGE = `<!doctype html>
 <html lang="en">
@@ -137,6 +144,17 @@ const handler = (req, res) => {
     res.end(JSON.stringify({ messages }));
     return;
   }
+  if (url.pathname === "/_webhooks" && req.method === "GET") {
+    res.writeHead(200, { "content-type": "application/json" });
+    res.end(JSON.stringify({ hits: webhookHits }));
+    return;
+  }
+  if (url.pathname === "/_webhooks/reset" && req.method === "POST") {
+    webhookHits.length = 0;
+    res.writeHead(200, { "content-type": "application/json" });
+    res.end('{"ok":true}');
+    return;
+  }
   if (url.pathname === "/_smtp/reset" && req.method === "POST") {
     messages.length = 0;
     res.writeHead(200, { "content-type": "application/json" });
@@ -151,6 +169,19 @@ const handler = (req, res) => {
   res.writeHead(404);
   res.end("not found");
 };
+
+const tls = ensureWebhookCert();
+https
+  .createServer({ cert: fs.readFileSync(tls.cert), key: fs.readFileSync(tls.key) }, (req, res) => {
+    let body = "";
+    req.on("data", (chunk) => (body += chunk));
+    req.on("end", () => {
+      webhookHits.push({ path: req.url, headers: req.headers, body, at: new Date().toISOString() });
+      res.writeHead(204);
+      res.end();
+    });
+  })
+  .listen(WEBHOOK_RECEIVER_PORT, "127.0.0.1");
 
 const httpServers = [
   http.createServer(handler).listen(HTTP_PORT, "127.0.0.1"),

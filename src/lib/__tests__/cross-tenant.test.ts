@@ -222,4 +222,30 @@ describe("cross-tenant matrix (docs/FRD.md, FR-SEC-01)", () => {
     expect(sessionOriginMatches(session, "https://app.beta.dev")).toBe(false);
     void s;
   });
+
+  it("returning chat (FR-CHAT-06): a verified login never continues another Workspace's chat", async () => {
+    const s = await seed();
+    const { findReturningChat } = await import("@/lib/returning-chat");
+    // Alpha's chat belongs to verified user "user-1".
+    await prisma.chatVisitor.create({
+      data: {
+        productId: s.alphaProduct.id,
+        tokenHash: "alpha-visitor",
+        conversationId: s.alphaConversationId,
+        externalUserId: "user-1",
+        identityVerifiedAt: new Date(),
+      },
+    });
+    // Beta's verified "user-1" (its own secret signed the same id).
+    const betaVisitor = await prisma.chatVisitor.create({
+      data: { productId: s.betaProduct.id, tokenHash: "beta-visitor", externalUserId: "user-1", identityVerifiedAt: new Date() },
+    });
+    expect(
+      await findReturningChat({ workspaceId: s.beta.id, productId: s.betaProduct.id, visitorId: betaVisitor.id }),
+    ).toBeNull();
+    // A Beta visitor id presented with Alpha's ids does not resolve either.
+    expect(
+      await findReturningChat({ workspaceId: s.alpha.id, productId: s.alphaProduct.id, visitorId: betaVisitor.id }),
+    ).toBeNull();
+  });
 });

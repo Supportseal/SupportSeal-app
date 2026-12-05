@@ -2,6 +2,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { API_TOKEN_PREFIX, type ApiTokenSummary } from "@/lib/api-tokens";
 import { revokeApiTokenAction } from "./actions";
+import { describeScopes } from "./scope-labels";
 
 type TokenState = "active" | "expired" | "revoked";
 
@@ -37,6 +38,9 @@ export function TokensList({ tokens }: { tokens: ApiTokenSummary[] }) {
                 <code className="font-mono">
                   {API_TOKEN_PREFIX}…{token.lastFour}
                 </code>
+              </p>
+              <p className="text-xs text-muted" data-testid="token-scopes">
+                Can: {describeScopes(token.scopes)}
               </p>
               <p className="text-xs text-muted">
                 Created {formatDate(token.createdAt)} · Last used{" "}

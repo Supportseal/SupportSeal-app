@@ -38,6 +38,10 @@
     {
       "name": "Contacts",
       "description": "The people behind the Conversations: list them, find one by email, read one by id. A Conversation's contactId identifies its Contact."
+    },
+    {
+      "name": "Webhooks",
+      "description": "Get notified of customer messages: signed HTTPS callbacks (`webhooks:read`, `webhooks:write`)."
     }
   ],
   "security": [
@@ -53,7 +57,7 @@
           "Products"
         ],
         "summary": "List the Workspace's Products",
-        "description": "Returns every Product of the token's Workspace (archived ones included, `archived: true`), oldest first. Needs the `products:write` scope (it implies read). Also accepts the dashboard session cookie of a Workspace admin; a request that carries an `Authorization` header is judged on the token alone.",
+        "description": "Returns every Product of the token's Workspace (archived ones included, `archived: true`), oldest first. Needs the `products:read` scope (`products:write` implies it). Also accepts the dashboard session cookie of a Workspace admin; a request that carries an `Authorization` header is judged on the token alone.",
         "x-required-scope": "products:read (granted by products:write)",
         "security": [
           {
@@ -90,7 +94,16 @@
                         "www.acme.example"
                       ],
                       "widgetKey": "pk_AbCdEfGhIjKlMnOpQrStUvWxYz012345",
-                      "formKey": "fk_ZyXwVuTsRqPoNmLkJiHgFeDcBa987654"
+                      "formKey": "fk_ZyXwVuTsRqPoNmLkJiHgFeDcBa987654",
+                      "inboundEmail": "k7m2q9x4@in.supportseal.app",
+                      "escalation": {
+                        "enabled": true,
+                        "afterMinutes": 20
+                      },
+                      "diagnosticsEnabled": false,
+                      "identityVerification": {
+                        "secretSet": true
+                      }
                     }
                   ]
                 }
@@ -188,7 +201,16 @@
                     "www.acme.example"
                   ],
                   "widgetKey": "pk_AbCdEfGhIjKlMnOpQrStUvWxYz012345",
-                  "formKey": "fk_ZyXwVuTsRqPoNmLkJiHgFeDcBa987654"
+                  "formKey": "fk_ZyXwVuTsRqPoNmLkJiHgFeDcBa987654",
+                  "inboundEmail": "k7m2q9x4@in.supportseal.app",
+                  "escalation": {
+                    "enabled": true,
+                    "afterMinutes": 20
+                  },
+                  "diagnosticsEnabled": false,
+                  "identityVerification": {
+                    "secretSet": true
+                  }
                 }
               }
             }
@@ -268,7 +290,16 @@
                     "www.acme.example"
                   ],
                   "widgetKey": "pk_AbCdEfGhIjKlMnOpQrStUvWxYz012345",
-                  "formKey": "fk_ZyXwVuTsRqPoNmLkJiHgFeDcBa987654"
+                  "formKey": "fk_ZyXwVuTsRqPoNmLkJiHgFeDcBa987654",
+                  "inboundEmail": "k7m2q9x4@in.supportseal.app",
+                  "escalation": {
+                    "enabled": true,
+                    "afterMinutes": 20
+                  },
+                  "diagnosticsEnabled": false,
+                  "identityVerification": {
+                    "secretSet": true
+                  }
                 }
               }
             }
@@ -367,7 +398,16 @@
                     "www.acme.example"
                   ],
                   "widgetKey": "pk_AbCdEfGhIjKlMnOpQrStUvWxYz012345",
-                  "formKey": "fk_ZyXwVuTsRqPoNmLkJiHgFeDcBa987654"
+                  "formKey": "fk_ZyXwVuTsRqPoNmLkJiHgFeDcBa987654",
+                  "inboundEmail": "k7m2q9x4@in.supportseal.app",
+                  "escalation": {
+                    "enabled": true,
+                    "afterMinutes": 20
+                  },
+                  "diagnosticsEnabled": false,
+                  "identityVerification": {
+                    "secretSet": true
+                  }
                 }
               }
             }
@@ -447,7 +487,16 @@
                     "www.acme.example"
                   ],
                   "widgetKey": "pk_Q9wErTyUiOpAsDfGhJkLzXcVbNm01234",
-                  "formKey": "fk_ZyXwVuTsRqPoNmLkJiHgFeDcBa987654"
+                  "formKey": "fk_ZyXwVuTsRqPoNmLkJiHgFeDcBa987654",
+                  "inboundEmail": "k7m2q9x4@in.supportseal.app",
+                  "escalation": {
+                    "enabled": true,
+                    "afterMinutes": 20
+                  },
+                  "diagnosticsEnabled": false,
+                  "identityVerification": {
+                    "secretSet": true
+                  }
                 }
               }
             }
@@ -1853,6 +1902,605 @@
           }
         }
       }
+    },
+    "/api/products/{id}/inbound-email": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "description": "The Product id (`id` in a Product).",
+          "schema": {
+            "type": "string"
+          },
+          "example": "3f6c0a52-0b1e-4c52-9d1c-5f0e7a8f1c11"
+        }
+      ],
+      "post": {
+        "operationId": "ensureProductInboundEmail",
+        "tags": [
+          "Products"
+        ],
+        "summary": "Allocate a Product's inbound email address",
+        "description": "Returns the Product with its inbound address (`inboundEmail`), allocating one first when the Product has none. Products created since inbound addresses existed (every Product created through this API) already have one, and then the Product comes back unchanged, so the call is safe to repeat. The request takes no body. Token only: a session cookie is refused with `401 unauthorized`. Sends no email.",
+        "x-required-scope": "products:write",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The Product, with its inbound address.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/CacheControl"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Product"
+                },
+                "example": {
+                  "id": "3f6c0a52-0b1e-4c52-9d1c-5f0e7a8f1c11",
+                  "name": "Acme App",
+                  "archived": false,
+                  "primaryColor": "#7367f0",
+                  "supportEmail": "help@acme.example",
+                  "greeting": null,
+                  "domains": [
+                    "acme.example",
+                    "www.acme.example"
+                  ],
+                  "widgetKey": "pk_Q9wErTyUiOpAsDfGhJkLzXcVbNm01234",
+                  "formKey": "fk_ZyXwVuTsRqPoNmLkJiHgFeDcBa987654",
+                  "inboundEmail": "k7m2q9x4@in.supportseal.app",
+                  "escalation": {
+                    "enabled": true,
+                    "afterMinutes": 20
+                  },
+                  "diagnosticsEnabled": false,
+                  "identityVerification": {
+                    "secretSet": true
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/InsufficientScope"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/api/v1/webhooks": {
+      "get": {
+        "operationId": "listWebhooks",
+        "tags": [
+          "Webhooks"
+        ],
+        "summary": "List webhook endpoints",
+        "x-required-scope": "webhooks:read",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "The Workspace's webhook endpoints, oldest first. Secrets are never listed.",
+        "responses": {
+          "200": {
+            "description": "The endpoints.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/CacheControl"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebhookList"
+                },
+                "example": {
+                  "items": [
+                    {
+                      "id": "6b0f8e21-4c3a-4d9e-b1f7-2a5c8d0e9f13",
+                      "url": "https://agent.acme.example/hooks/supportseal",
+                      "description": "Support agent",
+                      "events": [
+                        "conversation.created",
+                        "message.received"
+                      ],
+                      "enabled": true,
+                      "disabledReason": null,
+                      "createdAt": "2026-12-05T09:00:00.000Z",
+                      "updatedAt": "2026-12-05T09:00:00.000Z"
+                    }
+                  ],
+                  "nextCursor": null
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/InsufficientScope"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      },
+      "post": {
+        "operationId": "createWebhook",
+        "tags": [
+          "Webhooks"
+        ],
+        "summary": "Subscribe a webhook endpoint",
+        "x-required-scope": "webhooks:write",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Subscribes an HTTPS endpoint to this Workspace's events and returns it with its signing secret, the only time the secret is shown. Every delivery is a `POST` with a JSON event and the headers `SupportSeal-Event`, `SupportSeal-Delivery` (unique per delivery; deliveries are at-least-once, so deduplicate on it) and `SupportSeal-Signature: t=<unix seconds>,v1=<hex>`, where `v1` is HMAC-SHA256 of `<t>.<raw body>` with the secret. Reject a `t` older than 5 minutes and compare in constant time. Any `2xx` within 15 seconds is success; anything else, a redirect included, is retried after about 30 s, 2 min, 10 min, 1 h, 6 h and 24 h, then dropped. An endpoint whose deliveries all fail for 3 days is switched off. A Workspace has at most 10 endpoints (`409 conflict`). Not replayable with `Idempotency-Key`, because a stored response would hold the secret: after a lost response, list the endpoints and delete a duplicate.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WebhookCreate"
+              },
+              "examples": {
+                "agent": {
+                  "summary": "Tell an agent about every customer message",
+                  "value": {
+                    "url": "https://agent.acme.example/hooks/supportseal",
+                    "events": [
+                      "message.received"
+                    ],
+                    "description": "Support agent"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The new endpoint, with its secret.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/CacheControl"
+              },
+              "Location": {
+                "description": "`/api/v1/webhooks/{id}` of the new endpoint.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebhookWithSecret"
+                },
+                "example": {
+                  "id": "6b0f8e21-4c3a-4d9e-b1f7-2a5c8d0e9f13",
+                  "url": "https://agent.acme.example/hooks/supportseal",
+                  "description": "Support agent",
+                  "events": [
+                    "conversation.created",
+                    "message.received"
+                  ],
+                  "enabled": true,
+                  "disabledReason": null,
+                  "createdAt": "2026-12-05T09:00:00.000Z",
+                  "updatedAt": "2026-12-05T09:00:00.000Z",
+                  "secret": "whsec_Qm9vbXNoYWthbGFrYUJvb21zaGFrYWxha2FCb29tc2g"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/InsufficientScope"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/api/v1/webhooks/{webhookId}": {
+      "get": {
+        "operationId": "getWebhook",
+        "tags": [
+          "Webhooks"
+        ],
+        "summary": "Get a webhook endpoint",
+        "x-required-scope": "webhooks:read",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "webhookId",
+            "in": "path",
+            "required": true,
+            "description": "Webhook endpoint id.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The endpoint.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/CacheControl"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Webhook"
+                },
+                "example": {
+                  "id": "6b0f8e21-4c3a-4d9e-b1f7-2a5c8d0e9f13",
+                  "url": "https://agent.acme.example/hooks/supportseal",
+                  "description": "Support agent",
+                  "events": [
+                    "conversation.created",
+                    "message.received"
+                  ],
+                  "enabled": true,
+                  "disabledReason": null,
+                  "createdAt": "2026-12-05T09:00:00.000Z",
+                  "updatedAt": "2026-12-05T09:00:00.000Z"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/InsufficientScope"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "updateWebhook",
+        "tags": [
+          "Webhooks"
+        ],
+        "summary": "Change a webhook endpoint",
+        "x-required-scope": "webhooks:write",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "webhookId",
+            "in": "path",
+            "required": true,
+            "description": "Webhook endpoint id.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "description": "Changes the URL (checked like on creation), events, description, or switches the endpoint off or back on. Omitted fields stay as they are. `Idempotency-Key` is optional.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WebhookPatch"
+              },
+              "examples": {
+                "on": {
+                  "summary": "Turn it back on",
+                  "value": {
+                    "enabled": true
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The endpoint after the change.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/CacheControl"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Webhook"
+                },
+                "example": {
+                  "id": "6b0f8e21-4c3a-4d9e-b1f7-2a5c8d0e9f13",
+                  "url": "https://agent.acme.example/hooks/supportseal",
+                  "description": "Support agent",
+                  "events": [
+                    "conversation.created",
+                    "message.received"
+                  ],
+                  "enabled": true,
+                  "disabledReason": null,
+                  "createdAt": "2026-12-05T09:00:00.000Z",
+                  "updatedAt": "2026-12-05T09:00:00.000Z"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/InsufficientScope"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/IdempotencyConflict"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteWebhook",
+        "tags": [
+          "Webhooks"
+        ],
+        "summary": "Delete a webhook endpoint",
+        "x-required-scope": "webhooks:write",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "webhookId",
+            "in": "path",
+            "required": true,
+            "description": "Webhook endpoint id.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "description": "Unsubscribes for good; undelivered events for it are dropped. Deleting again answers `404 not_found`.",
+        "responses": {
+          "204": {
+            "description": "Deleted.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/CacheControl"
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/InsufficientScope"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/api/v1/webhooks/{webhookId}/rotate-secret": {
+      "post": {
+        "operationId": "rotateWebhookSecret",
+        "tags": [
+          "Webhooks"
+        ],
+        "summary": "Rotate a webhook endpoint's signing secret",
+        "x-required-scope": "webhooks:write",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "webhookId",
+            "in": "path",
+            "required": true,
+            "description": "Webhook endpoint id.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "description": "Replaces the signing secret and returns the new one, shown only here. Immediate: deliveries from now on are signed with the new secret only, so update the receiver straight after. The request takes no body. Not replayable, like creation.",
+        "responses": {
+          "200": {
+            "description": "The endpoint with its new secret.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/CacheControl"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebhookWithSecret"
+                },
+                "example": {
+                  "id": "6b0f8e21-4c3a-4d9e-b1f7-2a5c8d0e9f13",
+                  "url": "https://agent.acme.example/hooks/supportseal",
+                  "description": "Support agent",
+                  "events": [
+                    "conversation.created",
+                    "message.received"
+                  ],
+                  "enabled": true,
+                  "disabledReason": null,
+                  "createdAt": "2026-12-05T09:00:00.000Z",
+                  "updatedAt": "2026-12-05T09:00:00.000Z",
+                  "secret": "whsec_Qm9vbXNoYWthbGFrYUJvb21zaGFrYWxha2FCb29tc2g"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/InsufficientScope"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/api/v1/products/{productId}/rotate-identity-secret": {
+      "post": {
+        "operationId": "rotateProductIdentitySecret",
+        "tags": [
+          "Products"
+        ],
+        "summary": "Create or replace a Product's identity-verification secret",
+        "x-required-scope": "products:secrets",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "productId",
+            "in": "path",
+            "required": true,
+            "description": "Product id.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "description": "Generates a new identity-verification secret for the Product and returns it, shown only here. Works the same whether the Product had a secret or not. Immediate: hashes signed with the old secret stop verifying on the visitor's next `identify()`, so install the new secret in your backend straight after. Needs `products:secrets`, a scope that no preset includes. Refused while the Product is archived. The request takes no body. Not replayable, so the secret is never stored for an idempotent replay.",
+        "responses": {
+          "200": {
+            "description": "The new secret.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/CacheControl"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IdentitySecret"
+                },
+                "example": {
+                  "productId": "3f6c0a52-0b1e-4c52-9d1c-5f0e7a8f1c11",
+                  "identitySecret": "is_Qm9vbXNoYWthbGFrYUJvb21zaGFrYWxha2FCb29tc2g"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/InsufficientScope"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/ProductArchivedConflict"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1860,7 +2508,7 @@
       "bearerAuth": {
         "type": "http",
         "scheme": "bearer",
-        "description": "A Workspace API token (`ss_live_` followed by 43 characters), created in the dashboard under Settings → API tokens and shown once. Every dashboard-created token has the `products:write` scope (which also grants reading) plus `conversations:reply` and `conversations:write`. A request that sends an `Authorization` header is judged on the token alone and never falls back to a session cookie. Unknown, malformed, revoked and expired tokens are indistinguishable by design."
+        "description": "A Workspace API token (`ss_live_` followed by 43 characters), created in the dashboard under Settings → API tokens and shown once. The admin picks the token's permissions (scopes) when creating it; `GET /api/v1/whoami` lists them. A request that sends an `Authorization` header is judged on the token alone and never falls back to a session cookie. Unknown, malformed, revoked and expired tokens are indistinguishable by design."
       },
       "sessionCookie": {
         "type": "apiKey",
@@ -1914,7 +2562,11 @@
           "greeting",
           "domains",
           "widgetKey",
-          "formKey"
+          "formKey",
+          "inboundEmail",
+          "escalation",
+          "diagnosticsEnabled",
+          "identityVerification"
         ],
         "properties": {
           "id": {
@@ -1970,6 +2622,50 @@
             ],
             "pattern": "^fk_[A-Za-z0-9_-]+$",
             "description": "The form key (`fk_…`) for the contact-form endpoint: a server-side form handler sends it as the `x-ss-form-key` header on `POST /api/widget/form` (not part of this API) to turn a submission into a Conversation. Unlike `widgetKey` it is not embedded in page HTML; keep it on your server. Returned to any token of the Workspace, like the dashboard shows it to Workspace members. `null` for a Product created before form keys existed; a Workspace admin generates one from the Product's Developer tab (it cannot be generated through this API). Products created through this API always have one. Rotating it in the dashboard rejects the old key immediately."
+          },
+          "inboundEmail": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The Product's generated forwarding address: customer mail sent (or forwarded from `supportEmail`) to it becomes a Conversation. Lower-cased. `null` only for a Product created before inbound addresses existed; `POST /api/products/{id}/inbound-email` allocates one."
+          },
+          "escalation": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "enabled",
+              "afterMinutes"
+            ],
+            "properties": {
+              "enabled": {
+                "type": "boolean",
+                "description": "Email the Workspace admins when a new Conversation has had no agent reply for `afterMinutes`."
+              },
+              "afterMinutes": {
+                "type": "integer",
+                "description": "Whole minutes, 5 to 1440."
+              }
+            },
+            "description": "Unanswered-request alerts, the same setting as the Unanswered-request alerts card on the Product's Email tab in the dashboard."
+          },
+          "diagnosticsEnabled": {
+            "type": "boolean",
+            "description": "Whether browser diagnostics are on for this Product. Read-only here: a Workspace admin switches them in the dashboard, because enabling them records which person took on the disclosure duties and a token is not a person."
+          },
+          "identityVerification": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "secretSet"
+            ],
+            "properties": {
+              "secretSet": {
+                "type": "boolean",
+                "description": "True when the Product has an identity-verification secret, so signed `identify()` calls can be verified. The secret itself is never part of a Product: create or replace it with `rotateProductIdentitySecret`."
+              }
+            },
+            "description": "Signed visitor identity (the Developer tab's Identity verification card)."
           }
         }
       },
@@ -2069,6 +2765,25 @@
           "includeSiblings": {
             "type": "boolean",
             "description": "Also allow the apex/`www.` counterpart of each added domain; one that is already allowed is skipped silently."
+          },
+          "archived": {
+            "type": "boolean",
+            "description": "`true` archives the Product (its widget, form and inbound address stop taking new messages; history is kept), `false` unarchives it. Sending the current state changes nothing."
+          },
+          "escalation": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "enabled": {
+                "type": "boolean"
+              },
+              "afterMinutes": {
+                "type": "integer",
+                "description": "Whole minutes, 5 to 1440. Anything else answers `400 invalid_request` (field `escalation.afterMinutes`)."
+              }
+            },
+            "minProperties": 1,
+            "description": "Change unanswered-request alerts. Send `enabled`, `afterMinutes` or both; an omitted part is left as it is."
           }
         },
         "anyOf": [
@@ -2106,9 +2821,19 @@
                 "minItems": 1
               }
             }
+          },
+          {
+            "required": [
+              "archived"
+            ]
+          },
+          {
+            "required": [
+              "escalation"
+            ]
           }
         ],
-        "description": "At least one of `name`, `primaryColor`, `supportEmail` (a value, blank or `null`), a non-empty `addDomains` or a non-empty `removeDomains` is required; `includeSiblings` alone, an empty body or only empty lists answer `400 invalid_request`. The same hostname in `addDomains` and `removeDomains` also answers `400 invalid_request` (`\"x\" cannot be both added and removed.`, field `removeDomains`): to replace a hostname, put the old one in `removeDomains` and the new one in `addDomains`; to remove and re-add the same hostname, make two calls."
+        "description": "At least one of `name`, `primaryColor`, `supportEmail` (a value, blank or `null`), `greeting`, `archived`, `escalation`, a non-empty `addDomains` or a non-empty `removeDomains` is required; `includeSiblings` alone, an empty body or only empty lists answer `400 invalid_request`. The same hostname in `addDomains` and `removeDomains` also answers `400 invalid_request` (`\"x\" cannot be both added and removed.`, field `removeDomains`): to replace a hostname, put the old one in `removeDomains` and the new one in `addDomains`; to remove and re-add the same hostname, make two calls."
       },
       "ErrorCode": {
         "type": "string",
@@ -2687,28 +3412,241 @@
           }
         }
       },
-      "DraftPut": {
+      "Webhook": {
         "type": "object",
-        "properties": {
-          "kind": {
-            "enum": [
-              "reply",
-              "note"
-            ],
-            "description": "`reply`: text for the customer, sent only when a human presses Send. `note`: an internal note."
-          },
-          "body": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 20000,
-            "description": "The full draft text; must not be blank."
-          }
-        },
         "additionalProperties": false,
         "required": [
-          "kind",
-          "body"
-        ]
+          "id",
+          "url",
+          "description",
+          "events",
+          "enabled",
+          "disabledReason",
+          "createdAt",
+          "updatedAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "url": {
+            "type": "string",
+            "description": "The HTTPS URL deliveries are POSTed to."
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 200
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "conversation.created",
+                "message.received"
+              ]
+            },
+            "description": "Subscribed event types, sorted."
+          },
+          "enabled": {
+            "type": "boolean",
+            "description": "`false` while switched off, by a `PATCH` or automatically after 3 days of failed deliveries."
+          },
+          "disabledReason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Why it was switched off automatically; `null` otherwise. Turning it back on clears it."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "WebhookWithSecret": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "url",
+          "description",
+          "events",
+          "enabled",
+          "disabledReason",
+          "createdAt",
+          "updatedAt",
+          "secret"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "url": {
+            "type": "string",
+            "description": "The HTTPS URL deliveries are POSTed to."
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 200
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "conversation.created",
+                "message.received"
+              ]
+            },
+            "description": "Subscribed event types, sorted."
+          },
+          "enabled": {
+            "type": "boolean",
+            "description": "`false` while switched off, by a `PATCH` or automatically after 3 days of failed deliveries."
+          },
+          "disabledReason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Why it was switched off automatically; `null` otherwise. Turning it back on clears it."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "secret": {
+            "type": "string",
+            "pattern": "^whsec_[A-Za-z0-9_-]+$",
+            "description": "The signing secret (`whsec_…`). Shown only in this response; store it now. Only its encrypted form is kept on the server."
+          }
+        }
+      },
+      "WebhookList": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Webhook"
+            }
+          },
+          "nextCursor": {
+            "type": "null",
+            "description": "Always `null`: a Workspace has at most 10 endpoints, so the list is one page."
+          }
+        }
+      },
+      "WebhookCreate": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "url",
+          "events"
+        ],
+        "properties": {
+          "url": {
+            "type": "string",
+            "maxLength": 2048,
+            "description": "`https` only, no user name or password, port 443 or 1024 and up, and every address the host name resolves to must be public (no loopback, private, link-local or metadata addresses). A refused URL answers `400 invalid_request` with field `url`."
+          },
+          "events": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "enum": [
+                "conversation.created",
+                "message.received"
+              ]
+            },
+            "description": "Event types to deliver. `message.received` fires for every customer message (chat, email or contact form), including the first; `conversation.created` fires once, for the first message of a new Conversation."
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 200
+          }
+        }
+      },
+      "WebhookPatch": {
+        "type": "object",
+        "additionalProperties": false,
+        "minProperties": 1,
+        "properties": {
+          "url": {
+            "type": "string",
+            "maxLength": 2048,
+            "description": "A new URL, checked like on creation."
+          },
+          "events": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "enum": [
+                "conversation.created",
+                "message.received"
+              ]
+            },
+            "description": "Event types to deliver. `message.received` fires for every customer message (chat, email or contact form), including the first; `conversation.created` fires once, for the first message of a new Conversation."
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 200,
+            "description": "Blank or `null` removes it."
+          },
+          "enabled": {
+            "type": "boolean",
+            "description": "`false` stops deliveries; `true` turns the endpoint back on and clears `disabledReason`."
+          }
+        }
+      },
+      "IdentitySecret": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "productId",
+          "identitySecret"
+        ],
+        "properties": {
+          "productId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "identitySecret": {
+            "type": "string",
+            "description": "HMAC-SHA256 key for signing the visitor's user id on your server. Shown only in this response; store it in your backend, never in browser code."
+          }
+        }
       },
       "Draft": {
         "type": "object",
@@ -2775,6 +3713,29 @@
           "author",
           "createdAt",
           "updatedAt"
+        ]
+      },
+      "DraftPut": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "enum": [
+              "reply",
+              "note"
+            ],
+            "description": "`reply`: text for the customer, sent only when a human presses Send. `note`: an internal note."
+          },
+          "body": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 20000,
+            "description": "The full draft text; must not be blank."
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "kind",
+          "body"
         ]
       }
     },
@@ -2852,7 +3813,7 @@
         }
       },
       "InsufficientScope": {
-        "description": "`insufficient_scope`: the token is valid but lacks a scope the operation needs (`products:write` for Products, `conversations:reply` to send a reply, `conversations:write` for notes and Conversation changes). Tokens created in the dashboard carry all three, so this means a token minted before `conversations:reply` and `conversations:write` were added: create a fresh token.",
+        "description": "`insufficient_scope`: the token is valid but lacks the scope the operation needs (each operation names it under `x-required-scope`). Scopes are picked when the token is created and cannot be changed: check them with `GET /api/v1/whoami`, then create a token with the missing permission and revoke the old one.",
         "headers": {
           "Cache-Control": {
             "$ref": "#/components/headers/CacheControl"
@@ -2894,7 +3855,7 @@
         }
       },
       "ProductArchivedConflict": {
-        "description": "`conflict`: the Product is archived, so its widget key cannot be rotated. Unarchive it first. Nothing was changed.",
+        "description": "`conflict`: the Product is archived, so its widget key or identity secret cannot be rotated. Unarchive it first. Nothing was changed.",
         "headers": {
           "Cache-Control": {
             "$ref": "#/components/headers/CacheControl"

@@ -17,6 +17,7 @@ import { cachedProductLookup } from "@/lib/product-lookup-cache";
 import { getCachedEffectiveAvailability } from "@/lib/availability";
 import { isServicePaused, SERVICE_PAUSED_CODE } from "@/lib/service-pause";
 import { notifyAllowanceInBackground } from "@/lib/usage-notifications";
+import { joinReturningChat } from "@/lib/returning-chat";
 import { allocateTicketNumber, formatTicketRef } from "@/lib/ticket";
 import {
   addCustomerMessage,
@@ -615,6 +616,17 @@ export async function visitorSendMessage(input: {
   }
 
   if (!conversationId) {
+    // A verified returning customer (new device, cleared storage) continues
+    // their chat from the last 14 days instead of starting a new one
+    // (FR-CHAT-06). The message below reopens it if it was closed.
+    conversationId = await joinReturningChat({
+      workspaceId: input.product.workspaceId,
+      productId: input.product.id,
+      visitorId: input.visitor.visitorId,
+    });
+  }
+
+  if (!conversationId) {
     // Upsert: the visitor may have supplied an email (away form) that already
     // belongs to a Workspace contact — reuse it instead of violating the
     // unique [workspaceId, email] constraint.
@@ -769,7 +781,10 @@ export async function setVisitorIdentityAndContext(input: {
   visitor: VisitorSession;
   identity?: VisitorIdentity;
   context?: Record<string, unknown>;
-}): Promise<{ ok: true; email: string | null } | { ok: false; error: string }> {
+}): Promise<
+  | { ok: true; email: string | null; joinedConversationId?: string }
+  | { ok: false; error: string }
+> {
   const visitor = await prisma.chatVisitor.findUnique({ where: { id: input.visitor.visitorId } });
   if (!visitor) return { ok: false, error: "Session not found." };
 
@@ -810,7 +825,31 @@ export async function setVisitorIdentityAndContext(input: {
       });
     }
   }
-  return { ok: true, email: emailResult?.ok ? emailResult.email : visitor.email };
+  // A login that just became verified on a visitor with no thread of its
+  // own (a new device or browser): pick up the customer's recent chat now,
+  // so the widget opens on it (FR-CHAT-06). Only on the transition, never
+  // on the identify() a signed-in page repeats on every load.
+  const newlyVerified =
+    data.identityVerifiedAt instanceof Date &&
+    (visitor.identityVerifiedAt === null || visitor.externalUserId !== data.externalUserId);
+  let joinedConversationId: string | undefined;
+  if (newlyVerified && !visitor.conversationId) {
+    const joined = await joinReturningChat({
+      workspaceId: input.product.workspaceId,
+      productId: input.product.id,
+      visitorId: visitor.id,
+    });
+    if (joined) {
+      joinedConversationId = joined;
+      input.visitor.conversationId = joined;
+      notifyConversationEvent({ conversationId: joined, workspaceId: input.product.workspaceId, kind: "context" });
+    }
+  }
+  return {
+    ok: true,
+    email: emailResult?.ok ? emailResult.email : visitor.email,
+    ...(joinedConversationId ? { joinedConversationId } : {}),
+  };
 }
 
 /**

@@ -40,7 +40,8 @@ It prints `"SupportSeal Workspace API"` and your own base URL.
 
 1. Sign in as a Workspace admin and open **Settings → API tokens**.
 2. Enter a **Name** (for example `Provisioning script`), optionally an
-   **Expires** date, and choose **Create token**.
+   **Expires** date, leave **Permissions** as they start (this guide needs
+   them), and choose **Create token**.
 3. Copy the token (`ss_live_…`) now. It is shown **once**; only its hash is
    stored, so a lost token cannot be recovered. Revoke it and create another.
 
@@ -117,7 +118,11 @@ on.
   "greeting": null,
   "domains": [],
   "widgetKey": "pk_AbCdEfGhIjKlMnOpQrStUvWxYz012345",
-  "formKey": "fk_ZyXwVuTsRqPoNmLkJiHgFeDcBa987654"
+  "formKey": "fk_ZyXwVuTsRqPoNmLkJiHgFeDcBa987654",
+  "inboundEmail": "k7m2q9x4@in.supportseal.app",
+  "escalation": { "enabled": true, "afterMinutes": 20 },
+  "diagnosticsEnabled": false,
+  "identityVerification": { "secretSet": true }
 }
 ```
 
@@ -151,7 +156,11 @@ curl --fail-with-body -sS -X PATCH "$SUPPORTSEAL_URL/api/products/$PRODUCT_ID" \
   "greeting": null,
   "domains": ["acme.example", "www.acme.example"],
   "widgetKey": "pk_AbCdEfGhIjKlMnOpQrStUvWxYz012345",
-  "formKey": "fk_ZyXwVuTsRqPoNmLkJiHgFeDcBa987654"
+  "formKey": "fk_ZyXwVuTsRqPoNmLkJiHgFeDcBa987654",
+  "inboundEmail": "k7m2q9x4@in.supportseal.app",
+  "escalation": { "enabled": true, "afterMinutes": 20 },
+  "diagnosticsEnabled": false,
+  "identityVerification": { "secretSet": true }
 }
 ```
 
@@ -392,7 +401,7 @@ Step 6 assumed you already had `$CONVERSATION_ID`. A token with
 `conversations:read` can list the Workspace's Conversations — the same list the
 dashboard inbox shows, oldest last message first (a new message moves a
 Conversation to the end, so while you page it can appear again on a later
-page: dedupe by `id`). Every dashboard token has that scope:
+page: dedupe by `id`). The default permission picks include it, because
 `conversations:reply` and `conversations:write` both imply it.
 
 ```sh
@@ -583,8 +592,8 @@ no other parameters to combine them with.
 ## 8. Look up the contact
 
 Every Conversation carries the `contactId` of the person it belongs to. The
-contact endpoints read that person (the `contacts:read` scope, which every
-dashboard token carries):
+contact endpoints read that person (the `contacts:read` scope, which the
+dashboard's permission picker starts with):
 
 ```sh
 curl -sS "$SUPPORTSEAL_URL/api/v1/contacts?email=Dana@Example.TEST" \
@@ -648,7 +657,7 @@ list by `contactId` (step 7).
 ## 9. Block a spammer
 
 `PATCH` a Contact with `blocked` to stop a sender. This needs the
-`contacts:write` scope, which dashboard-created tokens do not carry yet:
+`contacts:write` scope (**Block senders** in the token permission picker; not in the default set):
 
 ```sh
 curl -sS -X PATCH "$SUPPORTSEAL_URL/api/v1/contacts/$CONTACT_ID" \
@@ -662,8 +671,8 @@ error, nothing in the inbox. `{"blocked":false}` lifts the block.
 ## 10. Delete a conversation
 
 Spam and test threads can be deleted for good. This needs a token with the
-`conversations:delete` scope, which dashboard-created tokens do not carry
-yet (it is Admin-equivalent and waits for the scope picker):
+`conversations:delete` scope (**Delete conversations** in the token
+permission picker, also part of **Full access**; it is not in the default set):
 
 ```sh
 curl -sS -o /dev/null -w '%{http_code}\n' -X DELETE "$SUPPORTSEAL_URL/api/v1/conversations/$CONVERSATION_ID" \
@@ -674,6 +683,170 @@ curl -sS -o /dev/null -w '%{http_code}\n' -X DELETE "$SUPPORTSEAL_URL/api/v1/con
 Contact left with no other Conversation goes too. It cannot be undone, and
 the ticket number is never reused. Deleting the same id again answers `404
 not_found`, so a retry after a lost response can treat `404` as done.
+
+## 11. Change a Product's other settings
+
+Besides name, colour, support email, greeting and domains, the same `PATCH`
+changes the settings an agent usually manages. All changes in one request apply
+together or not at all.
+
+- `escalation` turns the unanswered-request alert email on or off
+  (`enabled`) and sets how long a new conversation may wait for a first reply
+  (`afterMinutes`, 5 to 1440). Omitted parts stay as they are.
+- `archived: true` archives the Product: its widget, form and inbound address
+  stop taking new messages and history is kept. `false` brings it back.
+
+```sh
+curl --fail-with-body -sS -X PATCH "$SUPPORTSEAL_URL/api/products/$PRODUCT_ID" \
+  -H "Authorization: Bearer $SUPPORTSEAL_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"escalation":{"enabled":true,"afterMinutes":30}}'
+```
+
+Every Product response carries `inboundEmail`, the address that customer mail
+(or your support address's forward) goes to. A Product created before inbound
+addresses existed has `null`; this call allocates one and returns the Product
+(it changes nothing when the Product already has one):
+
+```sh
+curl --fail-with-body -sS -X POST "$SUPPORTSEAL_URL/api/products/$PRODUCT_ID/inbound-email" \
+  -H "Authorization: Bearer $SUPPORTSEAL_TOKEN"
+```
+
+`diagnosticsEnabled` is read-only here. Browser diagnostics are switched on in
+the dashboard, because enabling them records which person took on the
+disclosure duties, and a token is not a person. Rotating the form key is
+dashboard-only for now. Product responses carry the form key (keep it on your
+server, see step 4) but never the identity secret; that has its own
+permission (step 13).
+
+## 12. Get notified with webhooks
+
+Instead of polling, let SupportSeal call your agent the moment a customer
+writes. This needs a token with **Manage webhooks** (`webhooks:write`; listing
+needs `webhooks:read`). Your receiver must be reachable over `https` at a public
+address: SupportSeal refuses `http`, loopback, private-network and cloud
+metadata addresses, checks them again on every delivery and never follows a
+redirect.
+
+```sh
+install -m 600 /dev/null webhook.json && \
+curl --fail-with-body -sS -X POST "$SUPPORTSEAL_URL/api/v1/webhooks" \
+  -H "Authorization: Bearer $SUPPORTSEAL_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"url":"https://agent.acme.example/hooks/supportseal","events":["message.received"],"description":"Support agent"}' -o webhook.json
+export WEBHOOK_ID=$(jq -r '.id // empty' webhook.json)
+export WEBHOOK_SECRET=$(jq -r '.secret // empty' webhook.json)
+```
+
+`201 Created` returns the endpoint with its signing secret. This is the only
+time the secret is shown:
+
+```json
+{
+  "id": "6b0f8e21-4c3a-4d9e-b1f7-2a5c8d0e9f13",
+  "url": "https://agent.acme.example/hooks/supportseal",
+  "description": "Support agent",
+  "events": ["message.received"],
+  "enabled": true,
+  "disabledReason": null,
+  "createdAt": "2026-12-05T09:00:00.000Z",
+  "updatedAt": "2026-12-05T09:00:00.000Z",
+  "secret": "whsec_Qm9vbXNoYWthbGFrYUJvb21zaGFrYWxha2FCb29tc2g"
+}
+```
+
+There are two events. `message.received` fires for every customer message (chat,
+email or contact form), the first one included. `conversation.created` fires once,
+for the first message of a new conversation. Each delivery is a `POST` with this
+body:
+
+```text
+{ "id": "evt_…", "type": "message.received", "createdAt": "…", "apiVersion": "2026-12-05",
+  "workspaceId": "…", "data": { "conversation": { "id": "…", "ticket": "SS-42", "productId": "…",
+  "contactId": "…", "status": "OPEN", "channel": "CHAT", "subject": null, "createdAt": "…" },
+  "message": { "id": "…", "body": "…", "channel": "CHAT", "attachmentCount": 0, "createdAt": "…" } } }
+```
+
+It also carries three headers: `SupportSeal-Event` (the type),
+`SupportSeal-Delivery` (unique per delivery) and
+`SupportSeal-Signature: t=<unix seconds>,v1=<hex>`. Check the signature before
+you trust the body. `v1` is HMAC-SHA256 of `<t>.<raw body>` with the secret.
+Reject a `t` older than 5 minutes, and compare in constant time:
+
+```text
+const [t, v1] = header.split(",").map((part) => part.split("=")[1] ?? "");
+const expected = crypto.createHmac("sha256", secret).update(`${t}.${rawBody}`).digest("hex");
+const fresh = Math.abs(Date.now() / 1000 - Number(t)) < 300;
+const wellFormed = /^[0-9a-f]{64}$/.test(v1); // timingSafeEqual throws on unequal lengths
+const valid = fresh && wellFormed && crypto.timingSafeEqual(Buffer.from(v1, "hex"), Buffer.from(expected, "hex"));
+```
+
+Answer with any `2xx` status. The sender allows 5 seconds to connect, then 10
+seconds for your response headers, 15 seconds in all; a `2xx` counts as soon as
+its headers arrive, so acknowledge first and do slow work afterwards. Anything
+else is retried after about 30
+seconds, 2 minutes, 10 minutes, 1 hour, 6 hours and 24 hours, then dropped.
+Delivery is at-least-once, so ignore a `SupportSeal-Delivery` you have already
+handled. An endpoint whose deliveries all fail for 3 days is switched off, and
+`disabledReason` says why. Then use the API to read what you missed
+(`GET /api/v1/conversations?updatedAfter=…`, step 7).
+
+Manage endpoints with the same token:
+
+```sh
+curl --fail-with-body -sS "$SUPPORTSEAL_URL/api/v1/webhooks" -H "Authorization: Bearer $SUPPORTSEAL_TOKEN"
+curl --fail-with-body -sS "$SUPPORTSEAL_URL/api/v1/webhooks/$WEBHOOK_ID" -H "Authorization: Bearer $SUPPORTSEAL_TOKEN"
+curl --fail-with-body -sS -X PATCH "$SUPPORTSEAL_URL/api/v1/webhooks/$WEBHOOK_ID" \
+  -H "Authorization: Bearer $SUPPORTSEAL_TOKEN" -H "Content-Type: application/json" \
+  -d '{"enabled":true,"events":["conversation.created","message.received"]}'
+curl --fail-with-body -sS -X POST "$SUPPORTSEAL_URL/api/v1/webhooks/$WEBHOOK_ID/rotate-secret" \
+  -H "Authorization: Bearer $SUPPORTSEAL_TOKEN"
+curl --fail-with-body -sS -o /dev/null -w '%{http_code}\n' -X DELETE "$SUPPORTSEAL_URL/api/v1/webhooks/$WEBHOOK_ID" \
+  -H "Authorization: Bearer $SUPPORTSEAL_TOKEN"
+```
+
+A rotated secret applies at once, so update your receiver straight after.
+A Workspace can have up to 10 endpoints. Creating and rotating can't be safely
+repeated with an `Idempotency-Key`, because the stored response would hold the
+secret. If a create times out, list the endpoints and delete any duplicate.
+
+Self-hosted: a receiver on your own network is refused unless its host name is
+listed in `WEBHOOK_ALLOWED_HOSTS`. Secrets are stored encrypted, under
+`WEBHOOK_SECRET_KEY` if set, otherwise under a key derived from
+`BETTER_AUTH_SECRET`. If you change whichever of these is in use, rotate every
+endpoint's secret afterwards.
+
+## 13. Set up verified identity
+
+If your app passes signed user ids to the widget's `identify()` (see
+docs/widget-integration.md), each Product needs an identity secret on your
+server. `identityVerification.secretSet` on every Product response tells you
+whether one exists. To create or replace it, the token needs **Rotate identity
+secrets** (`products:secrets`). No preset includes it, not even Full access:
+tick it on its own, and only on a token you trust with secrets.
+
+```sh
+install -m 600 /dev/null identity-secret.json && \
+curl --fail-with-body -sS -X POST "$SUPPORTSEAL_URL/api/v1/products/$PRODUCT_ID/rotate-identity-secret" \
+  -H "Authorization: Bearer $SUPPORTSEAL_TOKEN" -o identity-secret.json
+```
+
+The answer is the only place the secret is ever shown:
+
+```json
+{
+  "productId": "3f6c0a52-0b1e-4c52-9d1c-5f0e7a8f1c11",
+  "identitySecret": "is_Qm9vbXNoYWthbGFrYUJvb21zaGFrYWxha2FCb29tc2g"
+}
+```
+
+Store it in your backend's secrets, never in browser code, then delete the
+file. The new secret applies at once: hashes signed with the old one stop
+verifying on the visitor's next `identify()`, so deploy it straight after. An
+archived Product answers `409 conflict`. Like webhook secrets, this call can't
+be safely repeated with an `Idempotency-Key`. Every call is recorded in the
+Workspace's API audit log (ids only, never the secret).
 
 ## Errors
 
@@ -695,7 +868,7 @@ Every failure from the API has one JSON shape. Branch on `code`, never on
 | 400 | `invalid_request` | Body is not JSON, is over 64 KiB, has an unknown field, a domain list longer than 100 entries, a bad value, the same domain in `addDomains` and `removeDomains`, or (`PATCH`) changes nothing. `details[].field` names the field when one is at fault (not for invalid JSON or an oversized body). | Fix the named field and resend. |
 | 400 | `invalid_cursor` | The `cursor` is not one this Workspace minted for this endpoint and filter set: garbage, tampered or truncated, from another Workspace, or reused with different filters. | Send back the previous response's `nextCursor` unchanged, with the same filters (step 7); otherwise start again from the first page. |
 | 401 | `unauthorized` | Token missing, malformed, unknown, revoked or expired (all look identical), or a write came without a token. Carries `WWW-Authenticate: Bearer` (except for a cookie read that is not signed in). | Send `Authorization: Bearer $SUPPORTSEAL_TOKEN`; if it was revoked or expired, create a new token (step 1). |
-| 403 | `insufficient_scope` | The token lacks the scope the call needs (`products:write` for Products, `conversations:read` for reading Conversations, their Messages and the Workspace's tags, `conversations:reply` for replies, `conversations:write` for notes, status and tags, `contacts:read` for Contacts). Tokens created in the dashboard carry the Product, both conversation write scopes and `contacts:read`, and both reply and write imply `conversations:read`, so seeing this means a token created before those scopes existed, or a modified deployment. | Create a fresh token in **Settings → API tokens** and use that. |
+| 403 | `insufficient_scope` | The token lacks the scope the call needs (`products:write` for Products, `conversations:read` for reading Conversations, their Messages and the Workspace's tags, `conversations:reply` for replies, `conversations:write` for notes, status and tags, `contacts:read` for Contacts). The admin picks a token's permissions when creating it, so this usually means a preset or pick without that permission (Read only and Support agent cannot change Products). | Check the token's `scopes` with `GET /api/v1/whoami` or its **Can:** line in **Settings → API tokens**, then create a token with the missing permission ticked and revoke the old one. |
 | 403 | `forbidden` | A signed-in session that is not a Workspace admin (reads with a cookie only). | Use an admin account, or a token. |
 | 402 | `service_paused` | `POST …/messages` with `kind: "reply"` while a Free-plan Workspace has used its monthly allowance. Nothing was stored. Notes keep working. | Show the `message` to your user; the Workspace must upgrade or wait for the next period. |
 | 404 | `not_found` | The id does not exist or belongs to another Workspace (indistinguishable). | Check the id and that the token belongs to the right Workspace. |

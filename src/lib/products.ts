@@ -58,7 +58,9 @@ export function generateFormPublicKey(): string {
  * keys the identify() user-hash HMAC with this value. Unlike the widget
  * and form keys it is never embedded in a page or sent to a browser —
  * anyone holding it could prove any user id — so it is shown only in the
- * dashboard's Developer tab and rotates in one step.
+ * dashboard's Developer tab and, once, in the response of the opt-in
+ * `products:secrets` rotate endpoint (/api/v1/products/{id}/rotate-identity-secret).
+ * It rotates in one step.
  */
 export function generateIdentitySecret(): string {
   return `is_${randomBytes(32).toString("base64url")}`;
@@ -354,21 +356,23 @@ export async function createProduct(input: {
  * "Generate address" affordance for legacy Products.
  */
 export async function ensureProductInboundEmail(input: {
-  ctx: WorkspaceContext;
+  ctx: ProductWriteContext;
   productId: string;
-}): Promise<{ ok: true; inboundEmail: string } | { ok: false; error: string }> {
+}): Promise<
+  { ok: true; inboundEmail: string } | { ok: false; kind: "forbidden" | "not_found" | "internal"; error: string }
+> {
   try {
     assertAdmin(input.ctx);
   } catch (error) {
-    return { ok: false, error: (error as Error).message };
+    return { ok: false, kind: "forbidden", error: (error as Error).message };
   }
 
   const product = await getProductForWorkspace(input.ctx.workspace.id, input.productId);
-  if (!product) return { ok: false, error: "Product not found." };
+  if (!product) return { ok: false, kind: "not_found", error: "Product not found." };
   if (product.inboundEmail) return { ok: true, inboundEmail: product.inboundEmail };
 
   const allocated = await generateUniqueInboundEmail();
-  if (!allocated.ok) return allocated;
+  if (!allocated.ok) return { ok: false, kind: "internal", error: allocated.error };
   // The `inboundEmail: null` guard keeps a concurrent call from overwriting.
   await prisma.product.updateMany({
     where: { id: product.id, workspaceId: input.ctx.workspace.id, inboundEmail: null },
@@ -377,7 +381,7 @@ export async function ensureProductInboundEmail(input: {
   invalidateProductLookups();
 
   const after = await getProductForWorkspace(input.ctx.workspace.id, product.id);
-  if (!after?.inboundEmail) return { ok: false, error: "Could not allocate the inbound address." };
+  if (!after?.inboundEmail) return { ok: false, kind: "internal", error: "Could not allocate the inbound address." };
   return { ok: true, inboundEmail: after.inboundEmail };
 }
 
@@ -459,22 +463,25 @@ export async function rotateProductWidgetKey(input: {
  * immediate: identify() hashes signed with the previous secret stop
  * verifying on their next call, and already-verified visitors keep their
  * stamp until they identify again. Admin-only, refused while archived like
- * every other Product setting. Dashboard-only on purpose — same FR-API-16
- * exemption as form-key rotation (docs/open-questions.md).
+ * every other Product setting. The API counterpart is
+ * POST /api/v1/products/{id}/rotate-identity-secret (opt-in
+ * `products:secrets`, VQ3 override in docs/open-questions.md).
  */
 export async function rotateProductIdentitySecret(input: {
-  ctx: WorkspaceContext;
+  ctx: ProductWriteContext;
   productId: string;
-}): Promise<{ ok: true; identitySecret: string } | { ok: false; error: string }> {
+}): Promise<
+  { ok: true; identitySecret: string } | { ok: false; kind: "forbidden" | "not_found" | "archived"; error: string }
+> {
   try {
     assertAdmin(input.ctx);
   } catch (error) {
-    return { ok: false, error: (error as Error).message };
+    return { ok: false, kind: "forbidden", error: (error as Error).message };
   }
 
   const product = await getProductForWorkspace(input.ctx.workspace.id, input.productId);
-  if (!product) return { ok: false, error: "Product not found." };
-  if (product.archivedAt) return { ok: false, error: "This Product is archived; unarchive it first." };
+  if (!product) return { ok: false, kind: "not_found", error: "Product not found." };
+  if (product.archivedAt) return { ok: false, kind: "archived", error: "This Product is archived; unarchive it first." };
 
   const identitySecret = generateIdentitySecret();
   // Workspace-scoped updateMany (FR-SEC-01): the Admin must own this Product.
@@ -485,7 +492,7 @@ export async function rotateProductIdentitySecret(input: {
     data: { identitySecret },
   });
   invalidateProductLookups();
-  if (updated.count === 0) return { ok: false, error: "Product not found or archived." };
+  if (updated.count === 0) return { ok: false, kind: "archived", error: "Product not found or archived." };
   return { ok: true, identitySecret };
 }
 
@@ -520,10 +527,32 @@ export async function patchProduct(input: {
   supportEmail?: string | null;
   /** Widget greeting (docs/design/branding.md); blank or null restores the built-in one, undefined leaves it. */
   greeting?: string | null;
+  /** Archive (true) or unarchive (false), like the dashboard's Archive button (FR-PROD-01). */
+  archived?: boolean;
+  /** Unanswered-request alerts (docs/design/escalation.md); omitted parts are left as they are. */
+  escalation?: { enabled?: boolean; afterMinutes?: number };
 }): Promise<{ ok: true; product: ProductWithDomains } | ProductFailure> {
   if (input.ctx.role !== "ADMIN") return fail("forbidden", ADMIN_ONLY);
 
-  const data: { name?: string; primaryColor?: string; supportEmail?: string | null; greeting?: string | null } = {};
+  const data: {
+    name?: string;
+    primaryColor?: string;
+    supportEmail?: string | null;
+    greeting?: string | null;
+    escalationEnabled?: boolean;
+    escalationAfterMinutes?: number;
+  } = {};
+  if (input.escalation?.afterMinutes !== undefined) {
+    if (!isValidEscalationMinutes(input.escalation.afterMinutes)) {
+      return fail(
+        "invalid",
+        `Wait time must be a whole number of minutes between ${ESCALATION_MIN_MINUTES} and ${ESCALATION_MAX_MINUTES}.`,
+        "escalation.afterMinutes",
+      );
+    }
+    data.escalationAfterMinutes = input.escalation.afterMinutes;
+  }
+  if (input.escalation?.enabled !== undefined) data.escalationEnabled = input.escalation.enabled;
   if (input.greeting !== undefined) {
     const greeting = parseGreeting(input.greeting);
     if (!greeting.ok) return fail("invalid", greeting.error, "greeting");
@@ -580,6 +609,18 @@ export async function patchProduct(input: {
   const writes = [];
   if (Object.keys(data).length > 0) {
     writes.push(prisma.product.updateMany({ where: { id: product.id, workspaceId }, data }));
+  }
+  // Archiving keeps its first timestamp: re-archiving an archived Product is a
+  // no-op. The archive write is conditional on the current state, so of two
+  // concurrent archive requests only the first sets the time; the other
+  // matches no row while the rest of its PATCH still applies.
+  if (input.archived !== undefined && input.archived !== (product.archivedAt !== null)) {
+    writes.push(
+      prisma.product.updateMany({
+        where: { id: product.id, workspaceId, archivedAt: input.archived ? null : { not: null } },
+        data: { archivedAt: input.archived ? new Date() : null },
+      }),
+    );
   }
   if (removing.domains.length > 0) {
     writes.push(

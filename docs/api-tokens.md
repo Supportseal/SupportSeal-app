@@ -15,7 +15,11 @@ not see the **API tokens** tab.
 2. Under **Create a token**, enter a **Name** that says what uses it (for
    example `Provisioning script`). Optionally set an **Expires** date; the token
    stops working at the end of that day (UTC).
-3. Choose **Create token**, then **Copy token**.
+3. Under **Permissions**, choose what the token may do. **Read only**,
+   **Support agent** and **Full access** fill in common sets; tick or untick
+   single permissions to adjust them. Give an agent only what it needs: a
+   token that only reads conversations cannot email a customer.
+4. Choose **Create token**, then **Copy token**.
 
 The full token is shown **once**. SupportSeal stores only a SHA-256 hash, so it
 cannot show the token again; if you lose it, revoke it and create another. The
@@ -56,23 +60,35 @@ accept tokens only**, never a session cookie.
 
 | Scope | Grants |
 | --- | --- |
-| `products:write` | Read Products (`GET /api/products`, `GET /api/products/[id]`) and create or edit them (`POST /api/products`, `PATCH /api/products/[id]`, including their domains). |
-| `conversations:read` | List the Workspace's Conversations (`GET /api/v1/conversations`), read one on its own (`GET /api/v1/conversations/{id}`), read a Conversation's Messages (`GET /api/v1/conversations/{id}/messages`) and list the Workspace's tags (`GET /api/v1/tags`). Both scopes below imply it. |
+| `products:read` | Read Products (`GET /api/products`, `GET /api/products/[id]`), including their widget and form keys, inbound address, alert settings and whether an identity secret is set (never the secret). |
+| `products:write` | Everything `products:read` grants, and create or edit Products (`POST /api/products`, `PATCH /api/products/[id]`: name, colour, support email, greeting, domains, unanswered-request alerts and archiving), rotate the widget key and allocate the inbound address. |
+| `conversations:read` | List the Workspace's Conversations (`GET /api/v1/conversations`), read one on its own (`GET /api/v1/conversations/{id}`), read a Conversation's Messages (`GET /api/v1/conversations/{id}/messages`) and list the Workspace's tags (`GET /api/v1/tags`). The three conversation scopes below imply it. |
 | `conversations:reply` | Send a reply to the customer (`POST /api/v1/conversations/{id}/messages` with `kind: "reply"`). A reply emails or chats a customer under the Product's name. |
 | `conversations:write` | Add an internal note (`kind: "note"`), and close, reopen or tag a Conversation (`PATCH /api/v1/conversations/{id}`). |
+| `conversations:delete` | Permanently delete a Conversation and its attachments (`DELETE /api/v1/conversations/{id}`). |
 | `contacts:read` | List the Workspace's Contacts (`GET /api/v1/contacts`, with the `email` exact-match filter) and read one by id (`GET /api/v1/contacts/{id}`). |
+| `contacts:write` | Everything `contacts:read` grants, and block or unblock a sender (`PATCH /api/v1/contacts/{id}`). |
+| `webhooks:read` | List and read webhook endpoints (`GET /api/v1/webhooks`, `GET /api/v1/webhooks/{id}`). Never their secrets. |
+| `webhooks:write` | Everything `webhooks:read` grants, and add, change, delete webhook endpoints and rotate their secrets ([quickstart step 12](api-quickstart.md#12-get-notified-with-webhooks)). |
+| `products:secrets` | Create or replace a Product's identity-verification secret and read it once (`POST /api/v1/products/{id}/rotate-identity-secret`, [quickstart step 13](api-quickstart.md#13-set-up-verified-identity)). Implies nothing else and is in no preset: tick it on its own. |
 
-Every token created in the dashboard has `products:write`, `conversations:reply`,
-`conversations:write` and `contacts:read`; the two conversation scopes imply
-`conversations:read`, so a fresh token can also list Conversations. A token
-created before `conversations:reply` and `conversations:write` were added keeps
-only `products:write`, and one created before `contacts:read` was added keeps
-the Product and conversation scopes without it, so create a new one to read
-Contacts through the API. A token acts for the whole Workspace and cannot
-reach another one. A token without the scope an
-endpoint needs gets `403 insufficient_scope`.
+The dashboard's permission picker offers each of these, with these presets:
 
-> **Planned, not yet available:** a scope picker and finer scopes (deleting contacts, webhooks and others) and a `tokens:admin` scope that lets a token create and revoke other tokens through the API. Until it ships, tokens are created in the dashboard only. See the [agent-first API plan](agent-api-plan.md).
+| Preset | Scopes |
+| --- | --- |
+| Read only | `conversations:read`, `contacts:read`, `products:read` |
+| Support agent | `conversations:reply`, `conversations:write`, `contacts:read`, `products:read` |
+| Full access | every scope above except `products:secrets` |
+
+The picker starts with `products:write`, `conversations:reply`,
+`conversations:write` and `contacts:read`, the set every token got before the
+picker existed. A token keeps the scopes it was created with; to change them,
+create a new token and revoke the old one. The token list shows what each token
+can do. A token acts for the whole Workspace and cannot reach another one. A
+token without the scope an endpoint needs gets `403 insufficient_scope`, and
+`GET /api/v1/whoami` lists the scopes a token holds.
+
+> **Planned, not yet available:** a `tokens:admin` scope that lets a token create and revoke other tokens through the API. Until it ships, tokens are created in the dashboard only. See the [agent-first API plan](agent-api-plan.md).
 
 ## Errors
 
@@ -90,7 +106,7 @@ that names a field. Responses are `private, no-store`.
 
 | Status | `code` | Meaning |
 | --- | --- | --- |
-| `400` | `invalid_request` | The body is not valid JSON, is too large (64 KiB), has an unknown field, a domain list longer than 100 entries, a value fails validation, or a `PATCH` changes nothing (none of `name`, `primaryColor`, `supportEmail`, a non-empty `addDomains` or a non-empty `removeDomains`). `details` names the offending field. |
+| `400` | `invalid_request` | The body is not valid JSON, is too large (64 KiB), has an unknown field, a domain list longer than 100 entries, a value fails validation, or a `PATCH` names no change (none of `name`, `primaryColor`, `supportEmail`, `greeting`, a non-empty `addDomains`, a non-empty `removeDomains`, `archived` or `escalation`). Sending a field with its current value, such as `archived: false` on a live Product, is accepted and changes nothing. `details` names the offending field. |
 | `400` | `invalid_cursor` | Every paginated list (`/api/v1/conversations`, `/api/v1/conversations/{id}/messages`, `/api/v1/contacts`, `/api/v1/tags`): the `cursor` is garbage, tampered or truncated, was minted for another Workspace, endpoint or filter set, or is reused with different filters. Start again from the first page. |
 | `401` | `unauthorized` | The token is missing the `Bearer` scheme, malformed, unknown, revoked or expired, or a write came without a token. All token failures look identical on purpose. Carries `WWW-Authenticate: Bearer`. |
 | `403` | `insufficient_scope` | The token is valid but lacks the scope the endpoint needs. |
