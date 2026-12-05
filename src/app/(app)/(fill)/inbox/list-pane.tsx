@@ -175,8 +175,12 @@ export function ListPane() {
         setDraftOverrides((current) => (current.size > 0 ? new Map() : current));
         scheduleRefetch();
       },
-      // Back after a dropped stream: anything may have changed meanwhile.
-      onResync: scheduleRefetch,
+      // Back after a dropped stream: anything may have changed meanwhile,
+      // so the refetch, not a local guess, decides the Draft markers.
+      onResync: () => {
+        setDraftOverrides((current) => (current.size > 0 ? new Map() : current));
+        scheduleRefetch();
+      },
     });
     return () => {
       disconnect();

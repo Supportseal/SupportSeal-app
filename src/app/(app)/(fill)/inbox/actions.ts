@@ -28,7 +28,7 @@ export async function sendMessageAction(input: {
   body: string;
   kind: string;
   attachmentIds?: string[];
-}): Promise<{ error?: string }> {
+}): Promise<{ error?: string; draftClearedAt?: string }> {
   if (!isOneOf(input.kind, MESSAGE_KINDS)) {
     return { error: "Invalid message kind." };
   }
@@ -43,6 +43,8 @@ export async function sendMessageAction(input: {
     clearDraft: true,
   });
   if (!result.ok) return { error: result.error };
+  // Server time the draft was deleted, so the composer ignores older reads.
+  const draftClearedAt = new Date().toISOString();
   if (input.kind === "AGENT") {
     const messageId = result.messageId;
     const workspaceId = ctx.workspace.id;
@@ -57,7 +59,7 @@ export async function sendMessageAction(input: {
   }
   revalidatePath(`/inbox/${input.conversationId}`);
   revalidatePath("/inbox");
-  return {};
+  return { draftClearedAt };
 }
 
 export async function setStatusAction(input: {

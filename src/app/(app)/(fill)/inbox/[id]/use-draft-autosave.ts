@@ -70,6 +70,8 @@ export function useDraftAutosave(input: {
   const latestRef = useRef<Snapshot>(current);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const inFlightRef = useRef<Promise<void> | null>(null);
+  // Bumped by settle(): writes queued before it skip instead of running.
+  const generationRef = useRef(0);
   useEffect(() => {
     latestRef.current = current;
   });
@@ -87,8 +89,9 @@ export function useDraftAutosave(input: {
   const write = useCallback(
     (id: string, snapshot: Snapshot, keepalive: boolean): Promise<void> => {
       const previous = inFlightRef.current ?? Promise.resolve();
+      const generation = generationRef.current;
       const run = previous.then(async () => {
-        if (!dirty(snapshot)) return;
+        if (generation !== generationRef.current || !dirty(snapshot)) return;
         setStatus("saving");
         try {
           const response = await putDraft(id, snapshot, keepalive);
@@ -124,7 +127,10 @@ export function useDraftAutosave(input: {
       if (timerRef.current) clearTimeout(timerRef.current);
       timerRef.current = null;
     };
-  }, [conversationId, current.body, current.kind, paused, dirty, write]); // eslint-disable-line react-hooks/exhaustive-deps -- keyed on the snapshot's fields
+    // `stored` is a dependency so that an edit made while a write was in
+    // flight (for example clearing the box) is re-checked once that write
+    // is acknowledged, instead of being judged against the older snapshot.
+  }, [conversationId, current.body, current.kind, stored.body, stored.kind, paused, dirty, write]); // eslint-disable-line react-hooks/exhaustive-deps -- keyed on the snapshots' fields
 
   // Flush the last edit when the agent leaves this conversation, hides the
   // tab or closes it.
@@ -150,17 +156,24 @@ export function useDraftAutosave(input: {
     };
   }, [conversationId, dirty, write]);
 
-  /** Cancel a pending save and wait for one in flight (call before sending). */
+  /**
+   * Cancel a pending save, drop queued ones and wait only for the request
+   * already on the wire (call before sending).
+   */
   const settle = useCallback(async () => {
     if (timerRef.current) clearTimeout(timerRef.current);
     timerRef.current = null;
+    generationRef.current += 1;
     await inFlightRef.current;
   }, []);
 
-  /** The server deleted the draft along with the send. */
+  /**
+   * The server deleted the draft along with the send, at `clearedAt` (server
+   * time), so a refresh read from before the send cannot restore it.
+   */
   const markCleared = useCallback(
-    (kind: Snapshot["kind"]) => {
-      setStored({ body: "", kind });
+    (kind: Snapshot["kind"], clearedAt: string | null) => {
+      setStored({ body: "", kind }, clearedAt);
       setStatus("idle");
       announceDraft(conversationId, false);
     },
@@ -176,5 +189,10 @@ export function useDraftAutosave(input: {
     [setStored],
   );
 
-  return { status, stored, storedAt, settle, markCleared, adopt };
+  /** A newer server write holds what this tab already has: just note its time. */
+  const acknowledge = useCallback((at: string) => {
+    setStoredAt((current) => (current === null || at > current ? at : current));
+  }, []);
+
+  return { status, stored, storedAt, settle, markCleared, adopt, acknowledge };
 }

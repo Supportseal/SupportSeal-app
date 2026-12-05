@@ -49,16 +49,20 @@ export const PUT = v1Route<{ conversationId: string }>(
       authorUserId: null,
       authorTokenId: scope.tokenId,
     };
-    const draft = await db.conversationDraft.upsert({
-      where: { conversationId: conversation.id },
-      create: { conversationId: conversation.id, ...data },
-      update: data,
-      select: draftSelect,
-    });
     // A draft write counts as a change to the Conversation: `updatedAfter`
     // finds it, and dashboards served by another app process see it (their
-    // stream's database tick compares updatedAt; this event never reaches them).
-    await db.conversation.update({ where: { id: conversation.id }, data: { updatedAt: new Date() } });
+    // stream's database tick compares updatedAt; this event never reaches
+    // them). Both commit together, so neither can land without the other.
+    const draft = await db.$transaction(async (tx) => {
+      const saved = await tx.conversationDraft.upsert({
+        where: { conversationId: conversation.id },
+        create: { conversationId: conversation.id, ...data },
+        update: data,
+        select: draftSelect,
+      });
+      await tx.conversation.update({ where: { id: conversation.id }, data: { updatedAt: new Date() } });
+      return saved;
+    });
     // Open inboxes refetch: the list shows the Draft marker, an open
     // composer without unsaved edits shows the new text.
     notifyConversationEvent({ conversationId: conversation.id, workspaceId: scope.workspaceId, kind: "draft" });
@@ -72,9 +76,14 @@ export const DELETE = v1Route<{ conversationId: string }>(
   async ({ scope, db, params, auditResource }) => {
     const conversation = await db.conversation.findUniqueOrThrow({ where: { id: params.conversationId }, select: { id: true } });
     auditResource("conversation", conversation.id);
-    const { count } = await db.conversationDraft.deleteMany({ where: { conversationId: conversation.id } });
+    const count = await db.$transaction(async (tx) => {
+      const deleted = await tx.conversationDraft.deleteMany({ where: { conversationId: conversation.id } });
+      if (deleted.count > 0) {
+        await tx.conversation.update({ where: { id: conversation.id }, data: { updatedAt: new Date() } });
+      }
+      return deleted.count;
+    });
     if (count > 0) {
-      await db.conversation.update({ where: { id: conversation.id }, data: { updatedAt: new Date() } });
       notifyConversationEvent({ conversationId: conversation.id, workspaceId: scope.workspaceId, kind: "draft" });
     }
     return new Response(null, { status: 204, headers: PRIVATE_NO_STORE });

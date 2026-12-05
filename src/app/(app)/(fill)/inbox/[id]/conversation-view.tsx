@@ -226,6 +226,10 @@ export function ConversationView({
       autosave.adopt(storedDraft, draft.updatedAt);
       setBody(storedDraft.body);
       setMode(storedDraft.kind === "NOTE" ? "NOTE" : "REPLY");
+    } else if (draft !== null && newer && !differs) {
+      // Same text, newer write (often this tab's own): move the fence up so
+      // an older read cannot win later.
+      autosave.acknowledge(draft.updatedAt);
     }
   }
   const [contextOpen, setContextOpen] = useState(false);
@@ -437,7 +441,7 @@ export function ConversationView({
       toast.error(result.error);
       return;
     }
-    autosave.markCleared(draftKind);
+    autosave.markCleared(draftKind, result.draftClearedAt ?? null);
     setBody("");
     setAttachments([]);
     setUploadErrors([]);

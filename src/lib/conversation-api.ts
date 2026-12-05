@@ -170,7 +170,8 @@ export function serializeDraft(draft: DraftRow) {
     ? { type: "token" as const, id: draft.authorToken.id, name: draft.authorToken.name }
     : draft.authorUser
       ? { type: "user" as const, id: draft.authorUser.id, name: draft.authorUser.name }
-      : { type: "user" as const, id: null, name: null };
+      : // The author (member or token) was deleted; documented in openapi.json.
+        { type: "user" as const, id: null, name: null };
   return {
     conversationId: draft.conversationId,
     kind: draft.kind === "NOTE" ? ("note" as const) : ("reply" as const),

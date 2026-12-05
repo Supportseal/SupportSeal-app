@@ -3672,14 +3672,13 @@
                   "user",
                   "token"
                 ],
-                "description": "`token`: written through this API; `id` and `name` are the token's. `user`: a dashboard member typing in the composer; `id` and `name` are null once that member is deleted."
+                "description": "`token`: written through this API; `id` and `name` are the token's. `user`: a dashboard member typing in the composer. `user` with a null `id` and `name` means the author (a member or an API token) has since been deleted."
               },
               "id": {
                 "type": [
                   "string",
                   "null"
-                ],
-                "format": "uuid"
+                ]
               },
               "name": {
                 "type": [
