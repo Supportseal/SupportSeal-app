@@ -26,9 +26,12 @@ const initialState: UpdateTokenScopesState = {};
  */
 export function EditTokenScopes({ tokenId, tokenName, scopes }: { tokenId: string; tokenName: string; scopes: string[] }) {
   const [open, setOpen] = useState(false);
+  // Errors belong to a submission in the current visit: reopening starts clean.
+  const [showError, setShowError] = useState(false);
   const [state, formAction, pending] = useActionState(
     async (prev: UpdateTokenScopesState, formData: FormData) => {
       const next = await updateApiTokenScopesAction(prev, formData);
+      setShowError(true);
       if (next.saved) {
         setOpen(false);
         toast(`Permissions of “${tokenName}” updated`);
@@ -41,7 +44,10 @@ export function EditTokenScopes({ tokenId, tokenName, scopes }: { tokenId: strin
   const [picked, setPicked] = useState<ReadonlySet<SelectableScope>>(current);
 
   const onOpenChange = (next: boolean) => {
-    if (next) setPicked(current());
+    if (next) {
+      setPicked(current());
+      setShowError(false);
+    }
     setOpen(next);
   };
 
@@ -67,7 +73,7 @@ export function EditTokenScopes({ tokenId, tokenName, scopes }: { tokenId: strin
             </DialogHeader>
             <input type="hidden" name="tokenId" value={tokenId} />
             <ScopePicker picked={picked} onChange={setPicked} idPrefix={`edit-${tokenId}`} />
-            {state.error ? <p className="text-sm text-danger">{state.error}</p> : null}
+            {showError && state.error ? <p className="text-sm text-danger">{state.error}</p> : null}
             <DialogFooter>
               <DialogClose asChild>
                 <Button type="button" variant="outline" color="secondary">

@@ -201,17 +201,19 @@ export async function updateApiTokenScopes(input: {
   const same = scopes.length === token.scopes.length && scopes.every((scope) => token.scopes.includes(scope));
   if (same) return { ok: true, scopes: token.scopes, changed: false };
 
-  // Guarded on revokedAt so a revoke racing this edit still wins.
-  const updated = await db.apiToken.updateMany({
-    where: { id: token.id, revokedAt: null },
-    data: { scopes },
+  // Guarded on revokedAt so a revoke racing this edit still wins; the audit row
+  // commits with the change or not at all.
+  const changed = await db.$transaction(async (tx) => {
+    const updated = await tx.apiToken.updateMany({ where: { id: token.id, revokedAt: null }, data: { scopes } });
+    if (updated.count === 0) return false;
+    await recordDashboardWrite(tx, {
+      workspaceId: input.workspaceId,
+      operationId: "dashboard.updateTokenScopes",
+      request: input.request,
+      resource: { type: "api_token", id: token.id },
+    });
+    return true;
   });
-  if (updated.count === 0) return { ok: false, error: "Only active tokens can be changed." };
-  await recordDashboardWrite(db, {
-    workspaceId: input.workspaceId,
-    operationId: "dashboard.updateTokenScopes",
-    request: input.request,
-    resource: { type: "api_token", id: token.id },
-  });
+  if (!changed) return { ok: false, error: "Only active tokens can be changed." };
   return { ok: true, scopes, changed: true };
 }

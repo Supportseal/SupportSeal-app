@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { isIP } from "node:net";
 
 import { clientIp } from "@/lib/client-ip";
-import type { ScopedDb } from "@/lib/workspace-scope";
+import type { ScopedDb, ScopedTx } from "@/lib/workspace-scope";
 
 /**
  * Append-only audit trail for the token API (docs/agent-api-plan.md,
@@ -68,14 +68,16 @@ export async function recordWrite(db: ScopedDb, entry: AuditEntry, now: Date = n
 /**
  * A dashboard change to a token-related resource (an admin editing a token's
  * scopes): stored like a token write but with no acting token, so the trail
- * shows what changed a token even though no token made the request.
+ * shows what changed a token even though no token made the request. Takes the
+ * transaction client so the change and its row commit or fail together.
  */
 export async function recordDashboardWrite(
-  db: ScopedDb,
+  tx: Pick<ScopedTx, "apiAuditLog">,
   entry: Omit<AuditEntry, "tokenId" | "requestId" | "status">,
-  now: Date = new Date(),
 ): Promise<void> {
-  await recordWrite(db, { ...entry, tokenId: null, requestId: `dashboard-${randomUUID()}`, status: 200 }, now);
+  await tx.apiAuditLog.create({
+    data: row({ ...entry, tokenId: null, requestId: `dashboard-${randomUUID()}`, status: 200 }, false),
+  });
 }
 
 export async function recordDenied(db: ScopedDb, entry: AuditEntry, now: Date = new Date()): Promise<void> {
