@@ -30,7 +30,7 @@ export type AuditEntry = {
 
 const lastPurge = new Map<string, number>();
 
-async function purgeExpiredOccasionally(db: ScopedDb, workspaceId: string, now: Date): Promise<void> {
+export async function purgeExpiredOccasionally(db: ScopedDb, workspaceId: string, now: Date): Promise<void> {
   if (now.getTime() - (lastPurge.get(workspaceId) ?? 0) < HOUR_MS) return;
   lastPurge.set(workspaceId, now.getTime());
   try {

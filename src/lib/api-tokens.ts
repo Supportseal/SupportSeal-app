@@ -1,6 +1,6 @@
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 
-import { recordDashboardWrite } from "@/lib/api/audit";
+import { purgeExpiredOccasionally, recordDashboardWrite } from "@/lib/api/audit";
 import { DEFAULT_TOKEN_SCOPES, isSelectableScope, normalizeSelectedScopes, type ApiScope } from "@/lib/api-scopes";
 import { prisma } from "@/lib/prisma";
 import type { MembershipRole } from "@/lib/workspace";
@@ -201,10 +201,15 @@ export async function updateApiTokenScopes(input: {
   const same = scopes.length === token.scopes.length && scopes.every((scope) => token.scopes.includes(scope));
   if (same) return { ok: true, scopes: token.scopes, changed: false };
 
-  // Guarded on revokedAt so a revoke racing this edit still wins; the audit row
+  // Guarded on revokedAt and expiry so a revoke or expiry racing this edit still wins; the audit row
   // commits with the change or not at all.
+  const now = new Date();
+  await purgeExpiredOccasionally(db, input.workspaceId, now);
   const changed = await db.$transaction(async (tx) => {
-    const updated = await tx.apiToken.updateMany({ where: { id: token.id, revokedAt: null }, data: { scopes } });
+    const updated = await tx.apiToken.updateMany({
+      where: { id: token.id, revokedAt: null, OR: [{ expiresAt: null }, { expiresAt: { gt: now } }] },
+      data: { scopes },
+    });
     if (updated.count === 0) return false;
     await recordDashboardWrite(tx, {
       workspaceId: input.workspaceId,

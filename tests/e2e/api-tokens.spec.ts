@@ -169,6 +169,7 @@ test.describe.serial("workspace API tokens", () => {
     await dialog.getByRole("checkbox", { name: "Manage Products" }).click();
     await dialog.getByRole("button", { name: "Cancel" }).click();
     await expect(row).toContainText("Manage Products");
+    await expect(page.getByRole("button", { name: "Edit permissions of Editable agent" })).toBeFocused();
 
     // Saving without a change says so instead of claiming an update.
     await page.getByRole("button", { name: "Edit permissions of Editable agent" }).click();
