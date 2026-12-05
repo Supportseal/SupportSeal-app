@@ -474,7 +474,12 @@ export async function addAgentMessage(input: {
       if (linked !== wanted.length) throw new AttachmentUnavailableError();
     }
     if (input.clearDraft) {
-      await tx.conversationDraft.deleteMany({ where: { conversationId: conversation.id } });
+      const { count } = await tx.conversationDraft.deleteMany({ where: { conversationId: conversation.id } });
+      // A Note skips the Conversation update below, so touch updatedAt here:
+      // other app processes' inbox streams notice the cleared draft by it.
+      if (count > 0 && kind === "NOTE") {
+        await tx.conversation.update({ where: { id: conversation.id }, data: { updatedAt: new Date() } });
+      }
     }
     return message.id;
   }).catch((error: unknown) => {
