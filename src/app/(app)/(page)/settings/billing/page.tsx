@@ -72,7 +72,7 @@ export default async function BillingPage({
       <header>
         <h2 className="text-lg font-medium text-heading">Billing</h2>
         <p className="mt-1 text-muted">
-          You are charged for conversations. Each one counts once, in the month it first opened.
+          Your plan includes a number of conversations each month. Each one counts once, in the month it first opened.
         </p>
       </header>
 
@@ -137,8 +137,8 @@ export default async function BillingPage({
             </p>
           ) : usage.overLimit ? (
             <p className="rounded-md bg-warning-label px-3 py-2 text-sm text-warning">
-              You are over this period&apos;s included conversations. Pick a plan within{" "}
-              {usage.graceRemainingDays} days; customer messages arrive as usual until then.
+              You are over this period&apos;s included conversations. Customer messages arrive as
+              usual. If this volume continues, pick a plan with a higher allowance.
             </p>
           ) : null}
 
