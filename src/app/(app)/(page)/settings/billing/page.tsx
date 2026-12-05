@@ -72,7 +72,7 @@ export default async function BillingPage({
       <header>
         <h2 className="text-lg font-medium text-heading">Billing</h2>
         <p className="mt-1 text-muted">
-          Your plan includes a number of conversations each month. Each one counts once, in the month it first opened.
+          Each conversation counts once toward your plan, in the month it first opened.
         </p>
       </header>
 

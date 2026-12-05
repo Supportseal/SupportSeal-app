@@ -82,7 +82,8 @@ prose here:
 
 - Product name rendered from `siteConfig.name`/`brand.name`, no app route
   with a marketing path, Node version in sync, Markdown links and the paths
-  in this file exist: `src/__tests__/repo-guards.test.ts`.
+  in this file exist, and UI copy says what things do (no
+  "stays", "untouched", "won't affect" reassurances): `src/__tests__/repo-guards.test.ts`.
 - v1 API files import no Prisma and no raw SQL (only `scopedDb`); widget,
   email and billing-webhook route files neither import `appConfig` nor read
   `process.env.NEXT_PUBLIC_APP_URL` directly (helpers they import are not
