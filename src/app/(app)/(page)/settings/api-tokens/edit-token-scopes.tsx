@@ -50,6 +50,10 @@ export function EditTokenScopes({ tokenId, tokenName, scopes }: { tokenId: strin
   const [picked, setPicked] = useState<ReadonlySet<SelectableScope>>(current);
 
   const onOpenChange = (next: boolean) => {
+    // Stay open while a save is in flight: closing and reopening before it lands
+    // would start the new visit from the pre-save scopes, and saving those would
+    // silently revert the change.
+    if (!next && pending) return;
     if (next) {
       visit.current += 1;
       setPicked(current());
@@ -79,7 +83,7 @@ export function EditTokenScopes({ tokenId, tokenName, scopes }: { tokenId: strin
           {showError && state.error ? <p className="text-sm text-danger">{state.error}</p> : null}
           <DialogFooter>
             <DialogClose asChild>
-              <Button type="button" variant="outline" color="secondary">
+              <Button type="button" variant="outline" color="secondary" disabled={pending}>
                 Cancel
               </Button>
             </DialogClose>
