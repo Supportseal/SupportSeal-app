@@ -44,6 +44,7 @@ async function makeWorkspace(name: string, domain: string): Promise<{ product: W
 }
 
 beforeEach(async () => {
+  await db.prisma.attachment.deleteMany();
   await db.prisma.chatVisitor.deleteMany();
   await db.prisma.message.deleteMany();
   await db.prisma.conversation.deleteMany();
@@ -132,13 +133,49 @@ describe("returning chat visitors (FR-CHAT-06)", () => {
 
   it("continues the most recent of several chats in the window", async () => {
     const older = await earlierChat();
+    // Push it out of the window so the next chat starts its own Conversation...
+    await db.prisma.conversation.update({
+      where: { id: older },
+      data: { lastMessageAt: new Date(Date.now() - (RETURNING_CHAT_WINDOW_DAYS + 1) * DAY_MS) },
+    });
+    const newer = await earlierChat();
+    expect(newer).not.toBe(older);
+    expect(await db.prisma.conversation.count()).toBe(2);
+    // ...then bring it back inside, older than the second one.
     await db.prisma.conversation.update({
       where: { id: older },
       data: { lastMessageAt: new Date(Date.now() - 5 * DAY_MS) },
     });
-    const newer = await earlierChat();
     const third = await newVisitor();
     expect((await verify(third, "user-42")).joinedConversationId).toBe(newer);
+  });
+
+  it("lets the joined device download files the customer sent from the earlier one, never note files", async () => {
+    const earlier = await earlierChat();
+    const first = await db.prisma.chatVisitor.findFirstOrThrow({ where: { conversationId: earlier } });
+    const conversation = await db.prisma.conversation.findUniqueOrThrow({ where: { id: earlier } });
+    const customerMessage = await db.prisma.message.findFirstOrThrow({ where: { conversationId: earlier, kind: "CUSTOMER" } });
+    const note = await db.prisma.message.create({ data: { conversationId: earlier, kind: "NOTE", body: "internal" } });
+    const base = { workspaceId: conversation.workspaceId, productId: product.id, conversationId: earlier, contentType: "image/png", size: 8 };
+    const customerFile = await db.prisma.attachment.create({
+      data: { ...base, messageId: customerMessage.id, visitorId: first.id, filename: "screenshot.png", storageKey: `k-${Date.now()}-1` },
+    });
+    const noteFile = await db.prisma.attachment.create({
+      data: { ...base, messageId: note.id, visitorId: null, uploadedByUserId: null, filename: "note.png", storageKey: `k-${Date.now()}-2` },
+    });
+
+    const second = await newVisitor();
+    await verify(second, "user-42");
+    const { getAttachmentForDownload } = await import("@/lib/attachments");
+    const asSecond = { visitorId: second.visitorId, visitorConversationId: earlier };
+    expect((await getAttachmentForDownload({ attachmentId: customerFile.id, ...asSecond })).ok).toBe(true);
+    expect((await getAttachmentForDownload({ attachmentId: noteFile.id, ...asSecond })).ok).toBe(false);
+    // A visitor of another conversation still cannot fetch it.
+    const stranger = await newVisitor();
+    const own = await send(stranger, "Unrelated");
+    expect(
+      (await getAttachmentForDownload({ attachmentId: customerFile.id, visitorId: stranger.visitorId, visitorConversationId: own })).ok,
+    ).toBe(false);
   });
 
   it("never joins on an unverified login or a typed email (spoof from the console)", async () => {
