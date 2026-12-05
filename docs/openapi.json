@@ -33,7 +33,7 @@
     },
     {
       "name": "Conversations",
-      "description": "List and read the Workspace's Conversations, reply to them, annotate, close and tag them."
+      "description": "List and read the Workspace's Conversations, reply to them, annotate, close and tag them, and write draft replies for a human to review and send."
     },
     {
       "name": "Contacts",
@@ -601,6 +601,17 @@
               "type": "string",
               "format": "date-time"
             }
+          },
+          {
+            "name": "hasDraft",
+            "in": "query",
+            "description": "`true`: only Conversations with a draft waiting for review; `false`: only those without one.",
+            "schema": {
+              "enum": [
+                "true",
+                "false"
+              ]
+            }
           }
         ],
         "responses": {
@@ -630,6 +641,7 @@
                       "tags": [
                         "billing"
                       ],
+                      "hasDraft": false,
                       "createdAt": "2026-11-01T08:12:00.000Z",
                       "updatedAt": "2026-11-02T09:41:00.000Z"
                     },
@@ -643,6 +655,7 @@
                       "subject": null,
                       "lastMessageAt": "2026-11-02T10:03:00.000Z",
                       "tags": [],
+                      "hasDraft": false,
                       "createdAt": "2026-11-01T11:45:00.000Z",
                       "updatedAt": "2026-11-02T10:03:00.000Z"
                     }
@@ -762,6 +775,7 @@
                   "tags": [
                     "billing"
                   ],
+                  "hasDraft": false,
                   "createdAt": "2026-11-01T08:12:00.000Z",
                   "updatedAt": "2026-11-02T09:41:00.000Z"
                 }
@@ -870,6 +884,7 @@
                   "tags": [
                     "billing"
                   ],
+                  "hasDraft": false,
                   "createdAt": "2026-10-30T09:00:00.000Z",
                   "updatedAt": "2026-10-31T04:15:00.000Z"
                 }
@@ -1209,6 +1224,234 @@
             "$ref": "#/components/responses/InternalError"
           }
         },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/conversations/{conversationId}/draft": {
+      "get": {
+        "operationId": "getDraft",
+        "tags": [
+          "Conversations"
+        ],
+        "summary": "Get a Conversation's draft reply",
+        "x-required-scope": "conversations:read",
+        "parameters": [
+          {
+            "name": "conversationId",
+            "in": "path",
+            "required": true,
+            "description": "Conversation id. An id from another Workspace answers exactly like an unknown id (404).",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The draft waiting in the dashboard composer.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/CacheControl"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Draft"
+                },
+                "example": {
+                  "conversationId": "e0a4b6c8-1d2f-4a35-9c7e-8b1d3f5a7c92",
+                  "kind": "reply",
+                  "body": "Thanks for the details. We reset the session on our side; please sign in again and tell us if it persists.",
+                  "author": {
+                    "type": "token",
+                    "id": "c4e8a2f0-1b3d-4f5a-8e7c-6d9b0a2e4f81",
+                    "name": "Support agent"
+                  },
+                  "createdAt": "2026-11-02T09:40:12.000Z",
+                  "updatedAt": "2026-11-02T09:41:00.000Z"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/InsufficientScope"
+          },
+          "404": {
+            "description": "`not_found`: the Conversation does not exist or belongs to another Workspace (the two cannot be told apart), or it has no draft (message `This Conversation has no draft.`).",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/CacheControl"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error": {
+                    "code": "not_found",
+                    "message": "This Conversation has no draft."
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "description": "Each Conversation has at most one draft, shared by the whole Workspace: the unsent reply or note in the dashboard composer. Members' drafts autosave as they type, so this reads what a human is writing too. Sending from the dashboard deletes it.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      },
+      "put": {
+        "operationId": "putDraft",
+        "tags": [
+          "Conversations"
+        ],
+        "summary": "Write a draft reply for a human to review",
+        "x-required-scope": "conversations:write",
+        "description": "Stores the draft, replacing any earlier one (including a member's unsent text), and makes this token its author. Nothing reaches the customer: the dashboard shows the Conversation with a Draft marker and puts the text in the composer, where a member reviews, edits and sends it. Use it to draft replies for review instead of sending them with `POST .../messages`. Writing the same draft again is harmless, so no `Idempotency-Key` is taken. To clear a draft, use `DELETE`.",
+        "parameters": [
+          {
+            "name": "conversationId",
+            "in": "path",
+            "required": true,
+            "description": "Conversation id. An id from another Workspace answers exactly like an unknown id (404).",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DraftPut"
+              },
+              "example": {
+                "kind": "reply",
+                "body": "Thanks for the details. We reset the session on our side; please sign in again and tell us if it persists."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The stored draft.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/CacheControl"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Draft"
+                },
+                "example": {
+                  "conversationId": "e0a4b6c8-1d2f-4a35-9c7e-8b1d3f5a7c92",
+                  "kind": "reply",
+                  "body": "Thanks for the details. We reset the session on our side; please sign in again and tell us if it persists.",
+                  "author": {
+                    "type": "token",
+                    "id": "c4e8a2f0-1b3d-4f5a-8e7c-6d9b0a2e4f81",
+                    "name": "Support agent"
+                  },
+                  "createdAt": "2026-11-02T09:40:12.000Z",
+                  "updatedAt": "2026-11-02T09:41:00.000Z"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/InsufficientScope"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      },
+      "delete": {
+        "operationId": "deleteDraft",
+        "tags": [
+          "Conversations"
+        ],
+        "summary": "Discard a Conversation's draft",
+        "x-required-scope": "conversations:write",
+        "parameters": [
+          {
+            "name": "conversationId",
+            "in": "path",
+            "required": true,
+            "description": "Conversation id. An id from another Workspace answers exactly like an unknown id (404).",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Discarded, or there was none. Nothing is returned.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/CacheControl"
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/InsufficientScope"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "description": "Deletes the draft, whoever wrote it. Answers 204 when the Conversation has no draft, so a retry is safe.",
         "security": [
           {
             "bearerAuth": []
@@ -2275,6 +2518,10 @@
               "type": "string"
             }
           },
+          "hasDraft": {
+            "type": "boolean",
+            "description": "An unsent draft reply or note is waiting in the dashboard composer (`GET /api/v1/conversations/{conversationId}/draft`)."
+          },
           "createdAt": {
             "type": "string",
             "format": "date-time"
@@ -2295,6 +2542,7 @@
           "subject",
           "lastMessageAt",
           "tags",
+          "hasDraft",
           "createdAt",
           "updatedAt"
         ]
@@ -2438,6 +2686,96 @@
             "description": "true blocks the sender, false lifts the block."
           }
         }
+      },
+      "DraftPut": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "enum": [
+              "reply",
+              "note"
+            ],
+            "description": "`reply`: text for the customer, sent only when a human presses Send. `note`: an internal note."
+          },
+          "body": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 20000,
+            "description": "The full draft text; must not be blank."
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "kind",
+          "body"
+        ]
+      },
+      "Draft": {
+        "type": "object",
+        "properties": {
+          "conversationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "enum": [
+              "reply",
+              "note"
+            ]
+          },
+          "body": {
+            "type": "string"
+          },
+          "author": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "enum": [
+                  "user",
+                  "token"
+                ],
+                "description": "`token`: written through this API; `id` and `name` are the token's. `user`: a dashboard member typing in the composer; `id` and `name` are null once that member is deleted."
+              },
+              "id": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "uuid"
+              },
+              "name": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "type",
+              "id",
+              "name"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the draft was last written."
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "conversationId",
+          "kind",
+          "body",
+          "author",
+          "createdAt",
+          "updatedAt"
+        ]
       }
     },
     "responses": {

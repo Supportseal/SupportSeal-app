@@ -10,6 +10,7 @@ import { armAgentAlertTimer, sweepAgentAlertsLazily } from "@/lib/agent-alerts";
 import { armEscalationTimer, sweepEscalationsLazily } from "@/lib/escalation";
 import { MAX_TAG_NAME_LENGTH } from "@/lib/conversation-api";
 import { prisma } from "@/lib/prisma";
+import { draftSelect } from "@/lib/drafts";
 import { allocateTicketNumber, parseTicketSearch } from "@/lib/ticket";
 import { isServicePaused, REPLIES_PAUSED_MESSAGE } from "@/lib/service-pause";
 import { notifyAllowanceInBackground } from "@/lib/usage-notifications";
@@ -39,6 +40,8 @@ export type ConversationListItem = {
   preview: string | null;
   messageCount: number;
   tags: { id: string; name: string }[];
+  /** The Conversation has an unsent draft reply or note (docs/design/draft-replies.md). */
+  hasDraft: boolean;
 };
 
 /**
@@ -366,6 +369,8 @@ export async function addAgentMessage(input: {
   body: string;
   kind?: "AGENT" | "NOTE";
   attachmentIds?: string[];
+  /** The composer sent its draft (docs/design/draft-replies.md): delete it with the send. */
+  clearDraft?: boolean;
 }): Promise<{ ok: true; messageId: string } | { ok: false; error: string }> {
   const body = input.body.trim();
   if (!body || body.length > MAX_BODY_LENGTH) {
@@ -409,6 +414,9 @@ export async function addAgentMessage(input: {
         tx,
       });
       if (linked !== wanted.length) throw new AttachmentUnavailableError();
+    }
+    if (input.clearDraft) {
+      await tx.conversationDraft.deleteMany({ where: { conversationId: conversation.id } });
     }
     return message.id;
   }).catch((error: unknown) => {
@@ -667,6 +675,8 @@ export async function listConversations(
         select: { body: true },
       },
       _count: { select: { messages: { where: { kind: { not: "NOTE" as MessageKind } } } } },
+      // Primary-key lookup per row: the list's "Draft" marker.
+      draft: { select: { kind: true } },
     },
   });
 
@@ -687,6 +697,7 @@ export async function listConversations(
       preview: row.messages[0]?.body.slice(0, 140) ?? null,
       messageCount: row._count.messages,
       tags: row.tags.map((t) => t.tag),
+      hasDraft: row.draft !== null,
     })),
     nextCursor: hasMore ? inboxCursor(page[page.length - 1]) : null,
   };
@@ -730,6 +741,7 @@ export async function getConversationDetail(input: {
         take: 1,
         select: { devContext: true, externalUserId: true, email: true, identityVerifiedAt: true },
       },
+      draft: { select: draftSelect },
       messages: {
         orderBy: { createdAt: "asc" },
         include: {

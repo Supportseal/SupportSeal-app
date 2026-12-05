@@ -22,14 +22,14 @@ export const GET = v1Route(
   async ({ request, scope, db }) => {
     const parsed = parseQuery(new URL(request.url).searchParams, conversationListQuery);
     if (!parsed.ok) return parsed.response;
-    const { limit, cursor, status, productId, contactId, q, updatedAfter } = parsed.query;
+    const { limit, cursor, status, productId, contactId, q, updatedAfter, hasDraft } = parsed.query;
 
     // The tag filter normalizes like a tag write (trim + lower-case), so filtering
     // by "Billing" and writing "billing" agree. `q` is bound trimmed for the same
     // reason: a cursor minted for " printer" resumes "printer".
     const tag = parsed.query.tag?.toLowerCase();
     const search = q?.trim();
-    const binding: CursorBinding = { workspaceId: scope.workspaceId, route: ROUTE, filters: { status, productId, contactId, tag, q: search, updatedAfter } };
+    const binding: CursorBinding = { workspaceId: scope.workspaceId, route: ROUTE, filters: { status, productId, contactId, tag, q: search, updatedAfter, hasDraft } };
 
     let position: { id: string; lastMessageAt: Date } | null = null;
     if (cursor !== undefined) {
@@ -58,6 +58,7 @@ export const GET = v1Route(
     if (contactId !== undefined) narrowing.push({ contactId });
     if (tag !== undefined) narrowing.push({ tags: { some: { tag: { name: tag } } } });
     if (updatedAfter !== undefined) narrowing.push({ updatedAt: { gt: new Date(updatedAfter) } });
+    if (hasDraft !== undefined) narrowing.push({ draft: hasDraft === "true" ? { isNot: null } : { is: null } });
     if (position) {
       // The cursor carries only the sort keys (lastMessageAt, id) of a row the caller
       // already saw, so a page resumes even if that row has since been deleted.

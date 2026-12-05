@@ -9,6 +9,7 @@ import {
   IconCircleCheck,
   IconMail,
   IconMessageCircle,
+  IconPencil,
   IconSearch,
   IconX,
 } from "@tabler/icons-react";
@@ -19,6 +20,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { formatTicketRef } from "@/lib/ticket";
+import { onDraftSignal } from "@/lib/draft-events";
 import {
   closeExitDelay,
   nextConversationAfterCloseLoading,
@@ -44,6 +46,8 @@ type ConversationItem = {
   contact: { id: string; email: string | null; name: string | null };
   preview: string | null;
   tags: { id: string; name: string }[];
+  /** An unsent draft reply or note is saved (draft-replies.md). */
+  hasDraft: boolean;
 };
 
 type InboxResponse = {
@@ -97,6 +101,27 @@ export function ListPane() {
     refreshing: false,
   });
   const { data, error, loadingMore, refreshing } = listState;
+
+  // Draft markers this tab changed since the list was fetched (the composer
+  // autosaves without a list refetch). Dropped once the list agrees, and on
+  // any realtime event, after which the refetch is the truth.
+  const [draftOverrides, setDraftOverrides] = useState<ReadonlyMap<string, boolean>>(new Map());
+  const [overridesSeen, setOverridesSeen] = useState(data);
+  if (overridesSeen !== data) {
+    setOverridesSeen(data);
+    if (data && draftOverrides.size > 0) {
+      const next = new Map(draftOverrides);
+      for (const item of data.items) if (next.get(item.id) === item.hasDraft) next.delete(item.id);
+      if (next.size !== draftOverrides.size) setDraftOverrides(next);
+    }
+  }
+  useEffect(
+    () =>
+      onDraftSignal(({ conversationId, hasDraft }) =>
+        setDraftOverrides((current) => new Map(current).set(conversationId, hasDraft)),
+      ),
+    [],
+  );
   const clientRef = useRef<InboxListClient<ConversationItem> | null>(null);
   const selectedIdRef = useRef(selectedId);
   // Declared before the refresh effect so a navigation's refresh already sees it.
@@ -147,6 +172,7 @@ export function ListPane() {
     const disconnect = connectInboxStream({
       onConversation: () => {
         broadcastNotifyKick();
+        setDraftOverrides((current) => (current.size > 0 ? new Map() : current));
         scheduleRefetch();
       },
       // Back after a dropped stream: anything may have changed meanwhile.
@@ -363,6 +389,7 @@ export function ListPane() {
                 <ConversationRow
                   key={item.id}
                   item={item}
+                  hasDraft={draftOverrides.get(item.id) ?? item.hasDraft}
                   selected={item.id === selectedId}
                   query={q}
                   onClose={closeConversation}
@@ -403,11 +430,13 @@ function contactInitials(contact: ConversationItem["contact"]) {
 
 function ConversationRow({
   item,
+  hasDraft,
   selected,
   query,
   onClose,
 }: {
   item: ConversationItem;
+  hasDraft: boolean;
   selected: boolean;
   query: string;
   onClose: (item: ConversationItem, exited: Promise<void>) => void;
@@ -468,6 +497,12 @@ function ConversationRow({
             <span className="min-w-0 truncate">{item.product.name}</span>
             <span aria-hidden>·</span>
             <span className="shrink-0 tabular-nums">{formatTicketRef(item.ticketNumber)}</span>
+            {hasDraft ? (
+              <span className="flex shrink-0 items-center gap-0.5 font-medium text-warning">
+                <IconPencil className="size-3.5" aria-hidden />
+                Draft
+              </span>
+            ) : null}
             {item.tags.slice(0, 2).map((tag) => (
               <Badge
                 key={tag.id}

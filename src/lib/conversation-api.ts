@@ -85,6 +85,7 @@ type ConversationRow = {
   subject: string | null;
   lastMessageAt: Date;
   tags: { tag: { name: string } }[];
+  draft: { kind: string } | null;
   createdAt: Date;
   updatedAt: Date;
 };
@@ -106,6 +107,7 @@ export const conversationSelect = {
   createdAt: true,
   updatedAt: true,
   tags: { select: { tag: { select: { name: true } } } },
+  draft: { select: { kind: true } },
 } as const;
 
 export function serializeConversation(conversation: ConversationRow) {
@@ -119,6 +121,7 @@ export function serializeConversation(conversation: ConversationRow) {
     subject: conversation.subject,
     lastMessageAt: conversation.lastMessageAt.toISOString(),
     tags: conversation.tags.map((t) => t.tag.name).sort(),
+    hasDraft: conversation.draft !== null,
     createdAt: conversation.createdAt.toISOString(),
     updatedAt: conversation.updatedAt.toISOString(),
   };
@@ -142,7 +145,41 @@ export const conversationListQuery = z.strictObject({
   // `Z` and a numeric offset (`+01:00`) name an instant; `new Date()` parses
   // either, and identical strings hash identically into the cursor binding.
   updatedAfter: z.iso.datetime({ offset: true }).optional(),
+  hasDraft: z.enum(["true", "false"]).optional(),
 });
+
+/** `PUT /api/v1/conversations/{id}/draft` body: the whole draft, replacing any earlier one. */
+export const draftBody = z.strictObject({
+  kind: z.enum(["reply", "note"]),
+  body: z.string().min(1).max(MAX_MESSAGE_BODY).refine((value) => value.trim() !== "", "The body must not be blank."),
+});
+
+type DraftRow = {
+  conversationId: string;
+  kind: "CUSTOMER" | "AGENT" | "NOTE";
+  body: string;
+  createdAt: Date;
+  updatedAt: Date;
+  authorUser: { id: string; name: string | null } | null;
+  authorToken: { id: string; name: string } | null;
+};
+
+/** A Conversation's draft (docs/design/draft-replies.md); `author` is whoever wrote it last. */
+export function serializeDraft(draft: DraftRow) {
+  const author = draft.authorToken
+    ? { type: "token" as const, id: draft.authorToken.id, name: draft.authorToken.name }
+    : draft.authorUser
+      ? { type: "user" as const, id: draft.authorUser.id, name: draft.authorUser.name }
+      : { type: "user" as const, id: null, name: null };
+  return {
+    conversationId: draft.conversationId,
+    kind: draft.kind === "NOTE" ? ("note" as const) : ("reply" as const),
+    body: draft.body,
+    author,
+    createdAt: draft.createdAt.toISOString(),
+    updatedAt: draft.updatedAt.toISOString(),
+  };
+}
 
 /** `GET /api/v1/conversations/{id}/messages` query: the shared `limit`/`cursor` pair, nothing else. */
 export const messageListQuery = z.strictObject({

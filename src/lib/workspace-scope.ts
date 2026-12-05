@@ -71,6 +71,11 @@ export const TENANT_MODELS = {
     path: ["conversation"],
     refs: { conversationId: "Conversation", agentUserId: "User", authorTokenId: "ApiToken" },
   },
+  ConversationDraft: {
+    kind: "via",
+    path: ["conversation"],
+    refs: { conversationId: "Conversation", authorUserId: "User", authorTokenId: "ApiToken" },
+  },
   ConversationTag: { kind: "via", path: ["conversation"], refs: { conversationId: "Conversation", tagId: "Tag" } },
   MessageReadReceipt: {
     kind: "via",

@@ -7,7 +7,7 @@ import { z } from "zod";
 import { API_ERROR_STATUS } from "@/lib/api-errors";
 import { API_SCOPES, type ApiScope } from "@/lib/api-scopes";
 import { DEFAULT_LIST_LIMIT, MAX_CURSOR_LENGTH, MAX_LIST_LIMIT } from "@/lib/api/query";
-import { conversationPatchBody, MAX_SEARCH_LENGTH, MAX_TAG_NAME_LENGTH, messageBody, serializeConversation, serializeMessage } from "@/lib/conversation-api";
+import { conversationPatchBody, draftBody, MAX_SEARCH_LENGTH, MAX_TAG_NAME_LENGTH, messageBody, serializeConversation, serializeDraft, serializeMessage } from "@/lib/conversation-api";
 import { CONTACT_EMAIL_REGEX } from "@/lib/contact-email";
 import { contactPatchBody, serializeContact } from "@/lib/contact-api";
 import { serializeTag } from "@/lib/tag-api";
@@ -134,6 +134,9 @@ describe("openapi.json success contract", () => {
       "PATCH /api/v1/conversations/{conversationId}": ["200"],
       "DELETE /api/v1/conversations/{conversationId}": ["204"],
       "POST /api/v1/conversations/{conversationId}/messages": ["201"],
+      "GET /api/v1/conversations/{conversationId}/draft": ["200"],
+      "PUT /api/v1/conversations/{conversationId}/draft": ["200"],
+      "DELETE /api/v1/conversations/{conversationId}/draft": ["204"],
       "GET /api/v1/contacts": ["200"],
       "GET /api/v1/contacts/{contactId}": ["200"],
       "PATCH /api/v1/contacts/{contactId}": ["200"],
@@ -158,6 +161,11 @@ describe("openapi.json status codes per operation", () => {
     "PATCH /api/v1/conversations/{conversationId}": ["200", "400", "401", "403", "404", "409", "429", "500"],
     "DELETE /api/v1/conversations/{conversationId}": ["204", "401", "403", "404", "429", "500"],
     "POST /api/v1/conversations/{conversationId}/messages": ["201", "400", "401", "402", "403", "404", "409", "429", "500"],
+    // A draft is one row per Conversation: 404 for an unknown Conversation
+    // (and, on GET, for one without a draft); only PUT takes a body (400).
+    "GET /api/v1/conversations/{conversationId}/draft": ["200", "401", "403", "404", "429", "500"],
+    "PUT /api/v1/conversations/{conversationId}/draft": ["200", "400", "401", "403", "404", "429", "500"],
+    "DELETE /api/v1/conversations/{conversationId}/draft": ["204", "401", "403", "404", "429", "500"],
     // The list has no id to miss (no 404) but validates its query; the single
     // read takes no query (no 400) and answers unknown ids with the uniform 404.
     "GET /api/v1/contacts": ["200", "400", "401", "403", "429", "500"],
@@ -295,7 +303,7 @@ describe("conversation schemas vs the real serializers and zod bodies", () => {
     z.toJSONSchema(schema, { io: "input", unrepresentable: "any" }) as { properties: Record<string, unknown>; required?: string[] };
 
   it("MessageCreate and ConversationPatch have the fields of messageBody and conversationPatchBody", () => {
-    for (const [name, schema] of [["MessageCreate", messageBody], ["ConversationPatch", conversationPatchBody]] as const) {
+    for (const [name, schema] of [["MessageCreate", messageBody], ["ConversationPatch", conversationPatchBody], ["DraftPut", draftBody]] as const) {
       const real = input(schema);
       const doc = spec.components.schemas[name];
       expect(Object.keys(doc.properties).sort(), `${name} fields differ from the zod body in src/lib/conversation-api.ts. ${SPEC_FIX}`).toEqual(Object.keys(real.properties).sort());
@@ -308,6 +316,9 @@ describe("conversation schemas vs the real serializers and zod bodies", () => {
     const real = input(messageBody).properties as Record<string, { maxLength?: number; maxItems?: number }>;
     expect(message.body.maxLength, `MessageCreate.body.maxLength differs from MAX_MESSAGE_BODY. ${SPEC_FIX}`).toBe(real.body.maxLength);
     expect(message.attachmentIds.maxItems, `MessageCreate.attachmentIds.maxItems differs from MAX_MESSAGE_ATTACHMENTS. ${SPEC_FIX}`).toBe(real.attachmentIds.maxItems);
+    const draft = spec.components.schemas.DraftPut.properties;
+    const realDraft = input(draftBody).properties as Record<string, { maxLength?: number }>;
+    expect(draft.body.maxLength, `DraftPut.body.maxLength differs from MAX_MESSAGE_BODY. ${SPEC_FIX}`).toBe(realDraft.body.maxLength);
     const patch = spec.components.schemas.ConversationPatch.properties;
     const realPatch = input(conversationPatchBody).properties as Record<string, { maxItems?: number }>;
     for (const field of ["addTags", "removeTags"]) {
@@ -344,12 +355,27 @@ describe("conversation schemas vs the real serializers and zod bodies", () => {
       subject: null,
       lastMessageAt: new Date(0),
       tags: [],
+      draft: null,
       createdAt: new Date(0),
       updatedAt: new Date(0),
     });
     const docConversation = spec.components.schemas.Conversation;
     expect(Object.keys(docConversation.properties).sort(), `Conversation fields differ from serializeConversation. ${SPEC_FIX}`).toEqual(Object.keys(conversation).sort());
     expect([...docConversation.required].sort(), `Conversation.required differs from serializeConversation. ${SPEC_FIX}`).toEqual(Object.keys(conversation).sort());
+
+    const draft = serializeDraft({
+      conversationId: "c",
+      kind: "AGENT",
+      body: "b",
+      createdAt: new Date(0),
+      updatedAt: new Date(0),
+      authorUser: null,
+      authorToken: { id: "t", name: "n" },
+    });
+    const docDraft = spec.components.schemas.Draft;
+    expect(Object.keys(docDraft.properties).sort(), `Draft fields differ from serializeDraft. ${SPEC_FIX}`).toEqual(Object.keys(draft).sort());
+    expect([...docDraft.required].sort(), `Draft.required differs from serializeDraft. ${SPEC_FIX}`).toEqual(Object.keys(draft).sort());
+    expect(Object.keys(docDraft.properties.author.properties).sort(), `Draft.author fields differ from serializeDraft. ${SPEC_FIX}`).toEqual(Object.keys(draft.author).sort());
   });
 });
 
@@ -452,6 +478,8 @@ type Example = {
     | "conversation"
     | "conversationList"
     | "messageList"
+    | "draftPut"
+    | "draft"
     | "contact"
     | "contactList"
     | "tagList"
@@ -463,6 +491,8 @@ type Example = {
 const requestKind = (method: string, route: string): Example["kind"] =>
   route.includes("/api/v1/contacts")
     ? "contactPatch"
+    : route.endsWith("/draft")
+    ? "draftPut"
     : route.includes("/api/v1/conversations")
     ? method === "POST"
       ? "messageCreate"
@@ -551,7 +581,9 @@ const bodyKind = (value: object): Example["kind"] => {
       ? "whoami"
       : "delivery" in value
         ? "message"
-        : "ticket" in value
+        : "author" in value
+          ? "draft"
+          : "ticket" in value
           ? "conversation"
           : "email" in value
             ? "contact"
@@ -612,6 +644,15 @@ const conversationShape = z.strictObject({
   subject: z.string().nullable(),
   lastMessageAt: z.iso.datetime(),
   tags: z.array(z.string()),
+  hasDraft: z.boolean(),
+  createdAt: z.iso.datetime(),
+  updatedAt: z.iso.datetime(),
+});
+const draftShape = z.strictObject({
+  conversationId: z.uuid(),
+  kind: z.enum(["reply", "note"]),
+  body: z.string().min(1),
+  author: z.strictObject({ type: z.enum(["user", "token"]), id: z.uuid().nullable(), name: z.string().nullable() }),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
 });
@@ -665,6 +706,8 @@ describe.each([
       else if (kind === "messageCreate") expect(messageBody.safeParse(value).error?.message, hint).toBeUndefined();
       else if (kind === "conversationPatch") expect(conversationPatchBody.safeParse(value).error?.message, hint).toBeUndefined();
       else if (kind === "contactPatch") expect(contactPatchBody.safeParse(value).error?.message, hint).toBeUndefined();
+      else if (kind === "draftPut") expect(draftBody.safeParse(value).error?.message, hint).toBeUndefined();
+      else if (kind === "draft") expect(draftShape.safeParse(value).error?.message, hint).toBeUndefined();
       else if (kind === "message") expect(messageShape.safeParse(value).error?.message, hint).toBeUndefined();
       else if (kind === "conversation") expect(conversationShape.safeParse(value).error?.message, hint).toBeUndefined();
       else if (kind === "product") expect(productShape.safeParse(value).error?.message, hint).toBeUndefined();

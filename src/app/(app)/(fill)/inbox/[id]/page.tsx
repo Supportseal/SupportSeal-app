@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 
 import { listEarlierConversations } from "@/lib/contacts";
+import { toDraftView } from "@/lib/drafts";
 import { countFailedOutboundDeliveries, getConversationDetail, listTags } from "@/lib/conversations";
 import { orderContextForDisplay } from "@/lib/dev-context";
 import { hasExpiredSnapshotsForConversation, listSnapshotsForConversation } from "@/lib/diagnostics/store";
@@ -44,6 +45,8 @@ export default async function ConversationPage({
 
   return (
     <ConversationView
+      // One composer and draft per conversation: switching remounts.
+      key={conversation.id}
       conversation={{
         id: conversation.id,
         ticketNumber: conversation.ticketNumber,
@@ -81,6 +84,11 @@ export default async function ConversationPage({
           })),
         })),
       }}
+      draft={
+        conversation.draft
+          ? (({ updatedAt, ...draft }) => ({ ...draft, updatedAt: updatedAt.toISOString() }))(toDraftView(conversation.draft))
+          : null
+      }
       availableTags={tags}
       savedReplies={savedReplies.map((r) => ({
         id: r.id,

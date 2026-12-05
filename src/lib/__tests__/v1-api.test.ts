@@ -7,6 +7,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { GET as listContacts } from "@/app/api/v1/contacts/route";
 import { GET as getContact, PATCH as updateContact } from "@/app/api/v1/contacts/[contactId]/route";
 import { GET as listConversations } from "@/app/api/v1/conversations/route";
+import { DELETE as deleteDraft, GET as getDraft, PUT as putDraft } from "@/app/api/v1/conversations/[conversationId]/draft/route";
 import { GET as listMessages, POST as createMessage } from "@/app/api/v1/conversations/[conversationId]/messages/route";
 import { DELETE as deleteConversation, GET as getConversation, PATCH as updateConversation } from "@/app/api/v1/conversations/[conversationId]/route";
 import { GET as listTags } from "@/app/api/v1/tags/route";
@@ -66,6 +67,22 @@ const CROSS_TENANT: Record<string, CrossTenantCase> = {
         }),
         conversationParams(ids),
       ),
+  },
+  getDraft: {
+    call: (token, ids) => getDraft(v1Request("GET", `/api/v1/conversations/${ids.Conversation}/draft`, { token }), conversationParams(ids)),
+  },
+  putDraft: {
+    writer: true,
+    call: (token, ids) =>
+      putDraft(
+        v1Request("PUT", `/api/v1/conversations/${ids.Conversation}/draft`, { token, body: { kind: "reply", body: "probe" } }),
+        conversationParams(ids),
+      ),
+  },
+  deleteDraft: {
+    writer: true,
+    call: (token, ids) =>
+      deleteDraft(v1Request("DELETE", `/api/v1/conversations/${ids.Conversation}/draft`, { token }), conversationParams(ids)),
   },
   getConversation: {
     call: (token, ids) => getConversation(v1Request("GET", `/api/v1/conversations/${ids.Conversation}`, { token }), conversationParams(ids)),

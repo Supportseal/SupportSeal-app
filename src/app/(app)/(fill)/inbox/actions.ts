@@ -39,6 +39,8 @@ export async function sendMessageAction(input: {
     body: input.body,
     kind: input.kind,
     attachmentIds: input.attachmentIds,
+    // The composer sends what it shows, which is the draft (draft-replies.md).
+    clearDraft: true,
   });
   if (!result.ok) return { error: result.error };
   if (input.kind === "AGENT") {

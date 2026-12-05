@@ -85,7 +85,8 @@ export async function GET(request: NextRequest) {
       const pollDb = realtimeDbPollEnabled();
       const untrack = trackVisitorStream(conversationId);
       const unsubscribe = subscribeToConversationEvents((event) => {
-        if (event.conversationId === conversationId) {
+        // A draft is dashboard-only: nothing for the visitor to fetch.
+        if (event.conversationId === conversationId && event.kind !== "draft") {
           // Low-latency wake for same-process writes; the tick covers the rest.
           void check();
         }

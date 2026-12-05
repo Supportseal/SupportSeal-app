@@ -349,6 +349,43 @@ neither does:
 curl -sS -X PATCH "$SUPPORTSEAL_URL/api/v1/conversations/$CONVERSATION_ID" -H "Authorization: Bearer $SUPPORTSEAL_TOKEN" -H "Content-Type: application/json" -d '{"status":"CLOSED","addTags":["billing"]}'
 ```
 
+### Draft a reply for a human to send
+
+Instead of answering the customer yourself, a token with
+`conversations:write` can leave a draft for a person to review. The
+Conversation then shows a **Draft** marker in the inbox and the text waits in
+the reply box, where a member edits it and presses Send. Nothing reaches the
+customer, so no `Idempotency-Key` is needed:
+
+```sh
+curl -sS -X PUT "$SUPPORTSEAL_URL/api/v1/conversations/$CONVERSATION_ID/draft" -H "Authorization: Bearer $SUPPORTSEAL_TOKEN" -H "Content-Type: application/json" -d '{"kind":"reply","body":"Thanks for the details. We reset the session on our side; please sign in again and tell us if it persists."}'
+```
+
+The answer is the stored draft. Each Conversation has one draft, shared by
+the Workspace: a `PUT` replaces whatever was there, including a member's unsent
+text, and sending from the dashboard deletes it.
+
+```json
+{
+  "conversationId": "e0a4b6c8-1d2f-4a35-9c7e-8b1d3f5a7c92",
+  "kind": "reply",
+  "body": "Thanks for the details. We reset the session on our side; please sign in again and tell us if it persists.",
+  "author": { "type": "token", "id": "c4e8a2f0-1b3d-4f5a-8e7c-6d9b0a2e4f81", "name": "Support agent" },
+  "createdAt": "2026-11-02T09:40:12.000Z",
+  "updatedAt": "2026-11-02T09:41:00.000Z"
+}
+```
+
+Read it back (or see what a member is typing; drafts autosave) with `GET`,
+which answers `404 not_found` when there is no draft, and discard it with
+`DELETE`, which answers `204` either way. `GET /api/v1/conversations?hasDraft=false`
+lists the Conversations still waiting for one.
+
+```sh
+curl -sS "$SUPPORTSEAL_URL/api/v1/conversations/$CONVERSATION_ID/draft" -H "Authorization: Bearer $SUPPORTSEAL_TOKEN"
+curl -sS -o /dev/null -w '%{http_code}\n' -X DELETE "$SUPPORTSEAL_URL/api/v1/conversations/$CONVERSATION_ID/draft" -H "Authorization: Bearer $SUPPORTSEAL_TOKEN"
+```
+
 ## 7. Work the inbox
 
 Step 6 assumed you already had `$CONVERSATION_ID`. A token with
@@ -378,6 +415,7 @@ curl -sS "$SUPPORTSEAL_URL/api/v1/conversations?status=OPEN&limit=2" \
       "subject": "Login issue",
       "lastMessageAt": "2026-11-02T09:41:00.000Z",
       "tags": ["billing"],
+      "hasDraft": false,
       "createdAt": "2026-11-01T08:12:00.000Z",
       "updatedAt": "2026-11-02T09:41:00.000Z"
     },
@@ -391,6 +429,7 @@ curl -sS "$SUPPORTSEAL_URL/api/v1/conversations?status=OPEN&limit=2" \
       "subject": null,
       "lastMessageAt": "2026-11-02T10:03:00.000Z",
       "tags": [],
+      "hasDraft": true,
       "createdAt": "2026-11-01T11:45:00.000Z",
       "updatedAt": "2026-11-02T10:03:00.000Z"
     }
@@ -720,7 +759,9 @@ human has created the token.
   form), then put the widget key in the snippet (step 5). To work the inbox:
   `GET /api/v1/conversations` (step 7) to find a Conversation,
   `GET /api/v1/conversations/{id}/messages` (step 7) to read the thread, then
-  `POST /api/v1/conversations/{id}/messages` (step 6) to reply.
+  `POST /api/v1/conversations/{id}/messages` (step 6) to reply, or
+  `PUT /api/v1/conversations/{id}/draft` (step 6) to leave a draft reply for a
+  human to review and send.
 - **Success:** `POST` returns `201`, `PATCH` and `GET` return `200`, the body's
   `domains` array contains every hostname you sent, and
   `GET $SUPPORTSEAL_URL/api/widget/config?key=<widgetKey>&host=<hostname>` returns
