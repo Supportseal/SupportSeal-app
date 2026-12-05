@@ -46,6 +46,8 @@ export function useDraftAutosave(input: {
   current: Snapshot;
   /** What the server held when the view mounted. */
   initial: Snapshot;
+  /** Its server `updatedAt` (ISO), null when there was no draft. */
+  initialAt: string | null;
   paused: boolean;
 }) {
   const { conversationId, current, paused } = input;
@@ -54,9 +56,13 @@ export function useDraftAutosave(input: {
   // a ref for the async writers.
   const [stored, setStoredState] = useState<Snapshot>(input.initial);
   const storedRef = useRef<Snapshot>(input.initial);
-  const setStored = useCallback((snapshot: Snapshot) => {
+  // Server time of the newest draft write this tab knows about; only a draft
+  // newer than this may replace the composer (ISO strings compare in order).
+  const [storedAt, setStoredAt] = useState<string | null>(input.initialAt);
+  const setStored = useCallback((snapshot: Snapshot, at?: string | null) => {
     storedRef.current = snapshot;
     setStoredState(snapshot);
+    if (at) setStoredAt((current) => (current === null || at > current ? at : current));
   }, []);
   const latestRef = useRef<Snapshot>(current);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -84,7 +90,8 @@ export function useDraftAutosave(input: {
         try {
           const response = await putDraft(id, snapshot, keepalive);
           if (!response.ok) throw new Error(String(response.status));
-          setStored(snapshot);
+          const answer = (await response.json().catch(() => null)) as { updatedAt?: string | null } | null;
+          setStored(snapshot, answer?.updatedAt ?? null);
           setStatus("saved");
           announceDraft(id, snapshot.body.trim() !== "");
         } catch {
@@ -158,12 +165,12 @@ export function useDraftAutosave(input: {
 
   /** Adopt a draft written elsewhere (another agent or an API token). */
   const adopt = useCallback(
-    (snapshot: Snapshot) => {
-      setStored(snapshot);
+    (snapshot: Snapshot, at: string) => {
+      setStored(snapshot, at);
       setStatus("idle");
     },
     [setStored],
   );
 
-  return { status, stored, settle, markCleared, adopt };
+  return { status, stored, storedAt, settle, markCleared, adopt };
 }

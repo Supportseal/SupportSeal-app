@@ -65,7 +65,7 @@ export async function saveDraft(input: {
   kind: DraftKind;
   body: string;
   author: DraftAuthor;
-}): Promise<{ ok: true; saved: boolean } | { ok: false; error: string }> {
+}): Promise<{ ok: true; saved: boolean; updatedAt: Date | null } | { ok: false; error: string }> {
   if (input.body.length > MAX_DRAFT_BODY) return { ok: false, error: "Draft is too long." };
   const conversation = await prisma.conversation.findFirst({
     where: { id: input.conversationId, workspaceId: input.workspaceId },
@@ -77,17 +77,16 @@ export async function saveDraft(input: {
     "userId" in input.author
       ? { authorUserId: input.author.userId, authorTokenId: null }
       : { authorUserId: null, authorTokenId: input.author.tokenId };
-  let saved = false;
   if (input.body.trim() === "") {
     await prisma.conversationDraft.deleteMany({ where: { conversationId: conversation.id } });
-  } else {
-    const data = { kind: input.kind, body: input.body, ...author };
-    await prisma.conversationDraft.upsert({
-      where: { conversationId: conversation.id },
-      create: { conversationId: conversation.id, ...data },
-      update: data,
-    });
-    saved = true;
+    return { ok: true, saved: false, updatedAt: null };
   }
-  return { ok: true, saved };
+  const data = { kind: input.kind, body: input.body, ...author };
+  const draft = await prisma.conversationDraft.upsert({
+    where: { conversationId: conversation.id },
+    create: { conversationId: conversation.id, ...data },
+    update: data,
+    select: { updatedAt: true },
+  });
+  return { ok: true, saved: true, updatedAt: draft.updatedAt };
 }

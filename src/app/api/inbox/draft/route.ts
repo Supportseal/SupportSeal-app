@@ -50,5 +50,8 @@ export async function PUT(request: NextRequest) {
     author: { userId: user.id },
   });
   if (!result.ok) return NextResponse.json({ error: result.error }, { status: 404 });
-  return NextResponse.json({ ok: true, saved: result.saved }, { headers: { "cache-control": "no-store" } });
+  return NextResponse.json(
+    { ok: true, saved: result.saved, updatedAt: result.updatedAt?.toISOString() ?? null },
+    { headers: { "cache-control": "no-store" } },
+  );
 }

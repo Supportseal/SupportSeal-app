@@ -60,12 +60,12 @@ beforeEach(async () => {
 describe("saveDraft (the composer's autosave)", () => {
   it("stores, replaces and, on a blank body, deletes the Conversation's one draft", async () => {
     const author = { userId: alpha.userId };
-    expect(await saveDraft({ workspaceId: alpha.workspaceId, conversationId, kind: "AGENT", body: "Hi th", author })).toEqual({ ok: true, saved: true });
-    expect(await saveDraft({ workspaceId: alpha.workspaceId, conversationId, kind: "NOTE", body: "Hi there", author })).toEqual({ ok: true, saved: true });
+    expect(await saveDraft({ workspaceId: alpha.workspaceId, conversationId, kind: "AGENT", body: "Hi th", author })).toMatchObject({ ok: true, saved: true });
+    expect(await saveDraft({ workspaceId: alpha.workspaceId, conversationId, kind: "NOTE", body: "Hi there", author })).toMatchObject({ ok: true, saved: true });
     expect(await db.prisma.conversationDraft.count({ where: { conversationId } })).toBe(1);
     expect(await draftRow()).toMatchObject({ kind: "NOTE", body: "Hi there", authorUserId: alpha.userId, authorTokenId: null });
 
-    expect(await saveDraft({ workspaceId: alpha.workspaceId, conversationId, kind: "AGENT", body: "  \n", author })).toEqual({ ok: true, saved: false });
+    expect(await saveDraft({ workspaceId: alpha.workspaceId, conversationId, kind: "AGENT", body: "  \n", author })).toEqual({ ok: true, saved: false, updatedAt: null });
     expect(await draftRow()).toBeNull();
   });
 
@@ -108,7 +108,10 @@ describe("PUT /api/inbox/draft (autosave route)", () => {
   it("saves as the signed-in member", async () => {
     const response = await put({ conversationId, kind: "AGENT", body: "From the composer" });
     expect(response.status).toBe(200);
-    expect(await draftRow()).toMatchObject({ body: "From the composer", authorUserId: alpha.userId });
+    const row = await draftRow();
+    expect(row).toMatchObject({ body: "From the composer", authorUserId: alpha.userId });
+    // The composer orders later refreshes against this server time.
+    expect(await response.json()).toEqual({ ok: true, saved: true, updatedAt: row!.updatedAt.toISOString() });
   });
 
   it("needs a session, a same-service Origin and a valid body", async () => {

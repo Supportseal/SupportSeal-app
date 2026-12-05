@@ -206,17 +206,24 @@ export function ConversationView({
     conversationId: conversation.id,
     current: { body, kind: draftKind },
     initial: storedDraft,
+    initialAt: draft?.updatedAt ?? null,
     paused: sending,
   });
   // A draft written elsewhere (another member, or an API token drafting for
-  // review) replaces the composer only while it holds no unsaved edits.
+  // review) replaces the composer only while it holds no unsaved edits, and
+  // only when it is newer than the last write this tab knows the server took
+  // (server timestamps on both sides), so a slow refresh carrying an older
+  // draft never overwrites newer text. A deletion elsewhere leaves the
+  // composer alone.
   const [seenDraftAt, setSeenDraftAt] = useState(draft?.updatedAt ?? null);
   if ((draft?.updatedAt ?? null) !== seenDraftAt) {
     setSeenDraftAt(draft?.updatedAt ?? null);
     const local = autosave.stored;
     const untouched = body === local.body && draftKind === local.kind;
-    if (untouched && storedDraft.body !== local.body) {
-      autosave.adopt(storedDraft);
+    const newer = draft !== null && (autosave.storedAt === null || draft.updatedAt > autosave.storedAt);
+    const differs = storedDraft.body !== local.body || storedDraft.kind !== local.kind;
+    if (draft !== null && newer && untouched && differs) {
+      autosave.adopt(storedDraft, draft.updatedAt);
       setBody(storedDraft.body);
       setMode(storedDraft.kind === "NOTE" ? "NOTE" : "REPLY");
     }
@@ -1071,7 +1078,6 @@ function DraftStatusLine({
         "flex min-w-0 items-center gap-1 truncate text-xs",
         status === "error" ? "text-danger" : "text-muted",
       )}
-      title={draft && status === "idle" ? new Date(draft.updatedAt).toLocaleString() : undefined}
     >
       <IconPencil className="size-3.5 shrink-0" aria-hidden />
       <span className="truncate">{text}</span>
