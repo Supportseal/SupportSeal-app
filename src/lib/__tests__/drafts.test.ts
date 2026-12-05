@@ -96,6 +96,24 @@ describe("sending from the composer", () => {
     expect((await addAgentMessage({ ctx, conversationId, body: "Draft", kind: "AGENT", clearDraft: true })).ok).toBe(true);
     expect(await draftRow()).toBeNull();
   });
+
+  it("reports a clear time that orders the deleted draft before it and any later draft after it", async () => {
+    const ctx = { workspace: { id: alpha.workspaceId }, user: { id: alpha.userId } };
+    const before = await saveDraft({ workspaceId: alpha.workspaceId, conversationId, kind: "AGENT", body: "Old", author: { userId: alpha.userId } });
+    const sent = await addAgentMessage({ ctx, conversationId, body: "Old", kind: "NOTE", clearDraft: true });
+    if (!sent.ok) throw new Error(sent.error);
+    expect(sent.draftClearedAt).toBeDefined();
+    const clearedAt = sent.draftClearedAt!;
+    // A read from before the send carries a draft older than the fence...
+    expect(before.ok && before.updatedAt!.toISOString() <= clearedAt).toBe(true);
+    // ...and a draft written after the delete is newer, so the composer adopts it.
+    await new Promise((resolve) => setTimeout(resolve, 2)); // timestamps have millisecond resolution
+    const after = await saveDraft({ workspaceId: alpha.workspaceId, conversationId, kind: "AGENT", body: "New", author: { userId: alpha.userId } });
+    expect(after.ok && after.updatedAt!.toISOString() > clearedAt).toBe(true);
+    // A send that leaves the draft alone reports no clear time.
+    const plain = await addAgentMessage({ ctx, conversationId, body: "Plain", kind: "NOTE" });
+    expect(plain.ok && plain.draftClearedAt).toBeUndefined();
+  });
 });
 
 describe("PUT /api/inbox/draft (autosave route)", () => {

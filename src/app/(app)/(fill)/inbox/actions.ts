@@ -43,8 +43,9 @@ export async function sendMessageAction(input: {
     clearDraft: true,
   });
   if (!result.ok) return { error: result.error };
-  // Server time the draft was deleted, so the composer ignores older reads.
-  const draftClearedAt = new Date().toISOString();
+  // Server time just before the draft was deleted, so the composer ignores
+  // reads from before the send but still adopts drafts written after it.
+  const draftClearedAt = result.draftClearedAt;
   if (input.kind === "AGENT") {
     const messageId = result.messageId;
     const workspaceId = ctx.workspace.id;
