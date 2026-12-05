@@ -676,7 +676,7 @@ curl --fail-with-body -sS -X POST "$SUPPORTSEAL_URL/api/products/$PRODUCT_ID/inb
 the dashboard, because enabling them records which person took on the
 disclosure duties, and a token is not a person. Rotating the form key and the
 identity secret are dashboard-only for now. Product responses carry the form
-key (it is public in your form's HTML) but never the identity secret.
+key (keep it on your server, see step 4) but never the identity secret.
 
 ## Errors
 
