@@ -32,7 +32,8 @@ type IdentitySecretProduct = {
 /**
  * Verified identity (issue #20): the per-Product server secret the host app
  * uses to sign identify() user ids. Unlike the widget and form keys this is
- * a real secret — shown only here, never in a page — so the "Verified" badge
+ * a real secret — shown only here and once in the opt-in `products:secrets`
+ * API rotate response, never in a public page — so the "Verified" badge
  * in the inbox means the user id was set by the host app's server, not typed
  * into a browser console.
  */

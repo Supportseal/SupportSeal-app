@@ -58,7 +58,9 @@ export function generateFormPublicKey(): string {
  * keys the identify() user-hash HMAC with this value. Unlike the widget
  * and form keys it is never embedded in a page or sent to a browser —
  * anyone holding it could prove any user id — so it is shown only in the
- * dashboard's Developer tab and rotates in one step.
+ * dashboard's Developer tab and, once, in the response of the opt-in
+ * `products:secrets` rotate endpoint (/api/v1/products/{id}/rotate-identity-secret).
+ * It rotates in one step.
  */
 export function generateIdentitySecret(): string {
   return `is_${randomBytes(32).toString("base64url")}`;
