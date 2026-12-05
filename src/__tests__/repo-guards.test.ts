@@ -81,6 +81,7 @@ describe("UI copy says what things do (no reassurance about what stays or is lef
           const value = node
             .getText(source)
             .replace(/(^|\s)\/\/ .*$/gm, "")
+            .replace(/&apos;|&#39;|\u2019/g, "'")
             .replace(/\s+/g, " ");
           const hit = PATTERNS.find((re) => re.test(value));
           if (hit) {
