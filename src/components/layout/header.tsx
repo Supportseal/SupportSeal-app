@@ -88,7 +88,7 @@ export function Header({
     if (result === "granted") await setNotifyEnabled(true);
     else if (result === "denied")
       toast.error("Desktop notifications are blocked in your browser settings.");
-    else toast.info("Desktop notifications stay off.");
+    else toast.info("Desktop notifications are off.");
   }
 
   return (

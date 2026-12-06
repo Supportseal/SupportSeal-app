@@ -98,7 +98,7 @@ function createAuth() {
             `Reset your password: ${url}`,
             ``,
             `This link expires in one hour and can only be used once.`,
-            `If you did not request this, you can ignore this email — your password stays unchanged.`,
+            `If you did not request this, you can ignore this email.`,
           ].join("\n"),
         });
         if (result.ok) {

@@ -126,7 +126,7 @@ function UsageBanner({ warning }: { warning: UsageWarning }) {
       {warning.limit !== null ? ` (limit ${warning.limit})` : ""} —{" "}
       {warning.pausesAfterGrace
         ? `chat and replies pause in ${days} unless you upgrade.`
-        : `customer messages keep flowing; grace ends in ${days}.`}{" "}
+        : `customer messages arrive as usual; grace ends in ${days}.`}{" "}
       <a href="/settings/billing" className="font-medium underline">
         {warning.pausesAfterGrace ? "Upgrade" : "Review usage"}
       </a>

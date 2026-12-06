@@ -75,7 +75,7 @@ export function EditTokenScopes({ tokenId, tokenName, scopes }: { tokenId: strin
           <DialogHeader>
             <DialogTitle>Edit permissions of &ldquo;{tokenName}&rdquo;</DialogTitle>
             <DialogDescription>
-              The token keeps working with the same secret. The new permissions apply from its next request.
+              The new permissions apply from the token&apos;s next request.
             </DialogDescription>
           </DialogHeader>
           <input type="hidden" name="tokenId" value={tokenId} />

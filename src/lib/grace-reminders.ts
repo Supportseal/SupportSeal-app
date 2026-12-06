@@ -60,7 +60,7 @@ export function graceReminderEmail(input: {
   const daysLeft = usage.plan.graceDays - graceDay;
   const paused = daysLeft <= 0;
   const cutoff = usage.graceEndsAt ? formatCutoff(usage.graceEndsAt) : "the end of your grace period";
-  const nothingLost = "Emails your customers send are still saved in your inbox, so nothing is lost.";
+  const emailsStillSaved = "Emails your customers send are still saved in your inbox.";
 
   if (paused) {
     const subject = `${workspaceName}: chat and replies are paused`;
@@ -68,7 +68,7 @@ export function graceReminderEmail(input: {
       headline: `${workspaceName}: chat and replies are paused`,
       paragraphs: [
         `${workspaceName} used ${used} conversations on the ${usage.plan.name} plan this month and its ${usage.plan.graceDays}-day grace period has ended.`,
-        `Your chat widget has stopped taking new messages and replies from the inbox are paused. ${nothingLost}`,
+        `Your chat widget has stopped taking new messages and replies from the inbox are paused. ${emailsStillSaved}`,
         `Upgrade to resume straight away. The pause stays until you do.`,
       ],
       cta: "Upgrade to resume",
@@ -83,7 +83,7 @@ export function graceReminderEmail(input: {
     headline: `${daysLeft} ${dayWord} left before chat and replies pause`,
     paragraphs: [
       `${workspaceName} is over its ${usage.plan.name} plan allowance: ${used} conversations used this month.`,
-      `On ${cutoff} your chat widget will stop taking new messages and replies from the inbox will pause until you upgrade. ${nothingLost}`,
+      `On ${cutoff} your chat widget will stop taking new messages and replies from the inbox will pause until you upgrade. ${emailsStillSaved}`,
       `Upgrading takes a minute and stops these reminders.`,
     ],
     cta: "Upgrade now",

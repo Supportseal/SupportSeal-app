@@ -72,8 +72,7 @@ export default async function BillingPage({
       <header>
         <h2 className="text-lg font-medium text-heading">Billing</h2>
         <p className="mt-1 text-muted">
-          You are charged for support volume: conversations count once, in the month they first
-          opened. Messages, replies and reopened threads never add to the count.
+          Each conversation counts once toward your plan, in the month it first opened.
         </p>
       </header>
 
@@ -138,9 +137,8 @@ export default async function BillingPage({
             </p>
           ) : usage.overLimit ? (
             <p className="rounded-md bg-warning-label px-3 py-2 text-sm text-warning">
-              You are over this period&apos;s included conversations. Customer messages keep
-              flowing — nothing is lost and nothing is auto-upgraded. The grace window
-              ({usage.graceRemainingDays} days) is a reminder to pick a plan.
+              You are over this period&apos;s included conversations. Customer messages arrive as
+              usual. If this volume continues, pick a plan with a higher allowance.
             </p>
           ) : null}
 

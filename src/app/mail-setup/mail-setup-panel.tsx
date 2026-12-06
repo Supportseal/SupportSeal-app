@@ -156,8 +156,7 @@ function VerifiedDomainCard({ productId, domain }: { productId: string; domain: 
       <p className="text-xs text-muted">
         If your DNS console appends your zone name automatically, enter each host without it.
         DNS changes may appear within minutes; cached records can take longer, depending on
-        your provider and their time to live (TTL). Try Verify records again later. This wait
-        only affects your custom mail domain, not the chat widget or your generated support address.
+        your provider and their time to live (TTL). Try Verify records again later.
       </p>
 
       <div aria-live="polite" className="space-y-2">
