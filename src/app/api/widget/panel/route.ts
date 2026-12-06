@@ -118,7 +118,7 @@ const PANEL_HTML = `<!doctype html>
   .hgroup { flex: 1; min-width: 0; }
   header h1 { font-size: 16px; font-weight: 650; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .status { display: flex; align-items: center; gap: 6px; font-size: 12.5px; opacity: .92; }
-  .dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: #3ddc97; box-shadow: 0 0 0 2px var(--on-accent-soft); }
+  .dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: #5ad17a; box-shadow: 0 0 0 2px var(--on-accent-soft); }
   .dot.away { background: #c9cdd0; }
   .pill { font-size: 11px; font-weight: 600; padding: 0 8px; border-radius: 999px; background: var(--on-accent-soft); }
   .iconbtn { flex: none; width: 34px; height: 34px; border: 0; border-radius: 10px; background: none; display: grid; place-items: center; transition: background-color .15s; }

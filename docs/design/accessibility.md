@@ -227,9 +227,9 @@ are similarly coalesced and do not interrupt host input.
 ## Contrast, themes, zoom and motion
 
 Use [brand.md](brand.md#contrast-verification) as the token baseline, not as
-proof of every rendered combination. Light primary is deep mint `#08765A`;
-signature mint `#3DDC97` belongs on the intended dark/decorative surfaces,
-not white text buttons on light backgrounds. Solid controls use contrast
+proof of every rendered combination. Light primary is seal-700 `#B93A22` and dark primary `#FF7F66`;
+signature seal red `#EA5A3F` (3.48:1 on white) belongs on the logo tile and
+ink surfaces, not white text buttons on light backgrounds. Solid controls use contrast
 tokens. Decorative divider tokens are not sufficient control boundaries.
 
 Measure normal text at 4.5:1, large text at 3:1, and meaningful control/state
@@ -246,7 +246,7 @@ keep the stored colour; choose readable black/white foregrounds and use a
 neutral contrasting border/focus outline where needed. Use the colour as an
 accent rather than low-contrast body text. Do not reject existing colours,
 silently rewrite saved branding or add new palette controls. Reuse the
-branding logo/name fallbacks and check white, black, bright mint and mid-tone
+branding logo/name fallbacks and check white, black, bright green and mid-tone
 Product colours in preview and the real widget.
 
 Support 200% text resizing and reflow at 320 CSS px width (also exercise
