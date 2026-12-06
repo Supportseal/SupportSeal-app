@@ -26,8 +26,8 @@ const OPTIONS: Array<{
     value: "AUTO",
     label: "Auto",
     description: "Live while someone on the team is in their business hours, Away otherwise",
-    selected: "data-[state=checked]:bg-primary data-[state=checked]:text-primary-contrast",
-    dot: "bg-primary",
+    selected: "data-[state=checked]:bg-info data-[state=checked]:text-info-contrast",
+    dot: "bg-info",
   },
   {
     value: "AWAY",
