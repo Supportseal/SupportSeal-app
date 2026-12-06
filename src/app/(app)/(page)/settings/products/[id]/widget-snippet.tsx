@@ -36,8 +36,8 @@ export function WidgetSnippet({
             the allowed domains, rate limits and Origin checks bound what a copy of it can do.
           </p>
         </div>
-        <div className="relative flex items-center gap-2 overflow-hidden rounded-md border border-ink-rule bg-brand-ink p-3 text-mint-100 dark:border-border">
-          <span aria-hidden className="absolute inset-x-0 top-0 h-0.5 bg-brand-mint" />
+        <div className="relative flex items-center gap-2 overflow-hidden rounded-md border border-ink-rule bg-brand-ink p-3 text-ink-text dark:border-border">
+          <span aria-hidden className="absolute inset-x-0 top-0 h-0.5 bg-brand-seal" />
           <pre className="min-w-0 flex-1 overflow-x-auto text-xs leading-relaxed">
             <code>{snippet}</code>
           </pre>
@@ -45,7 +45,7 @@ export function WidgetSnippet({
             type="button"
             variant="outline"
             size="sm"
-            className="border-mint-100/30 text-mint-100 hover:border-mint-100 hover:bg-transparent hover:text-white"
+            className="border-ink-text/30 text-ink-text hover:border-ink-text hover:bg-transparent hover:text-white"
             onClick={() => copy(snippet, "snippet")}
           >
             {copied === "snippet" ? <IconCheck className="size-4" /> : <IconCopy className="size-4" />}

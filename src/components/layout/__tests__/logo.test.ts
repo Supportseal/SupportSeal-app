@@ -29,16 +29,16 @@ describe("seal mark", () => {
     expect(read("public/brand/mark-dark.svg")).toBe(sealMarkSvg("dark"));
   });
 
-  it("keeps the mint tile in the favicon for every colour scheme (legible on dark tab bars)", () => {
+  it("keeps the seal-red tile in the favicon for every colour scheme (legible on dark tab bars)", () => {
     const icon = sealMarkSvg();
     expect(icon).not.toContain("prefers-color-scheme");
-    expect(icon).toMatch(/<rect[^>]*fill="#3ddc97"/);
+    expect(icon).toMatch(/<rect[^>]*fill="#ea5a3f"/);
   });
 
-  it("renders the dark-surface variant as an ink tile with a mint band", () => {
+  it("renders the dark-surface variant as an ink tile with a seal-red band", () => {
     const dark = sealMarkSvg("dark");
-    expect(dark).toMatch(/<rect[^>]*fill="#053b2a"/);
-    expect(dark).toContain('stroke="#3ddc97"');
+    expect(dark).toMatch(/<rect[^>]*fill="#15181a"/);
+    expect(dark).toContain('stroke="#ea5a3f"');
   });
 });
 

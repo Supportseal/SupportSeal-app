@@ -11,8 +11,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: `${brand.tagline}.`,
     start_url: "/inbox",
     display: "standalone",
-    background_color: "#f5f8f7",
-    theme_color: "#3ddc97",
+    background_color: "#f6f7f7",
+    theme_color: "#ea5a3f",
     icons: [
       { src: "/icon.svg", type: "image/svg+xml", sizes: "any", purpose: "any" },
       { src: "/icons/icon-192.png", type: "image/png", sizes: "192x192", purpose: "any" },

@@ -20,20 +20,20 @@ export type ThemeColorKey = (typeof TOKEN_KEYS)[number];
 export type ThemeColors = Record<ThemeColorKey, string>;
 
 const FALLBACK: ThemeColors = {
-  primary: "#08765a",
-  "primary-dark": "#06644c",
-  "primary-light": "#3ddc97",
+  primary: "#b93a22",
+  "primary-dark": "#9e301b",
+  "primary-light": "#ea5a3f",
   success: "#1e7b34",
-  danger: "#c42b2b",
+  danger: "#b0174a",
   warning: "#8f5500",
   info: "#0e6ba0",
-  secondary: "#5f6f69",
-  heading: "#15261f",
-  body: "#43544d",
-  muted: "#5f6f69",
-  border: "#dce5e1",
+  secondary: "#626a6f",
+  heading: "#16191b",
+  body: "#464c50",
+  muted: "#626a6f",
+  border: "#e0e3e5",
   surface: "#ffffff",
-  "body-bg": "#f5f8f7",
+  "body-bg": "#f6f7f7",
 };
 
 export function readCssVar(name: string, fallback = ""): string {

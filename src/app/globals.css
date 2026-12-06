@@ -4,9 +4,9 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme inline {
-  --color-brand-mint: var(--vx-brand-mint);
+  --color-brand-seal: var(--vx-brand-seal);
   --color-brand-ink: var(--vx-brand-ink);
-  --color-mint-100: var(--vx-mint-100);
+  --color-ink-text: var(--vx-ink-text);
   --color-ink-soft: var(--vx-ink-soft);
   --color-ink-rule: var(--vx-ink-rule);
   --color-logo-lead: var(--vx-logo-lead);

@@ -108,7 +108,7 @@ describe("admin allowance notifications (issue #15, FR-USE-02)", () => {
     expect(sent[0].text).not.toContain("!");
     // The styled part is table-based with an inline-styled upgrade button.
     expect(sent[0].html).toContain(`<a href="${billingUrl}" style="display:inline-block;padding:12px 22px;`);
-    expect(sent[0].html).toContain("background-color:#08765a");
+    expect(sent[0].html).toContain("background-color:#b93a22");
     expect(sent[0].html).not.toMatch(/<(img|script|link)\b|<style\b/u);
 
     // Same level again: deduped, no second email.
