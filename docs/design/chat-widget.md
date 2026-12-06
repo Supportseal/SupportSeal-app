@@ -107,8 +107,8 @@ preview mode used by onboarding and Product settings.
   differs from the dashboard on purpose). Attach button. Send button
   disabled when empty.
 - Messages: visitor bubbles right, in the Product colour with auto-contrast
-  text. Agent bubbles left, neutral: `#EFF4F2` with `#15261F` text
-  (14.2:1), the SupportSeal light surface-2 and heading values from
+  text. Agent bubbles left, neutral: `#F0F1F2` with `#16191B` text
+  (15.6:1), the SupportSeal light surface-2 and heading values from
   `brand.md`. The sender label is "{Product} Support", never the agent's
   name (*default*, see Decisions). Times on groups. Day separators.
 - **Email capture (optional, FR-CHAT-04)**: after the visitor's first

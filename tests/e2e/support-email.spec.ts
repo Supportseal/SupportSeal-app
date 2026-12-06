@@ -102,8 +102,8 @@ test.describe.serial("product support email", () => {
     });
     await expect(frame.locator("#awaySupport")).toContainText(`Write to ${supportEmail}`);
     // Informational, not an error: the muted token, never the danger red the
-    // shared .hint rule uses (light-scheme default: --muted #5f6f69).
-    await expect(frame.locator("#awaySupport")).toHaveCSS("color", "rgb(95, 111, 105)");
+    // shared .hint rule uses (light-scheme default: --muted #626a6f).
+    await expect(frame.locator("#awaySupport")).toHaveCSS("color", "rgb(98, 106, 111)");
 
     await frame.locator("#email").fill(supportEmail);
     await frame.locator("#message").fill("Testing as myself.");
