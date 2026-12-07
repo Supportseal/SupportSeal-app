@@ -89,9 +89,9 @@ const PANEL_HTML = `<!doctype html>
      inlined in px; --accent is always the Product colour. */
   :root {
     color-scheme: light;
-    --bg: #fff; --bg-2: #f5f8f7; --bubble: #eff4f2; --hover: #eaf1ee;
-    --heading: #15261f; --body: #43544d; --muted: #5f6f69;
-    --line: #dce5e1; --control: #7a8b85; --danger: #c42b2b; --danger-bg: #fdeaea;
+    --bg: #fff; --bg-2: #f6f7f7; --bubble: #f0f1f2; --hover: #eceeef;
+    --heading: #16191b; --body: #464c50; --muted: #626a6f;
+    --line: #e0e3e5; --control: #7c8489; --danger: #b0174a; --danger-bg: #fce8ee;
     --accent: #2563eb; --on-accent: #fff; --on-accent-soft: rgba(255,255,255,.2);
     --ring: var(--ring-light, #2563eb); --ring-soft: var(--ring-soft-light, rgba(37,99,235,.2));
     font-synthesis: none;
@@ -99,9 +99,9 @@ const PANEL_HTML = `<!doctype html>
   @media (prefers-color-scheme: dark) {
     :root {
       color-scheme: dark;
-      --bg: #16211d; --bg-2: #111a17; --bubble: #23312c; --hover: #23312c;
-      --heading: #e8f0ec; --body: #bdcbc5; --muted: #8fa19a;
-      --line: #2a3833; --control: #6b7d77; --danger: #ff8a80; --danger-bg: rgba(255,138,128,.14);
+      --bg: #181b1d; --bg-2: #141618; --bubble: #25292c; --hover: #25292c;
+      --heading: #eceeef; --body: #c3c8cb; --muted: #959ca0;
+      --line: #2b3033; --control: #6d7479; --danger: #ff8fb0; --danger-bg: rgba(255,143,176,.14);
       --ring: var(--ring-dark, #2563eb); --ring-soft: var(--ring-soft-dark, rgba(37,99,235,.3));
     }
   }
@@ -118,8 +118,8 @@ const PANEL_HTML = `<!doctype html>
   .hgroup { flex: 1; min-width: 0; }
   header h1 { font-size: 16px; font-weight: 650; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .status { display: flex; align-items: center; gap: 6px; font-size: 12.5px; opacity: .92; }
-  .dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: #3ddc97; box-shadow: 0 0 0 2px var(--on-accent-soft); }
-  .dot.away { background: #c5d0cc; }
+  .dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: #5ad17a; box-shadow: 0 0 0 2px var(--on-accent-soft); }
+  .dot.away { background: #c9cdd0; }
   .pill { font-size: 11px; font-weight: 600; padding: 0 8px; border-radius: 999px; background: var(--on-accent-soft); }
   .iconbtn { flex: none; width: 34px; height: 34px; border: 0; border-radius: 10px; background: none; display: grid; place-items: center; transition: background-color .15s; }
   .iconbtn:hover { background: var(--on-accent-soft); }
@@ -616,8 +616,8 @@ ${WIDGET_SOUND_JS}
     accent = /^#[0-9a-f]{6}$/i.test(data.color || '') ? data.color : accent;
     inkOnAccent = autoContrast(accent);
     var root = document.documentElement.style;
-    var ringLight = ringFor('#ffffff', '#15261f');
-    var ringDark = ringFor('#16211d', '#e8f0ec');
+    var ringLight = ringFor('#ffffff', '#16191b');
+    var ringDark = ringFor('#181b1d', '#eceeef');
     root.setProperty('--accent', accent);
     root.setProperty('--on-accent', inkOnAccent);
     root.setProperty('--on-accent-soft', inkOnAccent === '#000' ? 'rgba(0,0,0,.1)' : 'rgba(255,255,255,.2)');

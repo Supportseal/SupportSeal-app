@@ -154,11 +154,11 @@ const LOADER_JS = String.raw`
       '@media (max-width:639px){.launcher{bottom:16px;right:16px}}',
       '.launcher:hover{transform:scale(1.05);box-shadow:0 6px 28px rgba(21,38,31,.3)}',
       '.launcher:active{transform:scale(.95)}',
-      '.launcher:focus-visible{outline:none;box-shadow:0 0 0 3px #fff,0 0 0 5px #15261f}',
+      '.launcher:focus-visible{outline:none;box-shadow:0 0 0 3px #fff,0 0 0 5px #16191b}',
       '.launcher svg{position:absolute;width:26px;height:26px;transition:transform .16s ease,opacity .16s ease}',
       '.launcher .ic-x,.launcher.open .ic-chat{opacity:0;transform:rotate(-30deg) scale(.6)}',
       '.launcher.open .ic-x{opacity:1;transform:none}',
-      '.badge{position:absolute;top:-2px;right:-2px;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:#c42b2b;color:#fff;box-shadow:0 0 0 2px #fff;font:600 11px/20px system-ui,sans-serif;text-align:center;display:none}',
+      '.badge{position:absolute;top:-2px;right:-2px;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:#b0174a;color:#fff;box-shadow:0 0 0 2px #fff;font:600 11px/20px system-ui,sans-serif;text-align:center;display:none}',
       '.panel{opacity:0;visibility:hidden;transform:translateY(12px) scale(.98);transform-origin:bottom right;transition:opacity .16s ease,transform .16s ease,visibility 0s .16s}',
       '.panel.open{opacity:1;visibility:visible;transform:none;transition:opacity .16s ease,transform .16s ease}',
       '@media (prefers-reduced-motion:reduce){.launcher,.launcher svg,.panel,.panel.open{transition:none}}',
@@ -219,7 +219,7 @@ const LOADER_JS = String.raw`
   function positionPanel() {
     if (!frame) return;
     var dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-    var base = 'position:fixed;border:none;z-index:2147483001;background:' + (dark ? '#16211d' : '#fff') + ';';
+    var base = 'position:fixed;border:none;z-index:2147483001;background:' + (dark ? '#181b1d' : '#fff') + ';';
     frame.style.cssText = isMobile()
       ? base + 'inset:0;width:100%;height:100dvh'
       : base + 'bottom:92px;right:20px;width:380px;height:' + Math.min(640, window.innerHeight - 120) + 'px;border-radius:16px;box-shadow:0 12px 48px rgba(21,38,31,.22),0 2px 8px rgba(21,38,31,.08)';

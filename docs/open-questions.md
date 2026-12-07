@@ -23,7 +23,7 @@ design review list.
 | D6 | Who deletes Conversations and Products | **Resolved:** Admins only | FR-ACC-01; `design/conversation-view.md`, `product-settings.md` |
 | D14 | What a blocked sender sees (spam control, 2026-11-22) | **Resolved:** nothing. Their email is dropped without a bounce (recorded as IGNORED "sender blocked" on the delivery ledger), a contact-form post answers success with an unallocated-looking reference, and a widget send answers success with the thread as it was; nothing is stored or shown in the inbox | `design/conversation-view.md` |
 | D9 | Page URL capture | **Resolved:** the widget records the page URL automatically | FR-CTX-01/02; `design/chat-widget.md`, `conversation-view.md` |
-| D12 | Branding | **Resolved:** mint green; full palette, tokens and logo direction delegated to the design pass | `design/brand.md` |
+| D12 | Branding | **Resolved:** mint green, changed to wax-seal red on 2026-12-06; full palette, tokens and logo direction delegated to the design pass | `design/brand.md` |
 
 ### Defaults (the maintainer can override)
 
@@ -398,7 +398,7 @@ README.md's licence section links it.
 ## 6. Product name
 
 **Resolved (maintainer, 2026-09-25):** SupportSeal is the real product name. The
-brand is mint green; the palette, tokens and logo direction are in
+brand is wax-seal red (mint green until 2026-12-06); the palette, tokens and logo direction are in
 [design/brand.md](design/brand.md). The name stays centrally configured
 (`src/config/site.ts` → `brand.name`) rather than
 scattered through code, tables or templates. README.md and AGENTS.md now

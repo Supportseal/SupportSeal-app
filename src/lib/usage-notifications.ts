@@ -51,7 +51,7 @@ function escapeHtml(value: string): string {
     .replace(/'/gu, "&#39;");
 }
 
-const BRAND_GREEN = "#08765a";
+const BRAND_COLOR = "#b93a22";
 const FONT = "-apple-system,'Segoe UI',Helvetica,Arial,sans-serif";
 
 /**
@@ -83,7 +83,7 @@ export function renderNoticeEmail(input: {
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
 <tr><td style="padding:0 0 18px 0;font-family:${FONT};font-size:20px;line-height:28px;font-weight:600;color:#111827;">${escapeHtml(headline)}</td></tr>
 ${paragraphCells}
-<tr><td style="padding:6px 0 18px 0;"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td style="background-color:${BRAND_GREEN};border-radius:6px;"><a href="${escapeHtml(url)}" style="display:inline-block;padding:12px 22px;font-family:${FONT};font-size:16px;line-height:20px;font-weight:600;color:#ffffff;text-decoration:none;">${escapeHtml(cta)}</a></td></tr></table></td></tr>
+<tr><td style="padding:6px 0 18px 0;"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td style="background-color:${BRAND_COLOR};border-radius:6px;"><a href="${escapeHtml(url)}" style="display:inline-block;padding:12px 22px;font-family:${FONT};font-size:16px;line-height:20px;font-weight:600;color:#ffffff;text-decoration:none;">${escapeHtml(cta)}</a></td></tr></table></td></tr>
 <tr><td style="padding:0;font-family:${FONT};font-size:13px;line-height:20px;color:#6b7280;">Sent by ${escapeHtml(siteConfig.name)}. This address does not take replies.</td></tr>
 </table>
 </td></tr></table>

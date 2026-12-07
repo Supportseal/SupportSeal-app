@@ -60,8 +60,8 @@ secondary label button; primary "Continue").
      see this name in the chat widget and emails"). "Primary colour" as a
      `RadioGroup` of 8 preset swatches (`components/ui/radio-group.tsx`,
      custom swatch items, each with an accessible colour name). The presets
-     are the ones in `brand.md` (blue, violet, pink, red, orange, amber,
-     cyan, slate), chosen to stay clear of SupportSeal's own mint green;
+     are the ones in `brand.md` (blue, violet, pink, green, teal, amber,
+     cyan, slate), chosen to stay clear of SupportSeal's own red;
      blue `#2563EB` is preselected. Also a
      "Custom" hex `Input` with a colour preview square. A contrast warning
      appears if the colour is under 3:1 against white ("may be hard to see

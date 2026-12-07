@@ -12,13 +12,13 @@ JavaScript bundle). It reuses only token **values**, as its own
 small CSS custom-property set written in px so it ignores the host's root
 font size: the kit's radii (0.375/0.5rem → 6/8px) and the SupportSeal
 **light-mode** neutral and status values from `brand.md` (surface
-`#FFFFFF`, surface-2 `#EFF4F2`, heading `#15261F`, body `#43544D`, muted
-`#5F6F69`, control border `#7A8B85`, danger `#C42B2B`, success `#1E7B34`).
+`#FFFFFF`, surface-2 `#F0F1F2`, heading `#16191B`, body `#464C50`, muted
+`#626A6F`, control border `#7C8489`, danger `#B0174A`, success `#1E7B34`).
 The widget's accent is always the **Product** colour, never SupportSeal
-mint. The panel follows the visitor's `prefers-color-scheme`: in dark mode it
-uses the `brand.md` dark neutrals (surface `#16211D`, surface-2 `#111A17`,
-heading `#E8F0EC`, body `#BDCBC5`, muted `#8FA19A`), with the control border
-lifted to `#6B7D77` (3.8:1) and the Product colour unchanged (see
+red. The panel follows the visitor's `prefers-color-scheme`: in dark mode it
+uses the `brand.md` dark neutrals (surface `#181B1D`, surface-2 `#141618`,
+heading `#ECEEEF`, body `#C3C8CB`, muted `#959CA0`), with the control border
+lifted to `#6D7479` (3.6:1) and the Product colour unchanged (see
 open-questions.md, "Widget visual refresh").
 
 ## Scope
@@ -107,8 +107,8 @@ preview mode used by onboarding and Product settings.
   differs from the dashboard on purpose). Attach button. Send button
   disabled when empty.
 - Messages: visitor bubbles right, in the Product colour with auto-contrast
-  text. Agent bubbles left, neutral: `#EFF4F2` with `#15261F` text
-  (14.2:1), the SupportSeal light surface-2 and heading values from
+  text. Agent bubbles left, neutral: `#F0F1F2` with `#16191B` text
+  (15.6:1), the SupportSeal light surface-2 and heading values from
   `brand.md`. The sender label is "{Product} Support", never the agent's
   name (*default*, see Decisions). Times on groups. Day separators.
 - **Email capture (optional, FR-CHAT-04)**: after the visitor's first

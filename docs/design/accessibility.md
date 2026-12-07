@@ -12,7 +12,7 @@ choice the maintainer can override, not a recorded approval. Questions are index
 for complete SupportSeal-controlled web journeys in hosted and self-hosted
 modes. Keyboard and screen-reader users must be able to receive, find,
 understand and answer a support request without pointer assistance. Preserve
-the current information architecture, mint identity and compact inbox; fix
+the current information architecture, seal-red identity and compact inbox; fix
 semantics, interaction and presentation rather than redesigning the product.
 
 This is the accessibility slice in the [PRD Later sequence](../PRD.md#later-and-outside-scope):
@@ -50,7 +50,7 @@ record shipped V2 behaviour in the requirements documentation together.
 | [support-inbox.md](support-inbox.md); FR-INBOX-01/02 | Preserve list/link semantics, filters, status and Product identity. Clarify keyboard defaults, realtime focus stability and return paths below. |
 | [conversation-view.md](conversation-view.md); FR-INBOX-02/03, FR-EMAIL-03, FR-FILE-01 | Preserve reply/note separation, send keys, saved replies and pagination. Specify labels, announcements and failure recovery. |
 | `marketing-site.md` (the private `supportseal-marketing` repository) | Retain its WCAG 2.2 AA baseline, responsive structure, copy and hosting-mode decisions; include every shipped route in the audit. |
-| [brand.md](brand.md); FR-PROD-02 | Owns the app mint palette and `--vx-*` tokens. Measure rendered contrast; do not introduce a replacement palette. |
+| [brand.md](brand.md); FR-PROD-02 | Owns the app seal-red palette and `--vx-*` tokens. Measure rendered contrast; do not introduce a replacement palette. |
 | [V2 branding design](https://github.com/Supportseal/SupportSeal-app/blob/8a67ca3cef58ae98ccf4c81f31e5ad47a43f3cd2/docs/design/branding.md) | Read from `design/branding` at this revision; absent from this main baseline. Keep its Product logo, greeting, corner, fallback and decorative-image rules. Apply this accessibility contract when those controls ship; do not copy its model or reopen its scope. |
 | [chat-widget.md](chat-widget.md); FR-CHAT-01–05 | Preserve Shadow DOM launcher, iframe isolation, desktop non-modal/mobile modal distinction and Live/Away behaviour. Make the cross-document focus contract explicit. |
 | [app-shell.md](app-shell.md), [onboarding.md](onboarding.md), [product-settings.md](product-settings.md); FR-ACC-01, FR-PROD-01 | Shared landmarks, form errors, menus and dialogs; no role or onboarding-policy changes. |
@@ -227,9 +227,9 @@ are similarly coalesced and do not interrupt host input.
 ## Contrast, themes, zoom and motion
 
 Use [brand.md](brand.md#contrast-verification) as the token baseline, not as
-proof of every rendered combination. Light primary is deep mint `#08765A`;
-signature mint `#3DDC97` belongs on the intended dark/decorative surfaces,
-not white text buttons on light backgrounds. Solid controls use contrast
+proof of every rendered combination. Light primary is seal-700 `#B93A22` and dark primary `#FF7F66`;
+signature seal red `#EA5A3F` (3.48:1 on white) belongs on the logo tile and
+ink surfaces, not white text buttons on light backgrounds. Solid controls use contrast
 tokens. Decorative divider tokens are not sufficient control boundaries.
 
 Measure normal text at 4.5:1, large text at 3:1, and meaningful control/state
@@ -246,7 +246,7 @@ keep the stored colour; choose readable black/white foregrounds and use a
 neutral contrasting border/focus outline where needed. Use the colour as an
 accent rather than low-contrast body text. Do not reject existing colours,
 silently rewrite saved branding or add new palette controls. Reuse the
-branding logo/name fallbacks and check white, black, bright mint and mid-tone
+branding logo/name fallbacks and check white, black, bright green and mid-tone
 Product colours in preview and the real widget.
 
 Support 200% text resizing and reflow at 320 CSS px width (also exercise

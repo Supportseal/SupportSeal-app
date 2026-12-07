@@ -41,7 +41,7 @@ breadcrumb.
 ### New Product (`/settings/products/new`)
 
 The same form as onboarding steps 2–3 on one page: name, colour (the 8
-preset swatches from `brand.md`, which avoid SupportSeal mint, as a
+preset swatches from `brand.md`, which avoid SupportSeal red, as a
 `RadioGroup` plus custom hex, with advisory contrast warning
 under 3:1 against white), domains, localhost switch, and a live widget
 preview in the right column on `≥ lg`. On create, go to the Product's

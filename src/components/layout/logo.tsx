@@ -7,10 +7,10 @@ import { siteConfig } from "@/config/site";
 /**
  * SupportSeal mark (docs/design/brand.md, "Logo direction"), drawn on a
  * 64-unit grid so the 4-unit outline is 2px at 32px. Two variants:
- * - light: mint tile, white speech bubble with an ink outline (tail
+ * - light: seal-red tile, white speech bubble with an ink outline (tail
  *   bottom-left) holding a seal face;
  * - dark (for dark surfaces): ink tile, the same bubble scaled down inside a
- *   thick mint band.
+ *   thick seal-red band.
  * The markup is built once here for both the React mark and the standalone
  * SVGs; src/app/icon.svg and public/brand/mark-*.svg are `sealMarkSvg()`
  * verbatim (unit test).
@@ -22,30 +22,30 @@ const MARK = {
   nose: "M28.6 30.1c2.3-.8 4.5-.8 6.8 0 .9.3 1.2 1.3.6 2l-2.8 2.6c-.7.6-1.7.6-2.4 0L28 32.1c-.6-.7-.3-1.7.6-2Z",
   mouth: "M26.3 37.3c.9 1.4 2 2 3.1 2 1.4 0 2.6-1 2.6-3.2 0 2.2 1.2 3.2 2.6 3.2 1.1 0 2.2-.6 3.1-2",
   whiskers: "M15.8 34h5M16.2 37.6l4.6-1.1M43.2 34h5M43.2 36.5l4.6 1.1",
-  // Dark variant: bubble scaled about the centre; ink ring inside a mint band.
+  // Dark variant: bubble scaled about the centre; ink ring inside a seal-red band.
   darkScale: 0.74,
   darkRing: 3.4,
   darkBand: 13,
 } as const;
 
-type MarkColors = { mint: string; ink: string; bubble: string };
+type MarkColors = { seal: string; ink: string; bubble: string };
 
 /** Hex colours for standalone SVGs (favicon, rasterised icons, OG card). */
-const MARK_HEX: MarkColors = { mint: "#3ddc97", ink: "#053b2a", bubble: "#ffffff" };
+const MARK_HEX: MarkColors = { seal: "#ea5a3f", ink: "#15181a", bubble: "#ffffff" };
 
 /**
  * Wordmark tones per surface (brand.md, "Logo contrast"); mirrors the
  * --vx-logo-* tokens for standalone assets (brand card, lockup SVGs). Both
- * tones meet 4.5:1 on their surface: signature mint is too light for text on
- * white, so light surfaces take ink + deep mint.
+ * tones meet 4.5:1 on their surface: signature seal red is too light for text
+ * on white, so light surfaces take ink + deep seal red.
  */
 export const WORDMARK_HEX = {
-  light: { lead: "#053b2a", accent: "#08765a" },
-  dark: { lead: "#e8f0ec", accent: "#3ddc97" },
+  light: { lead: "#15181a", accent: "#b93a22" },
+  dark: { lead: "#eceeef", accent: "#ff7f66" },
 } as const;
 
 const TOKEN_COLORS: MarkColors = {
-  mint: "var(--vx-brand-mint)",
+  seal: "var(--vx-brand-seal)",
   ink: "var(--vx-brand-ink)",
   bubble: "#ffffff",
 };
@@ -61,7 +61,7 @@ function faceMarkup(c: MarkColors): string {
 function lightMarkup(c: MarkColors, className = ""): string {
   const cls = className ? ` class="${className}"` : "";
   return (
-    `<g${cls}><rect width="64" height="64" rx="${MARK.tileRadius}" fill="${c.mint}"/>` +
+    `<g${cls}><rect width="64" height="64" rx="${MARK.tileRadius}" fill="${c.seal}"/>` +
     `<path d="${MARK.bubble}" fill="${c.bubble}" stroke="${c.ink}" stroke-width="4" stroke-linejoin="round"/>` +
     `${faceMarkup(c)}</g>`
   );
@@ -73,7 +73,7 @@ function darkMarkup(c: MarkColors, className = ""): string {
   return (
     `<g${cls}><rect width="64" height="64" rx="${MARK.tileRadius}" fill="${c.ink}"/>` +
     `<g transform="translate(${offset} ${offset}) scale(${MARK.darkScale})">` +
-    `<path d="${MARK.bubble}" fill="none" stroke="${c.mint}" stroke-width="${MARK.darkBand}" stroke-linejoin="round"/>` +
+    `<path d="${MARK.bubble}" fill="none" stroke="${c.seal}" stroke-width="${MARK.darkBand}" stroke-linejoin="round"/>` +
     `<path d="${MARK.bubble}" fill="${c.bubble}" stroke="${c.ink}" stroke-width="${MARK.darkRing}" stroke-linejoin="round"/>` +
     `${faceMarkup(c)}</g></g>`
   );
@@ -97,10 +97,10 @@ export function SealMark({ size = 32, className }: { size?: number; className?: 
 }
 
 /**
- * Standalone SVG of the mark. The favicon (src/app/icon.svg) is the mint
+ * Standalone SVG of the mark. The favicon (src/app/icon.svg) is the seal-red
  * tile in every colour scheme: the ink tile of the dark variant is ~1:1
  * against dark tab bars and its banded bubble is too thin at 16px, while the
- * mint tile is ≥6.8:1 there and its ink outline ≥9.6:1 on light tab bars.
+ * seal-red tile is ≥3.4:1 there (WCAG 1.4.11) and its ink outline ≥13.6:1 on light tab bars.
  */
 export function sealMarkSvg(variant: "light" | "dark" = "light"): string {
   const body = variant === "light" ? lightMarkup(MARK_HEX) : darkMarkup(MARK_HEX);
@@ -134,7 +134,7 @@ export function Logo({
     // app, / from marketing), so prefetching it buys nothing.
     <Link href={href} prefetch={false} className={cn("flex items-center gap-2.5 overflow-hidden", className)}>
       <SealMark size={32} />
-      {/* Logotype tones (brand.md, "Logo contrast"): ink + deep mint on light, heading + signature mint on dark. */}
+      {/* Logotype tones (brand.md, "Logo contrast"): ink + deep seal red on light, heading + signature seal red on dark. */}
       <span
         className={cn(
           "min-w-0 truncate text-[1.375rem] font-bold tracking-[-0.02em] text-logo-lead transition-opacity",

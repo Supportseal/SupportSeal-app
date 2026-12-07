@@ -11,7 +11,7 @@ Status: design direction for the build thread. Grounded in [PRD](../PRD.md),
   Radix primitives, Tabler icons, Plus Jakarta Sans, `next-themes`, `cmdk`, `sonner`.
 - Colour: only through `--vx-*` tokens (`styles/tokens.css`, dark values on
   `.dark`). Product colours are data, never tokens (see "Product identity").
-- Brand: SupportSeal, mint green. `brand.md` defines the palette, the
+- Brand: SupportSeal, wax-seal red (mint green until 2026-12-06). `brand.md` defines the palette, the
   replacement `--vx-*` token values (the kit's original placeholder violet primary
   is removed), the required component adjustments and the logo direction.
   `config/site.ts` `siteConfig.name = "SupportSeal"` is the single source
@@ -233,4 +233,4 @@ See `docs/open-questions.md`, "Design decisions (2026-09-25)".
   Admins can change it.
 - **Saved replies**: *default:* all roles insert them; only Admins manage
   them.
-- **Brand**: SupportSeal, mint green (maintainer); tokens and logo in `brand.md`.
+- **Brand**: SupportSeal, wax-seal red (maintainer, 2026-12-06); tokens and logo in `brand.md`.
