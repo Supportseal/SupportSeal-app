@@ -1,5 +1,6 @@
-import { Prisma } from "@/generated/prisma/client";
+import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
+import { isUniqueViolation } from "@/lib/workspace-scope";
 import type { DeliveryState } from "@/lib/conversation-api";
 
 /**
@@ -40,10 +41,6 @@ type OutboxRow = {
   agentMessageId: string;
   toAddress: string;
 };
-
-function isUniqueViolation(error: unknown): boolean {
-  return error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002";
-}
 
 /**
  * Write the outbox intent for an emailed reply. Create-only: a row that
