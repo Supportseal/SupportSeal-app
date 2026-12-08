@@ -400,6 +400,155 @@ describe("conversation schemas vs the real serializers and zod bodies", () => {
   });
 });
 
+/**
+ * Issue #105: the same literal truth tables as Contact and Tag for the
+ * remaining response schemas. Field-name checks cannot see a published
+ * type, nullability or format drifting from what the serializers emit, and
+ * the example checks validate against zod shapes, not this spec. Each
+ * constraint below describes real output: ids from `@default(uuid())`
+ * columns are uuids, a dashboard user's id (better-auth) is not, and the
+ * Product limits are the ones `src/lib/products.ts` enforces on every write.
+ */
+describe("response schema constraints (issue #105)", () => {
+  const described = { description: expect.any(String) };
+  const nullableString = { type: ["string", "null"] };
+  const uuid = { type: "string", format: "uuid" };
+  const dateTime = { type: "string", format: "date-time" };
+
+  it("pins Product's published types, nullability and limits", () => {
+    expect(spec.components.schemas.Product, `Product constraints drifted from serializeProduct in src/lib/product-api.ts. ${SPEC_FIX}`).toEqual({
+      type: "object",
+      additionalProperties: false,
+      required: ["id", "name", "archived", "primaryColor", "supportEmail", "greeting", "domains", "widgetKey", "formKey", "inboundEmail", "escalation", "diagnosticsEnabled", "identityVerification"],
+      properties: {
+        id: { type: "string", ...described },
+        name: { type: "string", minLength: 1, maxLength: 60 },
+        archived: { type: "boolean", ...described },
+        primaryColor: { type: "string", pattern: "^#[0-9a-f]{6}$", ...described },
+        supportEmail: { ...nullableString, maxLength: 254, ...described },
+        greeting: { ...nullableString, maxLength: 240, ...described },
+        domains: { type: "array", items: { type: "string" }, ...described },
+        widgetKey: { type: "string", pattern: "^pk_[A-Za-z0-9_-]+$", ...described },
+        formKey: { ...nullableString, pattern: "^fk_[A-Za-z0-9_-]+$", ...described },
+        inboundEmail: { ...nullableString, ...described },
+        escalation: {
+          type: "object",
+          additionalProperties: false,
+          required: ["enabled", "afterMinutes"],
+          properties: { enabled: { type: "boolean", ...described }, afterMinutes: { type: "integer", ...described } },
+          ...described,
+        },
+        diagnosticsEnabled: { type: "boolean", ...described },
+        identityVerification: {
+          type: "object",
+          additionalProperties: false,
+          required: ["secretSet"],
+          properties: { secretSet: { type: "boolean", ...described } },
+          ...described,
+        },
+      },
+    });
+  });
+
+  it("the Product patterns match what products.ts generates and stores", () => {
+    const doc = spec.components.schemas.Product.properties;
+    // Keys are pk_/fk_ + base64url (products.ts); colours are lower-cased #rrggbb.
+    const key = `${Buffer.alloc(24, 255).toString("base64url")}`;
+    expect(new RegExp(doc.widgetKey.pattern).test(`pk_${key}`)).toBe(true);
+    expect(new RegExp(doc.formKey.pattern).test(`fk_${key}`)).toBe(true);
+    expect(new RegExp(doc.primaryColor.pattern).test("#7367f0")).toBe(true);
+  });
+
+  it("pins Conversation's published types, enums and formats", () => {
+    expect(spec.components.schemas.Conversation, `Conversation constraints drifted from serializeConversation in src/lib/conversation-api.ts. ${SPEC_FIX}`).toEqual({
+      type: "object",
+      additionalProperties: false,
+      required: ["id", "ticket", "productId", "contactId", "status", "channel", "subject", "lastMessageAt", "tags", "hasDraft", "createdAt", "updatedAt"],
+      properties: {
+        id: uuid,
+        ticket: { type: "string", examples: [expect.stringMatching(/^[A-Z]+-\d+$/u)] },
+        productId: uuid,
+        contactId: uuid,
+        status: { enum: ["OPEN", "PENDING", "CLOSED"] },
+        channel: { enum: ["CHAT", "EMAIL"], ...described },
+        subject: { ...nullableString, ...described },
+        lastMessageAt: { ...dateTime, ...described },
+        tags: { type: "array", items: { type: "string" } },
+        hasDraft: { type: "boolean", ...described },
+        createdAt: dateTime,
+        updatedAt: dateTime,
+      },
+    });
+  });
+
+  it("pins Message's published types, enums and formats, author and delivery included", () => {
+    expect(spec.components.schemas.Message, `Message constraints drifted from serializeMessage in src/lib/conversation-api.ts. ${SPEC_FIX}`).toEqual({
+      type: "object",
+      additionalProperties: false,
+      required: ["id", "conversationId", "kind", "body", "author", "attachments", "delivery", "createdAt"],
+      properties: {
+        id: uuid,
+        conversationId: uuid,
+        kind: { enum: ["customer", "reply", "note"], ...described },
+        body: { type: "string" },
+        author: {
+          type: "object",
+          additionalProperties: false,
+          // serializeMessage always emits id and name (null for a customer).
+          required: ["type", "id", "name"],
+          properties: {
+            type: { enum: ["customer", "user", "token"], ...described },
+            // No uuid format: a dashboard user's id comes from better-auth.
+            id: { ...nullableString, ...described },
+            name: nullableString,
+          },
+        },
+        attachments: { type: "array", items: { $ref: "#/components/schemas/Attachment" } },
+        delivery: {
+          type: "object",
+          additionalProperties: false,
+          required: ["state"],
+          properties: { state: { enum: ["queued", "sent", "failed", "not_applicable"], ...described } },
+        },
+        createdAt: dateTime,
+      },
+    });
+  });
+
+  it("pins Attachment's published types and formats", () => {
+    expect(spec.components.schemas.Attachment, `Attachment constraints drifted from serializeMessage in src/lib/conversation-api.ts. ${SPEC_FIX}`).toEqual({
+      type: "object",
+      additionalProperties: false,
+      required: ["id", "filename", "contentType", "size", "contentPath"],
+      properties: {
+        id: uuid,
+        filename: { type: "string" },
+        contentType: { type: "string" },
+        size: { type: "integer" },
+        contentPath: { type: "string", ...described },
+      },
+    });
+  });
+
+  it("a dashboard user's author id is not a uuid, so the spec must not claim one", () => {
+    const message = serializeMessage(
+      {
+        id: "m",
+        conversationId: "c",
+        kind: "AGENT",
+        body: "b",
+        createdAt: new Date(0),
+        author: { id: "Xk2pQ9vLr7TzWm4bNc8sYd1hFg6jKa3e", name: "Dana" },
+        authorToken: null,
+        attachments: [],
+      },
+      "sent",
+    );
+    expect(message.author).toEqual({ type: "user", id: "Xk2pQ9vLr7TzWm4bNc8sYd1hFg6jKa3e", name: "Dana" });
+    expect(spec.components.schemas.Message.properties.author.properties.id.format).toBeUndefined();
+  });
+});
+
 describe("contact schemas vs the real serializer", () => {
   it("Contact has exactly the fields serializeContact returns", () => {
     const contact = serializeContact({ id: "c", name: "Dana Fisher", email: "dana@example.test", blockedAt: null, createdAt: new Date(0) });
