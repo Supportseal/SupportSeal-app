@@ -6,11 +6,15 @@ name: OpenCode review
 # Runs on GitHub-hosted runners unless a RUNNER Actions variable says otherwise.
 # Comments never trigger a review (no issue_comment trigger on purpose).
 
+# One review per PR, of the finished work: a PR opened ready, reopened, or
+# marked ready (draft -> ready). Pushes do not trigger a review on purpose:
+# open the PR as a draft while working, mark it ready when done, and to have
+# fixes reviewed, convert it to draft and mark it ready again.
 on:
   pull_request:
-    types: [opened, reopened, synchronize, ready_for_review]
+    types: [opened, reopened, ready_for_review]
 
-# One review per PR at a time; a newer push cancels the superseded run.
+# One review per PR at a time; a newer trigger cancels the superseded run.
 concurrency:
   group: opencode-review-${{ github.event.pull_request.number }}
   cancel-in-progress: true
@@ -23,6 +27,7 @@ jobs:
     # API key. Others' PRs, forks and Dependabot never start a review.
     # pull_request (not pull_request_target) keeps the secret away from fork code.
     if: >-
+      !github.event.pull_request.draft &&
       github.event.pull_request.user.login == 'pietervw' &&
       github.event.pull_request.head.repo.full_name == github.repository
     permissions:
