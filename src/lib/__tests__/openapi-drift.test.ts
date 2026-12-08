@@ -814,7 +814,7 @@ const messageShape = z
     conversationId: z.uuid(),
     kind: z.enum(["customer", "reply", "note"]),
     body: z.string(),
-    author: z.strictObject({ type: z.enum(["customer", "user", "token"]), id: z.uuid().nullable(), name: z.string().nullable() }),
+    author: z.strictObject({ type: z.enum(["customer", "user", "token"]), id: z.string().min(1).nullable(), name: z.string().nullable() }),
     attachments: z.array(attachmentShape),
     delivery: z.strictObject({ state: z.enum(["queued", "sent", "failed", "not_applicable"]) }),
     createdAt: z.iso.datetime(),
@@ -845,7 +845,7 @@ const draftShape = z.strictObject({
   conversationId: z.uuid(),
   kind: z.enum(["reply", "note"]),
   body: z.string().min(1),
-  author: z.strictObject({ type: z.enum(["user", "token"]), id: z.uuid().nullable(), name: z.string().nullable() }),
+  author: z.strictObject({ type: z.enum(["user", "token"]), id: z.string().min(1).nullable(), name: z.string().nullable() }),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
 });

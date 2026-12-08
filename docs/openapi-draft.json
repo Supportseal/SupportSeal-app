@@ -1838,7 +1838,7 @@
                   "string",
                   "null"
                 ],
-                "format": "uuid"
+                "description": "A token id is a UUID; a dashboard user's id is an opaque string. Null for a customer, or when the author has since been deleted."
               },
               "name": {
                 "type": [
