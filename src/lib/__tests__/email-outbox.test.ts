@@ -112,6 +112,26 @@ describe("reply delivery outbox (issue #103)", () => {
     expect(rows.map((row) => row.status)).toEqual(["SENT"]);
   });
 
+  it("retries the SENT write after a database blip, so a delivered reply never goes stale", async () => {
+    const { conversationId, messageId } = await emailReply();
+    const { prisma } = await import("@/lib/prisma");
+    const { setTransportForTest } = await import("@/lib/email/outbound");
+    setTransportForTest({
+      sendMail: () => Promise.resolve({ messageId: "<reply@provider>", response: "ok" }),
+    } as never);
+    const upsert = vi.spyOn(prisma.emailDelivery, "upsert").mockRejectedValueOnce(new Error("connection reset"));
+    try {
+      const result = await deliverAgentReplyIfRouted({ workspaceId: ctx.workspace.id, conversationId, messageId });
+      expect(result.sent).toBe(true);
+      expect(upsert).toHaveBeenCalledTimes(2);
+    } finally {
+      upsert.mockRestore();
+      setTransportForTest(null);
+    }
+    const rows = await db.prisma.emailDelivery.findMany({ where: { agentMessageId: messageId } });
+    expect(rows.map((row) => row.status)).toEqual(["SENT"]);
+  });
+
   it("a PENDING row left open reads queued, then failed once stale", async () => {
     const { conversationId, messageId } = await emailReply();
     await recordOutboundPending(outboxRow(conversationId, messageId));

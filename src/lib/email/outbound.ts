@@ -174,16 +174,32 @@ export async function sendReplyEmail(input: {
       headers,
       attachments: input.message.attachments,
     });
-    try {
-      await recordDelivery(input, messageId, "SENT", input.note, input.message.to);
-    } catch {
-      // The customer already has the mail; never report this as FAILED.
-    }
+    // The customer already has the mail: never report this as FAILED. Retry the
+    // SENT write so a passing database blip does not leave the PENDING row to
+    // go stale and read as failed (issue #103).
+    await recordSentWithRetry(input, messageId);
     return { ok: true, providerMessageId: messageId, delivered: true };
   } catch (error) {
     const reason = error instanceof Error ? error.message : "send failed";
     await recordDelivery(input, null, "FAILED", reason, input.message.to).catch(() => undefined);
     return { ok: false, error: reason };
+  }
+}
+
+const SENT_WRITE_DELAYS_MS = [0, 250, 1000, 4000];
+
+async function recordSentWithRetry(
+  input: Parameters<typeof recordDelivery>[0] & { note?: string; message: { to: string } },
+  messageId: string | null,
+): Promise<void> {
+  for (const delay of SENT_WRITE_DELAYS_MS) {
+    if (delay > 0) await new Promise((resolve) => setTimeout(resolve, delay));
+    try {
+      await recordDelivery(input, messageId, "SENT", input.note, input.message.to);
+      return;
+    } catch {
+      // try again; after the last attempt the row stays PENDING (unconfirmed)
+    }
   }
 }
 

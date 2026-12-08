@@ -1157,7 +1157,7 @@
             "$ref": "#/components/responses/InternalError"
           }
         },
-        "description": "The thread an agent works, in the same Message shape `POST` returns. `delivery.state` is read from the Workspace's delivery ledger: an emailed reply reads `sent` or `failed`, or `queued` while its email has no recorded outcome yet (it reads `failed` once that has lasted 10 minutes, because the delivery stopped before sending), and everything else (a chat-only reply, a note, a customer message) reads `not_applicable`. The cursor is bound to this Workspace, this endpoint and this Conversation; `limit` and `cursor` behave exactly as on `GET /api/v1/conversations`.",
+        "description": "The thread an agent works, in the same Message shape `POST` returns. `delivery.state` is read from the Workspace's delivery ledger: an emailed reply reads `sent` or `failed`, or `queued` while its email has no recorded outcome yet (it reads `failed` once that has lasted 10 minutes: the outcome was never confirmed, so treat the reply as not delivered), and everything else (a chat-only reply, a note, a customer message) reads `not_applicable`. The cursor is bound to this Workspace, this endpoint and this Conversation; `limit` and `cursor` behave exactly as on `GET /api/v1/conversations`.",
         "security": [
           {
             "bearerAuth": []
@@ -3081,7 +3081,7 @@
                   "failed",
                   "not_applicable"
                 ],
-                "description": "`sent`: emailed to the customer. `not_applicable`: a chat-only reply or a note. `failed`: the email could not be sent. `queued`: the email has no recorded outcome yet (read API only; after 10 minutes it reads `failed`)."
+                "description": "`sent`: emailed to the customer. `not_applicable`: a chat-only reply or a note. `failed`: the email could not be sent, or (read API only) its outcome was never confirmed within 10 minutes. `queued`: the email has no recorded outcome yet (read API only; after 10 minutes it reads `failed`)."
               }
             },
             "additionalProperties": false,
