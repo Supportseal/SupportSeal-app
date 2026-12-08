@@ -614,6 +614,9 @@ enum EmailDeliveryStatus {
   SENT
   FAILED
   REJECTED
+  /// OUTBOUND only: a reply routed by email whose send has not recorded an
+  /// outcome yet (issue #103 outbox). Stale PENDING rows read as failed.
+  PENDING
 }
 
 model EmailDelivery {

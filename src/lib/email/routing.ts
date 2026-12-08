@@ -3,6 +3,7 @@ import { sendReplyEmail, replySubject } from "@/lib/email/outbound";
 import { notifyConversationEvent } from "@/lib/events";
 import { isOwnAddress } from "@/lib/email/loop-guard";
 import { isVisitorPresent } from "@/lib/visitor-presence";
+import { markOutboundCrashed, recordOutboundPending } from "@/lib/email/delivery";
 
 /**
  * Reply-channel routing (design default D5, FR-EMAIL-02):
@@ -43,14 +44,7 @@ export async function deliverAgentReplyIfRouted(input: {
   conversationId: string;
   messageId: string;
 }): Promise<{ routed: RoutingDecision; sent: boolean; error?: string }> {
-  const conversation = await prisma.conversation.findFirst({
-    where: { id: input.conversationId, workspaceId: input.workspaceId },
-    include: {
-      product: { select: { id: true, name: true, supportEmail: true, inboundEmail: true } },
-      contact: { select: { email: true } },
-      chatVisitors: { orderBy: { lastSeenAt: "desc" }, take: 1, select: { email: true, lastSeenAt: true } },
-    },
-  });
+  const conversation = await findConversation(input.workspaceId, input.conversationId);
   if (!conversation) return { routed: "chat-only", sent: false, error: "conversation not found" };
 
   const visitor = conversation.chatVisitors[0] ?? null;
@@ -68,6 +62,56 @@ export async function deliverAgentReplyIfRouted(input: {
     visitorStreamOpen: isVisitorPresent(conversation.id),
   });
 
+  // Outbox intent (issue #103): once the reply is routed by email, a PENDING
+  // ledger row exists before anything else can fail, so a crash between here
+  // and the send reads as undecided (`queued`, then failed once stale) rather
+  // than as a reply that never needed an email.
+  const outbox =
+    decision === "email" && knownEmail
+      ? {
+          workspaceId: input.workspaceId,
+          productId: conversation.product.id,
+          conversationId: conversation.id,
+          agentMessageId: input.messageId,
+          toAddress: knownEmail,
+        }
+      : null;
+  if (outbox) await recordOutboundPending(outbox);
+
+  try {
+    const result = await routeAndSend(input, conversation, decision, knownEmail);
+    if (outbox && !result.sent && result.error === "message not found") {
+      await markOutboundCrashed(outbox.agentMessageId, result.error);
+    }
+    return result;
+  } catch (error) {
+    if (outbox) {
+      const reason = error instanceof Error ? error.message : "delivery crashed";
+      await markOutboundCrashed(outbox.agentMessageId, reason);
+    }
+    throw error;
+  }
+}
+
+type RoutedConversation = NonNullable<Awaited<ReturnType<typeof findConversation>>>;
+
+function findConversation(workspaceId: string, conversationId: string) {
+  return prisma.conversation.findFirst({
+    where: { id: conversationId, workspaceId },
+    include: {
+      product: { select: { id: true, name: true, supportEmail: true, inboundEmail: true } },
+      contact: { select: { email: true } },
+      chatVisitors: { orderBy: { lastSeenAt: "desc" }, take: 1, select: { email: true, lastSeenAt: true } },
+    },
+  });
+}
+
+async function routeAndSend(
+  input: { workspaceId: string; conversationId: string; messageId: string },
+  conversation: RoutedConversation,
+  decision: RoutingDecision,
+  knownEmail: string | null,
+): Promise<{ routed: RoutingDecision; sent: boolean; error?: string }> {
   // Persist the actual channel decision (issue #128): the agent Message was
   // stored channel-less because this decision is what defines its channel.
   // Compare-and-set on channel: NULL so repeat deliveries never flip a

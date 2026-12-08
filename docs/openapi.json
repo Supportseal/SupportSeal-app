@@ -1157,7 +1157,7 @@
             "$ref": "#/components/responses/InternalError"
           }
         },
-        "description": "The thread an agent works, in the same Message shape `POST` returns. `delivery.state` is read from the Workspace's delivery ledger: an emailed reply reads `sent` or `failed`, and everything else (a chat-only reply, a note, a customer message) reads `not_applicable`. `queued` is reserved and not emitted yet. The cursor is bound to this Workspace, this endpoint and this Conversation; `limit` and `cursor` behave exactly as on `GET /api/v1/conversations`.",
+        "description": "The thread an agent works, in the same Message shape `POST` returns. `delivery.state` is read from the Workspace's delivery ledger: an emailed reply reads `sent` or `failed`, or `queued` while its email has no recorded outcome yet (it reads `failed` once that has lasted 10 minutes, because the delivery stopped before sending), and everything else (a chat-only reply, a note, a customer message) reads `not_applicable`. The cursor is bound to this Workspace, this endpoint and this Conversation; `limit` and `cursor` behave exactly as on `GET /api/v1/conversations`.",
         "security": [
           {
             "bearerAuth": []
@@ -1171,7 +1171,7 @@
         ],
         "summary": "Send a reply or add an internal note",
         "x-required-scope": "conversations:reply (kind=reply) or conversations:write (kind=note)",
-        "description": "A reply takes the dashboard's own path: the same service, the same routing (chat only, or email when the customer is not on the widget), the same Free-plan pause, and a reply to a Closed Conversation reopens it as `PENDING`. Notes never reach the customer and keep working during the pause. `Idempotency-Key` is required for a reply (400 without it) so a retry cannot email the customer twice, and optional for a note. The response carries the delivery outcome: `sent` (emailed), `not_applicable` (chat-only reply, or a note) or `failed` (the email could not be sent; the Message is stored and the failure is recorded on the dashboard's delivery ledger, so the request still succeeds). `queued` is reserved for asynchronous delivery and is not emitted yet. `savedReplyId` must name a Saved Reply of the Workspace (404 otherwise) but is only validated: the API never substitutes text and does not store the id, so send the final `body`. `Location` is the Conversation's Messages URL; a single-Message URL arrives with the read API. A reply to a Conversation whose Product is archived answers `409 conflict` and stores nothing (the customer's answer would bounce); notes, tags and status still work. A foreign or unknown `savedReplyId` or `attachmentIds` entry answers 404, like an unknown Conversation.",
+        "description": "A reply takes the dashboard's own path: the same service, the same routing (chat only, or email when the customer is not on the widget), the same Free-plan pause, and a reply to a Closed Conversation reopens it as `PENDING`. Notes never reach the customer and keep working during the pause. `Idempotency-Key` is required for a reply (400 without it) so a retry cannot email the customer twice, and optional for a note. The response carries the delivery outcome: `sent` (emailed), `not_applicable` (chat-only reply, or a note) or `failed` (the email could not be sent; the Message is stored and the failure is recorded on the dashboard's delivery ledger, so the request still succeeds). This response never carries `queued`; a later read of the thread can, while an email outcome is still unrecorded. `savedReplyId` must name a Saved Reply of the Workspace (404 otherwise) but is only validated: the API never substitutes text and does not store the id, so send the final `body`. `Location` is the Conversation's Messages URL; a single-Message URL arrives with the read API. A reply to a Conversation whose Product is archived answers `409 conflict` and stores nothing (the customer's answer would bounce); notes, tags and status still work. A foreign or unknown `savedReplyId` or `attachmentIds` entry answers 404, like an unknown Conversation.",
         "parameters": [
           {
             "name": "conversationId",
@@ -3079,7 +3079,7 @@
                   "failed",
                   "not_applicable"
                 ],
-                "description": "`sent`: emailed to the customer. `not_applicable`: a chat-only reply or a note. `failed`: the email could not be sent. `queued` is reserved and not emitted yet."
+                "description": "`sent`: emailed to the customer. `not_applicable`: a chat-only reply or a note. `failed`: the email could not be sent. `queued`: the email has no recorded outcome yet (read API only; after 10 minutes it reads `failed`)."
               }
             },
             "additionalProperties": false,

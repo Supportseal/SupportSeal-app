@@ -6,6 +6,7 @@ import { formatTicketRef, TICKET_PREFIX } from "@/lib/ticket";
 import { sendgridTransport } from "@/lib/email/providers/sendgrid";
 import { inboundDomain, managedSender } from "@/lib/email/addresses";
 import { outboundBlockReason, stampHeaders } from "@/lib/email/loop-guard";
+import { recordOutboundOutcome } from "@/lib/email/delivery";
 
 export { inboundDomain, managedSender };
 
@@ -193,21 +194,16 @@ async function recordDelivery(
   reason?: string,
   toAddress?: string,
 ): Promise<void> {
-  await prisma.emailDelivery.upsert({
-    where: { agentMessageId: input.agentMessageId },
-    create: {
+  await recordOutboundOutcome(
+    {
       workspaceId: input.workspaceId,
       productId: input.productId,
       conversationId: input.conversationId,
-      direction: "OUTBOUND",
-      status,
-      providerMessageId,
-      toAddress: toAddress ?? null,
-      reason: reason ?? null,
       agentMessageId: input.agentMessageId,
+      toAddress: toAddress ?? null,
     },
-    update: { status, providerMessageId, reason: reason ?? null },
-  });
+    { status, providerMessageId, reason: reason ?? null },
+  );
 }
 
 /** Rejection bounce for undeliverable inbound mail (FR-EMAIL-03). */
