@@ -67,6 +67,10 @@ this file keeps only what they cannot catch.
 
 ## PRs and deploy
 
+- Open a PR as a draft and mark it ready when the work is done: the OpenCode
+  review runs once, on ready, not on every push
+  (`.github/workflows/opencode-review.yml`). To have later fixes reviewed,
+  convert the PR to draft and mark it ready again.
 - Evaluate every review finding, human or automated, against requirements,
   tests and runtime behaviour; do not blindly apply suggestions.
 - One coherent idea per PR, under ~600 meaningful changed lines (over 1,000
