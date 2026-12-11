@@ -3,7 +3,8 @@
  * instead of surfacing it: a request that fails to connect, hangs past the
  * attempt timeout, or comes back as a gateway error is tried again after a
  * short wait. Anything the server itself answered (2xx, 4xx, a plain 500) is
- * returned as is, and the caller's own abort always wins immediately.
+ * returned, a 2xx with its body already read (so a stall mid-body counts as a
+ * failed attempt), and the caller's own abort always wins immediately.
  *
  * Never use it for writes: a timed-out attempt may still have reached the
  * server.
@@ -49,21 +50,34 @@ export async function fetchWithRetry(
   for (let attempt = 0; ; attempt += 1) {
     signal?.throwIfAborted();
     const last = attempt >= retryDelaysMs.length;
-    const timeout = new AbortController();
+    // One controller per attempt, aborted by its timeout or by the caller.
+    // (`AbortSignal.any` would do this, but Safari only has it from 17.4.)
+    const controller = new AbortController();
+    const onCallerAbort = () => controller.abort(signal!.reason);
+    signal?.addEventListener("abort", onCallerAbort, { once: true });
     const timer = setTimeout(
-      () => timeout.abort(new DOMException("The request timed out", "TimeoutError")),
+      () => controller.abort(new DOMException("The request timed out", "TimeoutError")),
       attemptTimeoutMs,
     );
     try {
-      const response = await fetchImpl(input, {
-        signal: signal ? AbortSignal.any([signal, timeout.signal]) : timeout.signal,
-      });
-      if (last || !isGatewayError(response.status)) return response;
+      const response = await fetchImpl(input, { signal: controller.signal });
+      if (last || !isGatewayError(response.status)) {
+        if (!response.ok || response.body === null) return response;
+        // Headers can arrive before a stall: read the body inside the attempt
+        // so the timeout and the retries cover it too.
+        const body = await response.arrayBuffer();
+        return new Response(body, {
+          status: response.status,
+          statusText: response.statusText,
+          headers: response.headers,
+        });
+      }
     } catch (error) {
       // The caller gave up (filters changed, unmounted): not a failure to retry.
       if (signal?.aborted || last) throw error;
     } finally {
       clearTimeout(timer);
+      signal?.removeEventListener("abort", onCallerAbort);
     }
     await abortableSleep(retryDelaysMs[attempt], signal);
   }

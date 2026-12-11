@@ -79,6 +79,46 @@ describe("fetchWithRetry", () => {
     expect(fetchImpl).toHaveBeenCalledTimes(2);
   });
 
+  it("rejects with the timeout once the final attempt hangs too", async () => {
+    const fetchImpl = vi.fn().mockImplementation(hang);
+    const result = fetchWithRetry("/api/inbox", { fetchImpl, attemptTimeoutMs: 1_000, retryDelaysMs: [10, 10] });
+    const assertion = expect(result).rejects.toMatchObject({ name: "TimeoutError" });
+    await vi.advanceTimersByTimeAsync(3 * 1_000 + 20);
+    await assertion;
+    expect(fetchImpl).toHaveBeenCalledTimes(3);
+  });
+
+  it("treats a body that stalls after the headers as a failed attempt", async () => {
+    // Headers arrive, then the stream hangs until the attempt is aborted.
+    const stalledBody = (_input: unknown, init?: RequestInit) =>
+      Promise.resolve(new Response(new ReadableStream({
+        start(controller) {
+          init?.signal?.addEventListener("abort", () => controller.error(init.signal!.reason), { once: true });
+        },
+      }), { status: 200 }));
+    const fetchImpl = vi.fn()
+      .mockImplementationOnce(stalledBody)
+      .mockResolvedValueOnce(new Response('{"items":[1]}', { status: 200 }));
+    const result = fetchWithRetry("/api/inbox", { fetchImpl, attemptTimeoutMs: 5_000, retryDelaysMs: [100] });
+    await vi.advanceTimersByTimeAsync(5_100);
+    await expect((await result).json()).resolves.toEqual({ items: [1] });
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+  });
+
+  it("works where AbortSignal.any does not exist (Safari before 17.4)", async () => {
+    const any = AbortSignal.any;
+    // @ts-expect-error simulate the older browser
+    delete AbortSignal.any;
+    try {
+      const fetchImpl = vi.fn().mockResolvedValueOnce(ok());
+      const response = await fetchWithRetry("/api/inbox", { fetchImpl, signal: new AbortController().signal });
+      expect(response.status).toBe(200);
+      expect(fetchImpl).toHaveBeenCalledTimes(1);
+    } finally {
+      AbortSignal.any = any;
+    }
+  });
+
   it("stops at once when the caller aborts mid-request, without retrying", async () => {
     const controller = new AbortController();
     const fetchImpl = vi.fn().mockImplementation(hang);
