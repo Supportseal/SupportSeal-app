@@ -27,6 +27,7 @@ import {
   noteConversationStatus,
   publishVisibleConversations,
 } from "@/lib/inbox-advance";
+import { fetchWithRetry } from "@/lib/fetch-retry";
 import { InboxListClient } from "@/lib/inbox-list-client";
 import { connectInboxStream } from "@/lib/inbox-stream-client";
 import { broadcastNotifyKick } from "@/lib/notifications/client";
@@ -139,7 +140,8 @@ export function ListPane() {
         clientRef.current?.cancel();
         filtersRef.current = filters;
         clientRef.current = new InboxListClient(async (cursor, signal) => {
-          const response = await fetch(inboxListQuery({ status, product, q, cursor }), { signal });
+          // A brief network stall should not put an error in front of the agent.
+          const response = await fetchWithRetry(inboxListQuery({ status, product, q, cursor }), { signal });
           if (!response.ok) throw new Error("Couldn't load conversations");
           return (await response.json()) as InboxResponse;
         }, setListState, () => selectedIdRef.current);
