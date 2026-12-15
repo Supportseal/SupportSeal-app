@@ -31,12 +31,34 @@ every send (agent replies, bounces, system mail, password resets): one SES v2
 ## Inbound
 
 SendGrid Inbound Parse (MX for `supportseal.app`) stops on the same day.
-The replacement is a separate change: Cloudflare Email Routing with an Email
-Worker that posts each message to `/api/email/inbound` (no S3, SNS or extra
-IAM), or SES receiving in ap-southeast-2 as the fallback option. Move the MX a
-day or two before the SendGrid cancellation and test with real replies from
-Gmail and Outlook. If inbound is not ready in time, keep SendGrid open for
-inbound only.
+Hosted inbound moves to Cloudflare Email Routing, because `supportseal.app` is
+already a Cloudflare zone: a catch-all rule sends every message to the Email
+Worker in [`workers/inbound-email`](../workers/inbound-email/README.md), which
+posts it unparsed to `/api/email/inbound` as `message/rfc822`. The app parses
+it (postal-mime) into the same shape as SendGrid's fields, so routing,
+threading, attachments and the loop guard work as before. Cloudflare runs the
+Worker once per recipient: two addresses of one Product still dedupe by
+Message-ID, but a mail sent to two different Products now opens a conversation
+in each. The app answers 422 only for mail it can never process (no usable
+sender, over the parser's limits), which the Worker bounces; any other failure
+is thrown, and Cloudflare answers the sender with a temporary error so it
+retries.
+
+Why not SES receiving: it needs a receipt rule set, an S3 bucket, an SNS topic
+with signature checks and S3 read keys in the app, and an extra AWS
+verification per receiving domain. Cloudflare needs none of that.
+
+Neither option accepts mail for a customer's own domain without per-domain
+work: Cloudflare only receives for its own zones, and SES only for domains
+verified in the account. A Product with a verified custom mail domain whose MX
+points at `mx.sendgrid.net` must forward to its generated `product_…@`
+address instead.
+
+Order: deploy the Worker, enable Email Routing (MX moves to
+`route1/2/3.mx.cloudflare.net`; merge its SPF include into the existing
+record), add the catch-all rule, then test real replies from Gmail and Outlook,
+a day or two before the SendGrid cancellation. If that isn't done in time, keep
+SendGrid open for inbound only.
 
 ## AWS setup (shared account, ap-southeast-2)
 
