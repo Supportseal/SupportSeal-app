@@ -639,6 +639,45 @@ describe("inbound webhook route", () => {
     expect(await db.prisma.conversation.count()).toBe(1);
   });
 
+  it("accepts a raw message/rfc822 post routed by the envelope recipient (Cloudflare Email Worker)", async () => {
+    const raw = [
+      "From: Sam Rivera <sam@fastmail.dev>",
+      "To: support@acme.com",
+      "Subject: Invoice question",
+      "Message-ID: <raw@sender>",
+      "Content-Type: text/plain; charset=utf-8",
+      "",
+      "Hi, my invoice PDF is missing the tax line.",
+      "",
+    ].join("\r\n");
+    const post = (secret: string) =>
+      inboundPost(
+        new NextRequest("http://localhost:3000/api/email/inbound", {
+          method: "POST",
+          headers: {
+            "content-type": "message/rfc822",
+            [INBOUND_HEADER]: secret,
+            "x-supportseal-envelope-to": productInbound,
+          },
+          body: raw,
+        }),
+      );
+    expect((await post("wrong")).status).toBe(401);
+    const noSender = await inboundPost(
+      new NextRequest("http://localhost:3000/api/email/inbound", {
+        method: "POST",
+        headers: { "content-type": "message/rfc822", [INBOUND_HEADER]: "test-secret" },
+        body: raw.replace(/^From: .*\r\n/u, ""),
+      }),
+    );
+    expect(noSender.status).toBe(422);
+    const response = await post("test-secret");
+    expect(response.status).toBe(200);
+    const conversation = await db.prisma.conversation.findFirstOrThrow();
+    expect(conversation.emailMessageId).toBe("<raw@sender>");
+    expect(conversation.productId).toBe(productId);
+  });
+
   it("ignores a returning copy of our own SES mail, whichever Product sent it", async () => {
     const other = await db.prisma.product.create({
       data: { workspaceId, name: "Beta SaaS", widgetPublicKey: "pk_inboundtest_b", inboundEmail: "product_b@inbound.localhost" },

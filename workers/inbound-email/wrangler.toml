@@ -1,0 +1,8 @@
+# Cloudflare Email Worker for SupportSeal inbound mail. Setup: README.md.
+name = "supportseal-inbound-email"
+main = "index.ts"
+compatibility_date = "2026-12-01"
+
+[vars]
+INBOUND_URL = "https://dashboard.supportseal.app/api/email/inbound"
+# INBOUND_WEBHOOK_SECRET: `npx wrangler secret put INBOUND_WEBHOOK_SECRET`
