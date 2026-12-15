@@ -25,7 +25,8 @@ every send (agent replies, bounces, system mail, password resets): one SES v2
   and long `References` keep their newest ids, so an odd inbound Message-ID
   cannot fail an agent reply. AWS account ids and ARNs are redacted from
   failure reasons shown to agents.
-- Attachments go as base64 parts (SES limit: 40 MB per message).
+- Attachments go as base64 parts. The SES API v2 limit is 40 MB per message
+  after base64 encoding, so about 30 MB of files (SendGrid allowed 30 MB).
 
 ## Inbound
 
@@ -52,6 +53,9 @@ inbound only.
 
 ## Cutover (Coolify, hosted only)
 
+0. Before the switch, the published subprocessor list on `supportseal.app`
+   names Amazon Web Services (Amazon SES, Sydney) for hosted email, and
+   [open-questions.md](open-questions.md) section 8 records the change.
 1. `aws sesv2 get-email-identity --email-identity supportseal.app --region ap-southeast-2`
    shows `VerifiedForSendingStatus: true`, and
    `aws sesv2 get-configuration-set --configuration-set-name supportseal --region ap-southeast-2`
