@@ -67,6 +67,18 @@ describe("register page", () => {
       await RegisterPage({ searchParams: Promise.resolve({ plan: "pro", interval: "year" }) }),
     );
     expect(markup).toContain("You picked Pro (annual).");
+    expect(markup).not.toContain("data-free-plan-note");
+  });
+
+  it("says hosted sign-up is free and needs no card", async () => {
+    vi.stubEnv("HOSTED_MODE", "1");
+    const markup = await render();
+    expect(markup).toContain("Free for 100 conversations a month. No card needed.");
+  });
+
+  it("leaves the hosted Free allowance off a self-hosted sign-up page", async () => {
+    vi.stubEnv("HOSTED_MODE", "");
+    expect(await render()).not.toContain("data-free-plan-note");
   });
 
   it("ignores a plan on a self-hosted installation, which has no billing", async () => {

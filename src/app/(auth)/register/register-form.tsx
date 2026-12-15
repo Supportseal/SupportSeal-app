@@ -55,11 +55,14 @@ function rememberPlanIntent(planIntent: PlanIntent | null) {
 export function RegisterForm({
   legalLinks = [],
   planIntent = null,
+  freePlanNote = null,
   providers = [],
   socialError = null,
 }: {
   legalLinks?: LegalLink[];
   planIntent?: PlanIntent | null;
+  /** Hosted only: what the Free plan includes, shown above the form. */
+  freePlanNote?: string | null;
   providers?: SocialProvider[];
   socialError?: { code: string; provider: SocialProvider } | null;
 }) {
@@ -146,6 +149,10 @@ export function RegisterForm({
           <p className="-mt-3 mb-6 rounded-md bg-primary-label px-3 py-2 text-sm text-heading" data-plan-intent="">
             You picked {PLAN_LABELS[planIntent.plan]} ({planIntent.interval === "year" ? "annual" : "monthly"}).
             Create your account and Workspace, then finish checkout.
+          </p>
+        ) : freePlanNote ? (
+          <p className="-mt-3 mb-6 text-sm font-medium text-heading" data-free-plan-note="">
+            {freePlanNote}
           </p>
         ) : null}
         {socialError ? (

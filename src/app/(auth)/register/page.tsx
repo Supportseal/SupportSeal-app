@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 
 import { publicLegalLinks } from "@/config/legal";
+import { formatCount, PLANS } from "@/config/pricing";
 import { siteConfig } from "@/config/site";
 import { isHostedMode } from "@/lib/hosting";
 import { parsePlanIntent, planCheckoutPath, planOnboardingPath } from "@/lib/plan-intent";
@@ -60,10 +61,18 @@ export default async function RegisterPage({
     }
     return <RegisterForm providers={providers} socialError={socialError} />;
   }
+  // Hosted sign-up starts on Free and never asks for a card; say so where
+  // the visitor decides. A picked paid plan has its own notice instead.
+  const freeConversations = PLANS.free.monthlyConversations;
+  const freePlanNote =
+    planIntent || freeConversations === null
+      ? null
+      : `Free for ${formatCount(freeConversations)} conversations a month. No card needed.`;
   return (
     <RegisterForm
       legalLinks={publicLegalLinks()}
       planIntent={planIntent}
+      freePlanNote={freePlanNote}
       providers={providers}
       socialError={socialError}
     />
