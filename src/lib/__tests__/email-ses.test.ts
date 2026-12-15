@@ -151,14 +151,14 @@ describe("sesTransport", () => {
         new Response(
           JSON.stringify({
             message:
-              "User: arn:aws:iam::841460342220:user/supportseal-ses-sender is not authorized to perform: ses:SendEmail on resource: arn:aws:ses:ap-southeast-2:841460342220:identity/supportseal.app",
+              "User: arn:aws:iam::123456789012:user/supportseal-ses-sender is not authorized to perform: ses:SendEmail on resource: arn:aws:ses:ap-southeast-2:123456789012:identity/supportseal.app",
           }),
           { status: 403, headers: { "x-amzn-errortype": "AccessDeniedException" } },
         ),
     );
     const error = await sesTransport(env, denied as unknown as typeof fetch)!.send(reply).catch((e: Error) => e);
     expect(String(error)).toContain("ses send failed (403 AccessDeniedException): User: [arn] is not authorized");
-    expect(String(error)).not.toMatch(/841460342220|supportseal-ses-sender/u);
+    expect(String(error)).not.toMatch(/123456789012|supportseal-ses-sender/u);
     const neverCalled = vi.fn();
     await expect(
       sesTransport({ ...env, SES_CONFIGURATION_SET: "" }, neverCalled as unknown as typeof fetch)!.send(reply),
