@@ -3,6 +3,7 @@ import nodemailer, { type Transporter } from "nodemailer";
 import { prisma } from "@/lib/prisma";
 import { siteConfig } from "@/config/site";
 import { formatTicketRef, TICKET_PREFIX } from "@/lib/ticket";
+import { sesConfigured, sesSelected, sesTransport } from "@/lib/email/providers/ses";
 import { sendgridTransport } from "@/lib/email/providers/sendgrid";
 import { inboundDomain, managedSender } from "@/lib/email/addresses";
 import { outboundBlockReason, stampHeaders } from "@/lib/email/loop-guard";
@@ -13,10 +14,11 @@ export { inboundDomain, managedSender };
  * Outbound email (ADR-0004, FR-EMAIL-02/03). Replies go out via the managed
  * sender "{Product} Support <no-reply@…>" with a Reply-To that routes back to
  * the conversation's reply token, so customers stay in the thread. Delivery
- * is provider-neutral: SendGrid (SENDGRID_API_KEY, the hosted provider)
- * takes precedence, then SMTP via SMTP_URL (self-hosters bring their own
- * provider); with neither, every send is recorded but not delivered (dev
- * mode). Self-hosted mode never requires SendGrid.
+ * is provider-neutral: Amazon SES (EMAIL_PROVIDER=ses, the hosted provider)
+ * takes precedence, then SendGrid (SENDGRID_API_KEY, until it is removed),
+ * then SMTP via SMTP_URL (self-hosters bring their own provider); with none,
+ * every send is recorded but not delivered (dev mode). Self-hosted mode never
+ * requires SES or SendGrid.
  */
 
 /**
@@ -34,7 +36,7 @@ export type OutboundPayload = {
   attachments?: Array<{ filename: string; contentType: string; content: Buffer }>;
 };
 
-/** A provider transport behind the outbound boundary (SendGrid, SMTP, …). */
+/** A provider transport behind the outbound boundary (SES, SendGrid, SMTP, …). */
 export type OutboundTransport = {
   send(payload: OutboundPayload): Promise<{ messageId: string | null }>;
 };
@@ -97,10 +99,13 @@ function nodemailerTransport(transport: Transporter): OutboundTransport {
 }
 
 function getTransport(): OutboundTransport | null {
-  // Test-injected transport wins; then SendGrid (hosted provider); then SMTP.
+  // Test-injected transport wins; then Amazon SES when EMAIL_PROVIDER=ses
+  // (hosted provider, never falls back); then SendGrid; then SMTP.
   if (globalForTransport.__supportsealTransport) {
     return nodemailerTransport(globalForTransport.__supportsealTransport);
   }
+  const ses = sesTransport();
+  if (ses) return ses;
   const sendgrid = sendgridTransport();
   if (sendgrid) return sendgrid;
   const smtpUrl = process.env.SMTP_URL?.trim();
@@ -109,8 +114,10 @@ function getTransport(): OutboundTransport | null {
   return nodemailerTransport(globalForTransport.__supportsealSmtpTransport);
 }
 
-/** True when a real provider (SendGrid, SMTP or a test transport) can deliver mail. */
+/** True when a real provider (SES, SendGrid, SMTP or a test transport) can deliver mail. */
 export function isOutboundEmailConfigured(): boolean {
+  // SES selected but incomplete is not "configured"; sends still go to SES and fail (no fallback).
+  if (sesSelected() && !globalForTransport.__supportsealTransport) return sesConfigured();
   return getTransport() !== null;
 }
 

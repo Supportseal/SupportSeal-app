@@ -80,6 +80,14 @@ describe("detectInboundLoop", () => {
     expect(detect("sam@fastmail.dev", { messageId: "<0b5b0d3e-8f0f-4c7e-9c53-2d7b6a1f9e11@other.dev>" })).toBeNull();
   });
 
+  it("flags a Message-ID the caller found on one of our outbound deliveries (SES ids)", () => {
+    const sesId = "<0100018c-abc@ap-southeast-2.amazonses.com>";
+    expect(detect("sam@fastmail.dev", { messageId: sesId })).toBeNull();
+    expect(detectInboundLoop({ from: "sam@fastmail.dev", headers: { ...plain, messageId: sesId }, product, sentByUs: true })).toMatch(
+      /Message-ID/u,
+    );
+  });
+
   it("flags auto-responses and the product's own addresses as sender", () => {
     expect(detect("sam@fastmail.dev", { precedence: "auto_reply" })).toMatch(/auto-response/u);
     expect(detect("support@acme.com")).toMatch(/own support/u);

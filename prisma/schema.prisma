@@ -641,6 +641,7 @@ model EmailDelivery {
   product   Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
 
   @@unique([direction, productId, providerMessageId])
+  @@index([direction, providerMessageId])
   @@index([conversationId])
   @@index([productId])
   @@map("email_deliveries")

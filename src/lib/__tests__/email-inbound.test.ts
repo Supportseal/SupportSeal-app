@@ -639,6 +639,27 @@ describe("inbound webhook route", () => {
     expect(await db.prisma.conversation.count()).toBe(1);
   });
 
+  it("ignores a returning copy of our own SES mail, whichever Product sent it", async () => {
+    const other = await db.prisma.product.create({
+      data: { workspaceId, name: "Beta SaaS", widgetPublicKey: "pk_inboundtest_b", inboundEmail: "product_b@inbound.localhost" },
+    });
+    for (const [id, sender] of [
+      ["<0100018c-loop@ap-southeast-2.amazonses.com>", productId],
+      ["<0100018c-other@ap-southeast-2.amazonses.com>", other.id],
+    ] as const) {
+      await db.prisma.emailDelivery.create({
+        data: { workspaceId, productId: sender, direction: "OUTBOUND", status: "SENT", providerMessageId: id, toAddress: "support@acme.com" },
+      });
+      // Bare (bracketless) ids match too.
+      const response = await postInbound(jsonEmail({ headers: { "Message-ID": id.slice(1, -1) } }));
+      expect(((await response.json()) as { ignored?: boolean }).ignored).toBe(true);
+    }
+    expect(await db.prisma.conversation.count()).toBe(0);
+    const genuine = await postInbound(jsonEmail({ headers: { "Message-ID": "<0100018c-new@ap-southeast-2.amazonses.com>" } }));
+    expect(((await genuine.json()) as { ignored?: boolean }).ignored).toBeUndefined();
+    expect(await db.prisma.conversation.count()).toBe(1);
+  });
+
   it("is idempotent across duplicate webhook deliveries", async () => {
     const body = jsonEmail({ headers: { "Message-ID": "<dup@sender>" } });
     await postInbound(body);

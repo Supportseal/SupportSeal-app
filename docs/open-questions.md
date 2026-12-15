@@ -458,6 +458,14 @@ The adapter boundary stays provider-neutral per
 provider-independent ([self-hosting.md](self-hosting.md)). The hosted
 subprocessor row for #14 is "SendGrid (Twilio)".
 
+**Update (maintainer, 2026-12-15):** SendGrid is cancelled on 2026-12-20.
+Hosted outbound email moves to Amazon SES in ap-southeast-2
+(`src/lib/email/providers/ses.ts`, runbook [email-ses.md](email-ses.md)). From
+the outbound cutover, the hosted subprocessor rows for #14 are "Amazon Web
+Services (Amazon SES)" for outbound mail and "SendGrid (Twilio)" for inbound
+mail; the SendGrid row goes only once inbound mail no longer uses SendGrid
+Inbound Parse.
+
 ## V2 sender-domain design
 
 The [verified custom sending domains design](design/sender-domains.md) proposes
