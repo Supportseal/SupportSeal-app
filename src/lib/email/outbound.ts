@@ -3,7 +3,7 @@ import nodemailer, { type Transporter } from "nodemailer";
 import { prisma } from "@/lib/prisma";
 import { siteConfig } from "@/config/site";
 import { formatTicketRef, TICKET_PREFIX } from "@/lib/ticket";
-import { sesTransport } from "@/lib/email/providers/ses";
+import { sesConfigured, sesSelected, sesTransport } from "@/lib/email/providers/ses";
 import { sendgridTransport } from "@/lib/email/providers/sendgrid";
 import { inboundDomain, managedSender } from "@/lib/email/addresses";
 import { outboundBlockReason, stampHeaders } from "@/lib/email/loop-guard";
@@ -116,6 +116,8 @@ function getTransport(): OutboundTransport | null {
 
 /** True when a real provider (SES, SendGrid, SMTP or a test transport) can deliver mail. */
 export function isOutboundEmailConfigured(): boolean {
+  // SES selected but incomplete is not "configured"; sends still go to SES and fail (no fallback).
+  if (sesSelected() && !globalForTransport.__supportsealTransport) return sesConfigured();
   return getTransport() !== null;
 }
 

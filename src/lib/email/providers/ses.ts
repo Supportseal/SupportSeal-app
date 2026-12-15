@@ -51,6 +51,11 @@ export function sesSelected(env: Record<string, string | undefined> = process.en
   return env.EMAIL_PROVIDER?.trim().toLowerCase() === "ses";
 }
 
+/** True when every SES setting is present, so readiness checks don't report a transport that cannot send. */
+export function sesConfigured(env: Record<string, string | undefined> = process.env): boolean {
+  return ["SES_REGION", "SES_ACCESS_KEY_ID", "SES_SECRET_ACCESS_KEY", "SES_CONFIGURATION_SET"].every((name) => env[name]?.trim());
+}
+
 function readSesConfig(env: Record<string, string | undefined>): SesConfig {
   const read = (name: string) => env[name]?.trim() || "";
   const config = {
@@ -122,16 +127,21 @@ function redactAwsIdentifiers(detail: string): string {
 // SES rejects the whole send for a non-ASCII or over-long custom header value.
 // In-Reply-To/References carry Message-IDs from inbound mail we don't control,
 // so drop what SES would refuse instead of failing the agent's reply.
-const MAX_HEADER_VALUE = 870;
-function sesHeaderValue(value: string): string {
+// SES MessageHeader: value up to 995 characters, name and value together up to 996.
+function sesHeaderValue(name: string, value: string): string {
+  const max = Math.min(995, 996 - name.length);
   const flat = value.replace(/[\r\n]+/gu, " ").trim();
   if (!/^[\x20-\x7e]*$/u.test(flat)) return "";
-  if (flat.length <= MAX_HEADER_VALUE) return flat;
+  if (flat.length <= max) return flat;
   // Space-separated id lists (References) keep the newest ids, which matter most for threading.
   const ids = flat.split(" ");
-  while (ids.length > 1 && ids.join(" ").length > MAX_HEADER_VALUE) ids.shift();
-  const kept = ids.join(" ");
-  return kept.length <= MAX_HEADER_VALUE ? kept : "";
+  let length = -1;
+  let first = ids.length;
+  while (first > 0 && length + 1 + ids[first - 1].length <= max) {
+    length += 1 + ids[first - 1].length;
+    first -= 1;
+  }
+  return ids.slice(first).join(" ");
 }
 
 /** Builds the SES v2 SendEmail JSON body. Exported for tests. */
@@ -140,7 +150,7 @@ export function buildSesSendEmailBody(payload: OutboundPayload, configurationSet
   const replyTo = Object.entries(payload.headers).find(([name]) => name.toLowerCase() === "reply-to")?.[1];
   const headers = Object.entries(payload.headers)
     .filter(([name]) => !SES_DISALLOWED_HEADERS.has(name.toLowerCase()))
-    .map(([Name, Value]) => ({ Name, Value: sesHeaderValue(Value) }))
+    .map(([Name, Value]) => ({ Name, Value: sesHeaderValue(Name, Value) }))
     .filter((header) => header.Value.length > 0);
   const attachments = (payload.attachments ?? []).map((a) => ({
     RawContent: a.content.toString("base64"),
@@ -197,12 +207,18 @@ async function sendWithSes(
     secretAccessKey: config.secretAccessKey,
     now,
   });
-  const response = await fetchImpl(`https://${host}${path}`, {
-    method: "POST",
-    headers: { ...headers, "x-amz-date": toAmzDate(now), authorization },
-    body,
-    signal: AbortSignal.timeout(30_000),
-  });
+  let response: Response;
+  try {
+    response = await fetchImpl(`https://${host}${path}`, {
+      method: "POST",
+      headers: { ...headers, "x-amz-date": toAmzDate(now), authorization },
+      body,
+      signal: AbortSignal.timeout(30_000),
+    });
+  } catch (error) {
+    // Outages and timeouts name the provider too, so agents and the runbook's log search see them.
+    throw new Error(`ses send failed: ${error instanceof Error ? error.message : "network error"}`);
+  }
   const answer = (await response.json().catch(() => ({}))) as { MessageId?: string; message?: string; Message?: string };
   if (!response.ok) {
     const type = response.headers.get("x-amzn-errortype")?.split(":")[0];

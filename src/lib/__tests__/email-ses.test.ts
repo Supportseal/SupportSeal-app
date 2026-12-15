@@ -80,9 +80,14 @@ describe("buildSesSendEmailBody", () => {
     const headers = body.Content.Simple.Headers ?? [];
     expect(headers.map((h) => h.Name)).toEqual(["References"]);
     const kept = headers[0].Value;
-    expect(kept.length).toBeLessThanOrEqual(870);
+    expect(kept.length).toBeLessThanOrEqual(996 - "References".length);
+    expect(kept.length).toBeGreaterThan(900);
     expect(kept.endsWith(ids[39])).toBe(true);
     expect(kept).not.toContain(ids[0]);
+    // A single long Message-ID SES accepts is kept whole; one it cannot accept is dropped.
+    const long = `<${"a".repeat(900)}@x>`;
+    const kept1 = buildSesSendEmailBody({ ...reply, headers: { "In-Reply-To": long, References: `<${"b".repeat(1000)}@x>` } }, "s");
+    expect(kept1.Content.Simple.Headers).toEqual([{ Name: "In-Reply-To", Value: long }]);
   });
 
   it("sends attachments as base64 parts", () => {
@@ -160,6 +165,15 @@ describe("sesTransport", () => {
     ).rejects.toThrow(/SES_CONFIGURATION_SET/u);
     expect(neverCalled).not.toHaveBeenCalled();
   });
+
+  it("names SES when the request itself fails", async () => {
+    const offline = vi.fn(async () => {
+      throw new TypeError("fetch failed");
+    });
+    await expect(sesTransport(env, offline as unknown as typeof fetch)!.send(reply)).rejects.toThrow(
+      "ses send failed: fetch failed",
+    );
+  });
 });
 
 describe("outbound provider order", () => {
@@ -193,6 +207,11 @@ describe("outbound provider order", () => {
     });
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(String((fetchMock.mock.calls[0] as unknown[])[0])).toContain("amazonaws.com");
+  });
+
+  it("is not ready when SES is chosen but its settings are incomplete", () => {
+    Object.assign(process.env, { EMAIL_PROVIDER: "ses", SENDGRID_API_KEY: "SG.still-set", SES_REGION: "ap-southeast-2" });
+    expect(isOutboundEmailConfigured()).toBe(false);
   });
 
   it("reports an SES refusal without trying SendGrid", async () => {

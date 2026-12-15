@@ -43,8 +43,9 @@ inbound only.
   SPF and DMARC stay.
 - Feedback forwarding off; account-level suppression for bounces and
   complaints.
-- Configuration set `supportseal` (VDM engagement metrics disabled). Every
-  send names it, so every send fails until it exists.
+- Configuration set `supportseal` (VDM engagement metrics disabled, no event
+  destination publishing `OPEN` or `CLICK`). Every send names it, so every
+  send fails until it exists.
 - IAM user `supportseal-ses-sender` (`ses:SendEmail`, `ses:SendRawEmail`),
   key in bws as `SUPPORTSEAL_SES_ACCESS_KEY_ID` /
   `SUPPORTSEAL_SES_SECRET_ACCESS_KEY`.
@@ -54,7 +55,12 @@ inbound only.
 1. `aws sesv2 get-email-identity --email-identity supportseal.app --region ap-southeast-2`
    shows `VerifiedForSendingStatus: true`, and
    `aws sesv2 get-configuration-set --configuration-set-name supportseal --region ap-southeast-2`
-   succeeds.
+   succeeds,
+   `aws sesv2 get-configuration-set-event-destinations --configuration-set-name supportseal --region ap-southeast-2`
+   lists no enabled destination with `OPEN` or `CLICK`, and
+   `aws sesv2 get-account --region ap-southeast-2` shows
+   `ProductionAccessEnabled: true` and `SendingEnabled: true` (the sandbox only
+   sends to verified addresses).
 2. Set `EMAIL_PROVIDER=ses`, `SES_ACCESS_KEY_ID`, `SES_SECRET_ACCESS_KEY`
    (`SES_REGION` and `SES_CONFIGURATION_SET` default in
    `docker-compose.hosted.yml`) and redeploy.

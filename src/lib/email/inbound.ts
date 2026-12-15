@@ -288,15 +288,17 @@ async function findProductByRecipient(recipients: string[]) {
 }
 
 /**
- * True when `messageId` is one we recorded on an outbound delivery of this
- * Product. SES rewrites our Message-IDs to its own shape, so a returning copy
- * of SES mail is only recognisable this way.
+ * True when `messageId` is one this instance recorded on any outbound
+ * delivery. SES rewrites our Message-IDs to its own shape, so a returning copy
+ * of SES mail is only recognisable this way. Instance-wide, like the old
+ * Message-ID shape check: mail Product A sent can come back through Product
+ * B's address, and SES ids are globally unique, so there are no false hits.
  */
-async function isOurOutboundMessageId(messageId: string | null, productId: string): Promise<boolean> {
+async function isOurOutboundMessageId(messageId: string | null): Promise<boolean> {
   const bare = messageId?.trim().replace(/^<|>$/gu, "");
   if (!bare) return false;
   const found = await prisma.emailDelivery.findFirst({
-    where: { direction: "OUTBOUND", productId, providerMessageId: { in: [`<${bare}>`, bare] } },
+    where: { direction: "OUTBOUND", providerMessageId: { in: [`<${bare}>`, bare] } },
     select: { id: true },
   });
   return found !== null;
@@ -502,7 +504,7 @@ export async function processInboundEmail(input: {
     from: sender.email,
     headers: email.headers,
     product,
-    sentByUs: await isOurOutboundMessageId(email.headers.messageId, product.id),
+    sentByUs: await isOurOutboundMessageId(email.headers.messageId),
   });
   if (loopReason) {
     await recordDelivery("IGNORED", null, loopReason);
