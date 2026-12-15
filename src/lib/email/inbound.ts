@@ -297,7 +297,6 @@ async function findProductByRecipient(recipients: string[]) {
 async function isOurOutboundMessageId(messageId: string | null): Promise<boolean> {
   const bare = messageId?.trim().replace(/^<|>$/gu, "");
   // Only SES replaces our Message-ID; other transports keep ours, which the stamp check covers.
-  // Skipping other ids keeps this unindexed lookup off most inbound mail.
   if (!bare || !/@[a-z0-9-]+\.amazonses\.com$/iu.test(bare)) return false;
   const found = await prisma.emailDelivery.findFirst({
     where: { direction: "OUTBOUND", providerMessageId: { in: [`<${bare}>`, bare] } },
