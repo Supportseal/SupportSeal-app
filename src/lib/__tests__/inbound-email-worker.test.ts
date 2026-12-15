@@ -1,13 +1,15 @@
 import { describe, expect, it, vi } from "vitest";
 
+import { decodeEnvelopeHeader } from "@/lib/email/providers/raw-mime";
+
 import { handleEmail, type InboundEmailMessage } from "../../../workers/inbound-email/index";
 
 const env = { INBOUND_URL: "https://app.example/api/email/inbound", INBOUND_WEBHOOK_SECRET: "s3cret" };
 
-function message(raw = "From: a@b.c\r\n\r\nhi", rawSize = raw.length) {
+function message(raw = "From: a@b.c\r\n\r\nhi", rawSize = raw.length, from = "a@b.c") {
   const setReject = vi.fn();
   const msg: InboundEmailMessage = {
-    from: "a@b.c",
+    from,
     to: "reply+tok@supportseal.app",
     raw: new Response(raw).body!,
     rawSize,
@@ -28,8 +30,8 @@ describe("inbound email worker", () => {
     expect(init.headers).toEqual({
       "content-type": "message/rfc822",
       "x-supportseal-inbound-secret": "s3cret",
-      "x-supportseal-envelope-to": "reply+tok@supportseal.app",
-      "x-supportseal-envelope-from": "a@b.c",
+      "x-supportseal-envelope-to": "reply%2Btok%40supportseal.app",
+      "x-supportseal-envelope-from": "a%40b.c",
     });
     expect(new TextDecoder().decode(init.body as ArrayBuffer)).toBe("From: a@b.c\r\n\r\nhi");
     expect(setReject).not.toHaveBeenCalled();
@@ -53,5 +55,17 @@ describe("inbound email worker", () => {
     expect(big.setReject).toHaveBeenCalledWith("Message too large.");
     expect(fetchMock).not.toHaveBeenCalled();
     await expect(handleEmail(message().msg, { ...env, INBOUND_WEBHOOK_SECRET: "" }, fetchMock as unknown as typeof fetch)).rejects.toThrow();
+  });
+
+  it("carries non-ASCII (SMTPUTF8) envelope addresses in valid header values", async () => {
+    const fetchMock = vi.fn(async (url: string, init: RequestInit) => {
+      new Request(url, init); // throws on a non-Latin-1 header value
+      return new Response("{}", { status: 200 });
+    });
+    const { msg } = message(undefined, undefined, "δοκιμή@example.gr");
+    await handleEmail(msg, env, fetchMock as unknown as typeof fetch);
+    const init = (fetchMock.mock.calls[0] as unknown as [string, RequestInit & { headers: Record<string, string> }])[1];
+    expect(decodeEnvelopeHeader(init.headers["x-supportseal-envelope-from"])).toBe("δοκιμή@example.gr");
+    expect(decodeEnvelopeHeader("%E0%A4%A")).toBeNull();
   });
 });

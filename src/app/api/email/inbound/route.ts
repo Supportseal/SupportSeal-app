@@ -17,6 +17,7 @@ import {
   type SendgridInboundMeta,
 } from "@/lib/email/providers/sendgrid";
 import {
+  decodeEnvelopeHeader,
   ENVELOPE_FROM_HEADER,
   ENVELOPE_TO_HEADER,
   RAW_MIME_CONTENT_TYPE,
@@ -64,8 +65,8 @@ export async function POST(request: NextRequest) {
       const bytes = await readBodyCapped(request, MAX_INBOUND_BYTES);
       if (!bytes) return badRequest(`body larger than ${MAX_INBOUND_BYTES} bytes`);
       email = await parseRawMimeInbound(bytes, {
-        to: request.headers.get(ENVELOPE_TO_HEADER),
-        from: request.headers.get(ENVELOPE_FROM_HEADER),
+        to: decodeEnvelopeHeader(request.headers.get(ENVELOPE_TO_HEADER)),
+        from: decodeEnvelopeHeader(request.headers.get(ENVELOPE_FROM_HEADER)),
       });
     } else if (contentType.includes("application/json")) {
       // Same byte cap as multipart: request.json() would buffer the body

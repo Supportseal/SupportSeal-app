@@ -10,6 +10,16 @@ export const ENVELOPE_TO_HEADER = "x-supportseal-envelope-to";
 /** Header carrying the SMTP envelope sender, the fallback when From is unusable. */
 export const ENVELOPE_FROM_HEADER = "x-supportseal-envelope-from";
 
+/** The Worker percent-encodes envelope addresses (header values must be Latin-1). */
+export function decodeEnvelopeHeader(value: string | null): string | null {
+  if (!value) return null;
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return null;
+  }
+}
+
 const MAX_FILES = 10;
 // Routing looks each recipient up in turn; a mail stuffed with thousands of
 // Cc addresses must not turn into thousands of queries.

@@ -42,8 +42,9 @@ export async function handleEmail(message: InboundEmailMessage, env: Env, fetchI
     headers: {
       "content-type": "message/rfc822",
       "x-supportseal-inbound-secret": env.INBOUND_WEBHOOK_SECRET,
-      "x-supportseal-envelope-to": message.to,
-      "x-supportseal-envelope-from": message.from,
+      // Header values must be Latin-1; SMTPUTF8 addresses are percent-encoded.
+      "x-supportseal-envelope-to": encodeURIComponent(message.to),
+      "x-supportseal-envelope-from": encodeURIComponent(message.from),
     },
     body,
     signal: AbortSignal.timeout(60_000),
