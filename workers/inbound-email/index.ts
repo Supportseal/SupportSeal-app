@@ -5,9 +5,10 @@
  * even for large attachments.
  *
  * Outcomes: 2xx accepted; 422 (the app can never process this message)
- * rejects it permanently; anything else throws, which Cloudflare answers with
- * a temporary SMTP error so the sending server retries later (a wrong secret,
- * a parser bug or an outage loses no mail).
+ * rejects it permanently; anything else throws, which Cloudflare should answer
+ * with a temporary SMTP error so the sending server retries later (a wrong
+ * secret, a parser bug or an outage loses no mail). docs/email-ses.md has the
+ * cutover check that confirms this.
  */
 
 /** The parts of Cloudflare's ForwardableEmailMessage this Worker uses. */

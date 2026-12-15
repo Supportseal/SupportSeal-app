@@ -63,6 +63,21 @@ describe("parseRawMimeInbound", () => {
     await expect(parseRawMimeInbound(noFrom, { to: null })).rejects.toBeInstanceOf(UnprocessableMailError);
   });
 
+  it("leaves text empty for HTML-only mail, so the HTML quote markers are stripped downstream", async () => {
+    const htmlOnly = [
+      "From: sam@fastmail.dev",
+      "To: support@acme.com",
+      "Subject: Re: Invoice",
+      "Content-Type: text/html; charset=utf-8",
+      "",
+      '<div>Thanks!</div><div class="gmail_quote">On Mon, Support wrote: old text</div>',
+      "",
+    ].join("\r\n");
+    const email = await parseRawMimeInbound(new TextEncoder().encode(htmlOnly), { to: null });
+    expect(email.text).toBeNull();
+    expect(email.html).toContain('class="gmail_quote"');
+  });
+
   it("keeps the last of repeated headers and caps the recipient list", async () => {
     const many = Array.from({ length: 80 }, (_, i) => `p${i}@example.com`).join(", ");
     const repeated = raw

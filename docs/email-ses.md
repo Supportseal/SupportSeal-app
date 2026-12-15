@@ -41,8 +41,8 @@ Worker once per recipient: two addresses of one Product still dedupe by
 Message-ID, but a mail sent to two different Products now opens a conversation
 in each. The app answers 422 only for mail it can never process (no usable
 sender, over the parser's limits), which the Worker bounces; any other failure
-is thrown, and Cloudflare answers the sender with a temporary error so it
-retries.
+is thrown. Cloudflare is expected to answer the sender with a temporary error
+so it retries, but that is not yet confirmed: check it at cutover (below).
 
 Why not SES receiving: it needs a receipt rule set, an S3 bucket, an SNS topic
 with signature checks and S3 read keys in the app, and an extra AWS
@@ -56,7 +56,10 @@ address instead.
 
 Order: deploy the Worker, enable Email Routing (MX moves to
 `route1/2/3.mx.cloudflare.net`; merge its SPF include into the existing
-record), add the catch-all rule, then test real replies from Gmail and Outlook,
+record), add the catch-all rule for one test address first and confirm that a
+thrown Worker failure (for example a wrong `INBOUND_WEBHOOK_SECRET` for a
+minute) makes the sending server retry rather than bounce; only then make the
+rule catch-all. Then test real replies from Gmail and Outlook,
 a day or two before the SendGrid cancellation. If that isn't done in time, keep
 SendGrid open for inbound only.
 
