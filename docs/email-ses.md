@@ -54,7 +54,8 @@ inbound only.
 ## Cutover (Coolify, hosted only)
 
 0. Before the switch, the published subprocessor list on `supportseal.app`
-   names Amazon Web Services (Amazon SES, Sydney) for hosted email, and
+   names Amazon Web Services (Amazon SES, Sydney) for outbound email and keeps
+   SendGrid for inbound email until inbound moves off it, and
    [open-questions.md](open-questions.md) section 8 records the change.
 1. `aws sesv2 get-email-identity --email-identity supportseal.app --region ap-southeast-2`
    shows `VerifiedForSendingStatus: true`, and
