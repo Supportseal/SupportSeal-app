@@ -287,6 +287,21 @@ async function findProductByRecipient(recipients: string[]) {
   return null;
 }
 
+/**
+ * True when `messageId` is one we recorded on an outbound delivery of this
+ * Product. SES rewrites our Message-IDs to its own shape, so a returning copy
+ * of SES mail is only recognisable this way.
+ */
+async function isOurOutboundMessageId(messageId: string | null, productId: string): Promise<boolean> {
+  const bare = messageId?.trim().replace(/^<|>$/gu, "");
+  if (!bare) return false;
+  const found = await prisma.emailDelivery.findFirst({
+    where: { direction: "OUTBOUND", productId, providerMessageId: { in: [`<${bare}>`, bare] } },
+    select: { id: true },
+  });
+  return found !== null;
+}
+
 async function findConversationByHeaders(email: InboundEmail, productId: string, workspaceId: string) {
   const candidates = [
     ...splitMessageIds(email.headers.inReplyTo ?? null),
@@ -483,7 +498,12 @@ export async function processInboundEmail(input: {
 
   // Loop / auto-response guard (docs/design/product-settings.md "Support
   // email"). Before the archived bounce: bouncing a loop would feed it.
-  const loopReason = detectInboundLoop({ from: sender.email, headers: email.headers, product });
+  const loopReason = detectInboundLoop({
+    from: sender.email,
+    headers: email.headers,
+    product,
+    sentByUs: await isOurOutboundMessageId(email.headers.messageId, product.id),
+  });
   if (loopReason) {
     await recordDelivery("IGNORED", null, loopReason);
     return { outcome: "ignored", reason: loopReason.startsWith("mail loop") ? "mail loop" : "auto-response" };

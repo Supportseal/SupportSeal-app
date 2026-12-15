@@ -71,6 +71,20 @@ describe("buildSesSendEmailBody", () => {
     expect(body).not.toHaveProperty("ListManagementOptions");
   });
 
+  it("drops header values SES would refuse and trims long References to the newest ids", () => {
+    const ids = Array.from({ length: 40 }, (_, i) => `<message-${i}-${"x".repeat(20)}@mail.example.com>`);
+    const body = buildSesSendEmailBody(
+      { ...reply, headers: { "In-Reply-To": "<ünicode@mail.example.com>", References: ids.join(" ") } },
+      "supportseal",
+    );
+    const headers = body.Content.Simple.Headers ?? [];
+    expect(headers.map((h) => h.Name)).toEqual(["References"]);
+    const kept = headers[0].Value;
+    expect(kept.length).toBeLessThanOrEqual(870);
+    expect(kept.endsWith(ids[39])).toBe(true);
+    expect(kept).not.toContain(ids[0]);
+  });
+
   it("sends attachments as base64 parts", () => {
     expect(buildSesSendEmailBody(reply, "supportseal").Content.Simple.Attachments).toEqual([
       {
@@ -127,6 +141,19 @@ describe("sesTransport", () => {
     await expect(sesTransport(env, refused as unknown as typeof fetch)!.send(reply)).rejects.toThrow(
       "ses send failed (400 MessageRejected): Email address is not verified.",
     );
+    const denied = vi.fn(
+      async () =>
+        new Response(
+          JSON.stringify({
+            message:
+              "User: arn:aws:iam::841460342220:user/supportseal-ses-sender is not authorized to perform: ses:SendEmail on resource: arn:aws:ses:ap-southeast-2:841460342220:identity/supportseal.app",
+          }),
+          { status: 403, headers: { "x-amzn-errortype": "AccessDeniedException" } },
+        ),
+    );
+    const error = await sesTransport(env, denied as unknown as typeof fetch)!.send(reply).catch((e: Error) => e);
+    expect(String(error)).toContain("ses send failed (403 AccessDeniedException): User: [arn] is not authorized");
+    expect(String(error)).not.toMatch(/841460342220|supportseal-ses-sender/u);
     const neverCalled = vi.fn();
     await expect(
       sesTransport({ ...env, SES_CONFIGURATION_SET: "" }, neverCalled as unknown as typeof fetch)!.send(reply),

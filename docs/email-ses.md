@@ -18,7 +18,13 @@ every send (agent replies, bounces, system mail, password resets): one SES v2
   `ReplyToAddresses`, keeps `In-Reply-To`, `References` and `X-SupportSeal`,
   and stores the Message-ID SES puts on the mail
   (`<id@ap-southeast-2.amazonses.com>`) as the delivery's provider id, so a
-  reply quoting it still threads.
+  reply quoting it still threads. SES ids have a shape every SES customer
+  shares, so the inbound loop guard recognises a returning copy of our own mail
+  by looking its Message-ID up among our outbound deliveries.
+- Header values SES would refuse (non-ASCII, over 870 characters) are dropped,
+  and long `References` keep their newest ids, so an odd inbound Message-ID
+  cannot fail an agent reply. AWS account ids and ARNs are redacted from
+  failure reasons shown to agents.
 - Attachments go as base64 parts (SES limit: 40 MB per message).
 
 ## Inbound
@@ -37,6 +43,8 @@ inbound only.
   SPF and DMARC stay.
 - Feedback forwarding off; account-level suppression for bounces and
   complaints.
+- Configuration set `supportseal` (VDM engagement metrics disabled). Every
+  send names it, so every send fails until it exists.
 - IAM user `supportseal-ses-sender` (`ses:SendEmail`, `ses:SendRawEmail`),
   key in bws as `SUPPORTSEAL_SES_ACCESS_KEY_ID` /
   `SUPPORTSEAL_SES_SECRET_ACCESS_KEY`.
@@ -44,7 +52,9 @@ inbound only.
 ## Cutover (Coolify, hosted only)
 
 1. `aws sesv2 get-email-identity --email-identity supportseal.app --region ap-southeast-2`
-   shows `VerifiedForSendingStatus: true`.
+   shows `VerifiedForSendingStatus: true`, and
+   `aws sesv2 get-configuration-set --configuration-set-name supportseal --region ap-southeast-2`
+   succeeds.
 2. Set `EMAIL_PROVIDER=ses`, `SES_ACCESS_KEY_ID`, `SES_SECRET_ACCESS_KEY`
    (`SES_REGION` and `SES_CONFIGURATION_SET` default in
    `docker-compose.hosted.yml`) and redeploy.

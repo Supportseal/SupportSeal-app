@@ -113,13 +113,35 @@ export function signAwsRequest(input: {
   return `AWS4-HMAC-SHA256 Credential=${input.accessKeyId}/${scope}, SignedHeaders=${signedHeaders}, Signature=${signature}`;
 }
 
+// The failure text is stored on the delivery and shown to agents. AWS auth
+// errors name the account and IAM user ARNs, which agents have no use for.
+function redactAwsIdentifiers(detail: string): string {
+  return detail.replace(/arn:aws[\w-]*:[^\s,;]+/gu, "[arn]").replace(/\b\d{12}\b/gu, "[account]");
+}
+
+// SES rejects the whole send for a non-ASCII or over-long custom header value.
+// In-Reply-To/References carry Message-IDs from inbound mail we don't control,
+// so drop what SES would refuse instead of failing the agent's reply.
+const MAX_HEADER_VALUE = 870;
+function sesHeaderValue(value: string): string {
+  const flat = value.replace(/[\r\n]+/gu, " ").trim();
+  if (!/^[\x20-\x7e]*$/u.test(flat)) return "";
+  if (flat.length <= MAX_HEADER_VALUE) return flat;
+  // Space-separated id lists (References) keep the newest ids, which matter most for threading.
+  const ids = flat.split(" ");
+  while (ids.length > 1 && ids.join(" ").length > MAX_HEADER_VALUE) ids.shift();
+  const kept = ids.join(" ");
+  return kept.length <= MAX_HEADER_VALUE ? kept : "";
+}
+
 /** Builds the SES v2 SendEmail JSON body. Exported for tests. */
 export function buildSesSendEmailBody(payload: OutboundPayload, configurationSet: string) {
   const utf8 = (data: string) => ({ Data: data, Charset: "UTF-8" });
   const replyTo = Object.entries(payload.headers).find(([name]) => name.toLowerCase() === "reply-to")?.[1];
   const headers = Object.entries(payload.headers)
     .filter(([name]) => !SES_DISALLOWED_HEADERS.has(name.toLowerCase()))
-    .map(([Name, Value]) => ({ Name, Value: Value.replace(/[\r\n]+/gu, " ") }));
+    .map(([Name, Value]) => ({ Name, Value: sesHeaderValue(Value) }))
+    .filter((header) => header.Value.length > 0);
   const attachments = (payload.attachments ?? []).map((a) => ({
     RawContent: a.content.toString("base64"),
     FileName: a.filename,
@@ -184,7 +206,7 @@ async function sendWithSes(
   const answer = (await response.json().catch(() => ({}))) as { MessageId?: string; message?: string; Message?: string };
   if (!response.ok) {
     const type = response.headers.get("x-amzn-errortype")?.split(":")[0];
-    const detail = answer.message ?? answer.Message ?? response.statusText;
+    const detail = redactAwsIdentifiers(answer.message ?? answer.Message ?? response.statusText);
     throw new Error(`ses send failed (${response.status}${type ? ` ${type}` : ""}): ${detail}`);
   }
   return { messageId: answer.MessageId ? sesMessageIdHeader(answer.MessageId, config.region) : null };
