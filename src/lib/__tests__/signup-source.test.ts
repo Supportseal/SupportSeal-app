@@ -106,9 +106,19 @@ describe("ref on a new account", () => {
   });
 });
 
+/** A user who created a Workspace, as the setup wizard leaves them before the Product step. */
+async function founder(email = "founder@acme.io") {
+  const user = await createTestUser(db.prisma, { email });
+  const workspace = await db.prisma.workspace.create({ data: { name: "Acme" } });
+  await db.prisma.membership.create({
+    data: { userId: user.id, workspaceId: workspace.id, role: "ADMIN", createdAt: new Date("2026-12-01T10:00:00Z") },
+  });
+  return { user, workspace };
+}
+
 describe("recordSignupSource", () => {
   it("stores the answer and tells the owner, with the ref", async () => {
-    const user = await createTestUser(db.prisma, { email: "founder@acme.io" });
+    const { user } = await founder();
     await db.prisma.user.update({ where: { id: user.id }, data: { signupRef: "dm-x" } });
     expect(await shouldAskSignupSource(user.id)).toBe(true);
 
@@ -131,7 +141,7 @@ describe("recordSignupSource", () => {
   });
 
   it("keeps the first answer and pushes once", async () => {
-    const user = await createTestUser(db.prisma, { email: "founder@acme.io" });
+    const { user } = await founder();
     expect(await recordSignupSource({ userId: user.id, source: "hn", detail: null })).toBe(true);
     expect(await recordSignupSource({ userId: user.id, source: "github", detail: "again" })).toBe(false);
     const stored = await db.prisma.user.findUniqueOrThrow({ where: { id: user.id } });
@@ -141,7 +151,7 @@ describe("recordSignupSource", () => {
   });
 
   it("stores nothing when the question is skipped or the value is not an option", async () => {
-    const user = await createTestUser(db.prisma, { email: "founder@acme.io" });
+    const { user } = await founder();
     expect(await recordSignupSource({ userId: user.id, source: "", detail: "typed anyway" })).toBe(false);
     expect(await recordSignupSource({ userId: user.id, source: "made-up", detail: null })).toBe(false);
     const stored = await db.prisma.user.findUniqueOrThrow({ where: { id: user.id } });
@@ -150,32 +160,24 @@ describe("recordSignupSource", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("neither asks nor records for someone who joined by invitation", async () => {
-    const owner = await createTestUser(db.prisma, { email: "founder@acme.io" });
-    const workspace = await db.prisma.workspace.create({ data: { name: "Acme" } });
-    const teammate = await createTestUser(db.prisma, { email: "Teammate@acme.io" });
-    await db.prisma.invite.create({
-      data: {
-        workspaceId: workspace.id,
-        email: "teammate@acme.io",
-        role: "ADMIN",
-        tokenHash: "hash-1",
-        invitedById: owner.id,
-        expiresAt: new Date(Date.now() + 60_000),
-        acceptedAt: new Date(),
-      },
+  it("neither asks nor records for a teammate who joined the Workspace later", async () => {
+    const { user: owner, workspace } = await founder();
+    // No invite row on purpose: revoking can delete an accepted invite.
+    const teammate = await createTestUser(db.prisma, { email: "teammate@acme.io" });
+    await db.prisma.membership.create({
+      data: { userId: teammate.id, workspaceId: workspace.id, role: "ADMIN", createdAt: new Date("2026-12-02T10:00:00Z") },
     });
     expect(await shouldAskSignupSource(teammate.id)).toBe(false);
     expect(await recordSignupSource({ userId: teammate.id, source: "hn", detail: null })).toBe(false);
     expect((await db.prisma.user.findUniqueOrThrow({ where: { id: teammate.id } })).signupSource).toBeNull();
     expect(fetchMock).not.toHaveBeenCalled();
-    // The person who invited them is still asked.
+    // The person who created the Workspace is still asked.
     expect(await shouldAskSignupSource(owner.id)).toBe(true);
   });
 
   it("does nothing on a self-hosted install", async () => {
     vi.stubEnv("HOSTED_MODE", "");
-    const user = await createTestUser(db.prisma, { email: "founder@acme.io" });
+    const { user } = await founder();
     expect(await shouldAskSignupSource(user.id)).toBe(false);
     expect(await recordSignupSource({ userId: user.id, source: "hn", detail: null })).toBe(false);
     expect((await db.prisma.user.findUniqueOrThrow({ where: { id: user.id } })).signupSource).toBeNull();

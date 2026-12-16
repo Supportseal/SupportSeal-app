@@ -60,9 +60,10 @@ export function parseSignupRef(value: unknown): string | null {
 
 /**
  * The account, when the question applies to it: hosted, not answered yet,
- * and not someone who joined by invitation. An invited teammate can reach
- * the Product step too (a Workspace whose first Product does not exist
- * yet), but they did not find us, a colleague sent them.
+ * and the person who created their Workspace (its earliest member). An
+ * invited teammate can reach the Product step too, in a Workspace whose
+ * first Product does not exist yet, but they did not find us: a colleague
+ * sent them. Membership order is used because an invite row can be deleted.
  */
 async function unansweredSignup(
   userId: string,
@@ -70,14 +71,21 @@ async function unansweredSignup(
   if (!isHostedMode()) return null;
   const user = await prisma.user.findUnique({
     where: { id: userId },
-    select: { email: true, signupRef: true, signupSource: true },
+    select: {
+      email: true,
+      signupRef: true,
+      signupSource: true,
+      memberships: { select: { workspaceId: true } },
+    },
   });
-  if (!user || user.signupSource !== null) return null;
-  const invited = await prisma.invite.findFirst({
-    where: { acceptedAt: { not: null }, email: { equals: user.email, mode: "insensitive" } },
-    select: { id: true },
+  const workspaceId = user?.memberships[0]?.workspaceId;
+  if (!user || user.signupSource !== null || !workspaceId) return null;
+  const creator = await prisma.membership.findFirst({
+    where: { workspaceId },
+    orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+    select: { userId: true },
   });
-  return invited ? null : { email: user.email, signupRef: user.signupRef };
+  return creator?.userId === userId ? { email: user.email, signupRef: user.signupRef } : null;
 }
 
 /** Whether the setup wizard asks the question. */

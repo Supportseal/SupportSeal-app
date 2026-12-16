@@ -74,7 +74,8 @@ say where one particular sign-up came from (`src/lib/signup-source.ts`):
 - **"How did you find us?"**: one optional question on the Product step of
   the setup wizard, a fixed list plus an optional one-line detail, stored as
   `User.signupSource` and `User.signupSourceDetail`. It is asked until it is
-  answered once, never of someone who joined by invitation, and the answer goes to the owner as its own push,
+  answered once, only of the person who created the Workspace (never a
+  teammate who joined it), and the answer goes to the owner as its own push,
   because the account push has already gone out by then.
 
 The answer is never sent to Umami (the `ref` slug still is, as event data on
