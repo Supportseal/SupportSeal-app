@@ -16,6 +16,7 @@ import {
   requireWorkspace,
 } from "@/lib/workspace";
 import { getSessionUser } from "@/lib/session";
+import { recordSignupSource } from "@/lib/signup-source";
 import { prisma } from "@/lib/prisma";
 import { isHostedMode } from "@/lib/hosting";
 import {
@@ -48,6 +49,15 @@ export async function createProductAction(formData: FormData): Promise<void> {
     // Resume setup instead of adding a Product to that Workspace.
     redirect("/onboarding");
   }
+  // Optional "How did you find us?" answer (hosted only). Saved first so a
+  // rejected Product name does not lose it, and never in the way of setup.
+  await recordSignupSource({
+    userId: user.id,
+    source: formData.get("signupSource"),
+    detail: formData.get("signupSourceDetail"),
+  }).catch((error: unknown) => {
+    console.error(`failed to store the sign-up source for user ${user.id}:`, error);
+  });
   if (!membership) {
     // Check the Product fields first, so a refused Product leaves no
     // Workspace behind.

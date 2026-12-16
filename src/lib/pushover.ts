@@ -87,15 +87,44 @@ const METHOD_LABEL: Record<SignupMethod, string> = {
   google: "Google",
 };
 
-export function notifyOwnerAccountCreated(input: { email: string; method: SignupMethod }): void {
+export function notifyOwnerAccountCreated(input: {
+  email: string;
+  method: SignupMethod;
+  /** `?ref=` slug of the marketing link the sign-up followed, when there was one. */
+  ref?: string | null;
+}): void {
   notifyOwner({
     title: `New account on ${brand.name}`,
     message: [
       `Email: ${maskEmail(input.email)}`,
       `Signed up with: ${METHOD_LABEL[input.method]}`,
+      ...(input.ref ? [`Ref link: ${input.ref}`] : []),
       `Time: ${ownerTimestamp()}`,
     ].join("\n"),
     sound: "magic",
+  });
+}
+
+/**
+ * The "How did you find us?" answer from the setup wizard. It arrives a
+ * step after the account push (the question is asked once the account
+ * exists), so it is its own push, matched to the account by the masked email.
+ */
+export function notifyOwnerSignupSource(input: {
+  email: string;
+  sourceLabel: string;
+  detail?: string | null;
+  ref?: string | null;
+}): void {
+  notifyOwner({
+    title: `How a new account found ${brand.name}`,
+    message: [
+      `Email: ${maskEmail(input.email)}`,
+      `Found us through: ${input.sourceLabel}`,
+      ...(input.detail ? [`In their words: ${input.detail}`] : []),
+      ...(input.ref ? [`Ref link: ${input.ref}`] : []),
+      `Time: ${ownerTimestamp()}`,
+    ].join("\n"),
   });
 }
 

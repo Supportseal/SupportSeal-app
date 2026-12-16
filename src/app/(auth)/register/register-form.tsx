@@ -104,6 +104,8 @@ export function RegisterForm({
       callbackURL: here,
       newUserCallbackURL: "/onboarding",
       errorCallbackURL: `/register?${params.toString()}`,
+      // Stored on the new account (src/lib/signup-source.ts).
+      additionalData: { ref: funnelData().ref },
     });
   }
 
@@ -116,7 +118,14 @@ export function RegisterForm({
     const email = String(formData.get("email") ?? "");
     const password = String(formData.get("password") ?? "");
     track("signup_submitted", { ...funnelData(), method: "email" });
-    const result = await authClient.signUp.email({ name, email, password });
+    // `ref` rides along as an extra field and is stored on the new account
+    // (src/lib/signup-source.ts); better-auth ignores unknown sign-up fields.
+    const result = await authClient.signUp.email({
+      name,
+      email,
+      password,
+      ref: funnelData().ref,
+    } as Parameters<typeof authClient.signUp.email>[0]);
     if (result.error) {
       // The old kebab-case "user-already-exists" check never matched, so a
       // returning visitor saw the generic error instead of "Sign in".
