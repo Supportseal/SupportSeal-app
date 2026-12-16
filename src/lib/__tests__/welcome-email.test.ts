@@ -33,6 +33,8 @@ beforeEach(async () => {
   sent = [];
   failSends = false;
   vi.stubEnv("HOSTED_MODE", "1");
+  // Off unless a test switches it on, whatever the shell exports.
+  vi.stubEnv("WELCOME_EMAIL_REPLY_TO", "");
   await db.prisma.membership.deleteMany();
   await db.prisma.workspace.deleteMany();
   await db.prisma.user.deleteMany();

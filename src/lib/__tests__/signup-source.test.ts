@@ -45,6 +45,7 @@ beforeEach(async () => {
   vi.stubEnv("PUSHOVER_API_TOKEN", "app-token");
   vi.stubEnv("PUSHOVER_USER_KEY", "user-key");
   vi.stubEnv("HOSTED_MODE", "1");
+  await db.prisma.workspace.deleteMany();
   await db.prisma.session.deleteMany();
   await db.prisma.account.deleteMany();
   await db.prisma.user.deleteMany();
@@ -147,6 +148,29 @@ describe("recordSignupSource", () => {
     expect(stored.signupSource).toBeNull();
     expect(stored.signupSourceDetail).toBeNull();
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("neither asks nor records for someone who joined by invitation", async () => {
+    const owner = await createTestUser(db.prisma, { email: "founder@acme.io" });
+    const workspace = await db.prisma.workspace.create({ data: { name: "Acme" } });
+    const teammate = await createTestUser(db.prisma, { email: "Teammate@acme.io" });
+    await db.prisma.invite.create({
+      data: {
+        workspaceId: workspace.id,
+        email: "teammate@acme.io",
+        role: "ADMIN",
+        tokenHash: "hash-1",
+        invitedById: owner.id,
+        expiresAt: new Date(Date.now() + 60_000),
+        acceptedAt: new Date(),
+      },
+    });
+    expect(await shouldAskSignupSource(teammate.id)).toBe(false);
+    expect(await recordSignupSource({ userId: teammate.id, source: "hn", detail: null })).toBe(false);
+    expect((await db.prisma.user.findUniqueOrThrow({ where: { id: teammate.id } })).signupSource).toBeNull();
+    expect(fetchMock).not.toHaveBeenCalled();
+    // The person who invited them is still asked.
+    expect(await shouldAskSignupSource(owner.id)).toBe(true);
   });
 
   it("does nothing on a self-hosted install", async () => {

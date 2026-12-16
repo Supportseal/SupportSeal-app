@@ -74,11 +74,11 @@ say where one particular sign-up came from (`src/lib/signup-source.ts`):
 - **"How did you find us?"**: one optional question on the Product step of
   the setup wizard, a fixed list plus an optional one-line detail, stored as
   `User.signupSource` and `User.signupSourceDetail`. It is asked until it is
-  answered once, only of people who set up a Workspace (invited teammates
-  never see the wizard), and the answer goes to the owner as its own push,
+  answered once, never of someone who joined by invitation, and the answer goes to the owner as its own push,
   because the account push has already gone out by then.
 
-Neither is sent to Umami, and a self-hosted install neither asks nor stores
+The answer is never sent to Umami (the `ref` slug still is, as event data on
+the sign-up events above), and a self-hosted install neither asks nor stores
 anything. Read them with SQL:
 `SELECT "signupSource", "signupRef", count(*) FROM users GROUP BY 1, 2`.
 

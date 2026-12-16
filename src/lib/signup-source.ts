@@ -58,14 +58,31 @@ export function parseSignupRef(value: unknown): string | null {
   return /^[a-z0-9_.-]{1,40}$/.test(ref) && ref !== "none" ? ref : null;
 }
 
-/** Whether the setup wizard asks the question (hosted, and not answered yet). */
-export async function shouldAskSignupSource(userId: string): Promise<boolean> {
-  if (!isHostedMode()) return false;
+/**
+ * The account, when the question applies to it: hosted, not answered yet,
+ * and not someone who joined by invitation. An invited teammate can reach
+ * the Product step too (a Workspace whose first Product does not exist
+ * yet), but they did not find us, a colleague sent them.
+ */
+async function unansweredSignup(
+  userId: string,
+): Promise<{ email: string; signupRef: string | null } | null> {
+  if (!isHostedMode()) return null;
   const user = await prisma.user.findUnique({
     where: { id: userId },
-    select: { signupSource: true },
+    select: { email: true, signupRef: true, signupSource: true },
   });
-  return user !== null && user.signupSource === null;
+  if (!user || user.signupSource !== null) return null;
+  const invited = await prisma.invite.findFirst({
+    where: { acceptedAt: { not: null }, email: { equals: user.email, mode: "insensitive" } },
+    select: { id: true },
+  });
+  return invited ? null : { email: user.email, signupRef: user.signupRef };
+}
+
+/** Whether the setup wizard asks the question. */
+export async function shouldAskSignupSource(userId: string): Promise<boolean> {
+  return (await unansweredSignup(userId)) !== null;
 }
 
 /**
@@ -78,26 +95,21 @@ export async function recordSignupSource(input: {
   source: unknown;
   detail: unknown;
 }): Promise<boolean> {
-  if (!isHostedMode()) return false;
   const source = parseSignupSource(input.source);
   if (!source) return false;
+  const user = await unansweredSignup(input.userId);
+  if (!user) return false;
   const detail = cleanSignupSourceDetail(input.detail);
   const { count } = await prisma.user.updateMany({
     where: { id: input.userId, signupSource: null },
     data: { signupSource: source, signupSourceDetail: detail },
   });
   if (count === 0) return false;
-  const user = await prisma.user.findUnique({
-    where: { id: input.userId },
-    select: { email: true, signupRef: true },
+  notifyOwnerSignupSource({
+    email: user.email,
+    sourceLabel: signupSourceLabel(source),
+    detail,
+    ref: user.signupRef,
   });
-  if (user) {
-    notifyOwnerSignupSource({
-      email: user.email,
-      sourceLabel: signupSourceLabel(source),
-      detail,
-      ref: user.signupRef,
-    });
-  }
   return true;
 }
