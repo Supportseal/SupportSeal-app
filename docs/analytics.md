@@ -61,6 +61,27 @@ script restricts hosts with `data-domains`, that applies only to its own tag.
 `ref` is the first-touch channel from marketing links (`?ref=hn`); only a
 short lowercase slug is kept, anything else reports as `none`.
 
+## Where a sign-up came from (stored on the account)
+
+Umami counts channels in aggregate; two hosted-only fields on the account
+say where one particular sign-up came from (`src/lib/signup-source.ts`):
+
+- **`ref`**: the register page sends the same `?ref=` slug along with the
+  sign-up (an extra field on email sign-up, OAuth `additionalData` on
+  Google and GitHub), and the server stores it as `User.signupRef` after
+  re-checking that it is a short slug. The owner's "New account" push names
+  it as `Ref link`.
+- **"How did you find us?"**: one optional question on the Product step of
+  the setup wizard, a fixed list plus an optional one-line detail, stored as
+  `User.signupSource` and `User.signupSourceDetail`. It is asked until it is
+  answered once, only of people who set up a Workspace (invited teammates
+  never see the wizard), and the answer goes to the owner as its own push,
+  because the account push has already gone out by then.
+
+Neither is sent to Umami, and a self-hosted install neither asks nor stores
+anything. Read them with SQL:
+`SELECT "signupSource", "signupRef", count(*) FROM users GROUP BY 1, 2`.
+
 ## Reading the funnel
 
 In Umami, build a funnel on the website: `/register` →

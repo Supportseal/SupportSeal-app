@@ -17,6 +17,11 @@ model User {
   image         String?
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
+  // Hosted only (docs/analytics.md): the `?ref=` slug of the link the
+  // sign-up followed, and the optional "How did you find us?" answer.
+  signupRef          String?
+  signupSource       String?
+  signupSourceDetail String?
 
   memberships Membership[]
   sessions    Session[]

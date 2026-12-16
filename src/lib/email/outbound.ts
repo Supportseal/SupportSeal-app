@@ -251,12 +251,16 @@ export async function sendSystemEmail(input: {
   subject: string;
   text: string;
   html?: string;
+  /** Display name of the sender; the address is always the managed sender. */
+  fromName?: string;
+  /** Where a reply goes. Without it, replies go to the managed sender, which nobody reads. */
+  replyTo?: string;
 }): Promise<{ ok: true; delivered: boolean } | { ok: false; delivered: false; error: string }> {
   const transport = getTransport();
   if (!transport) return { ok: true, delivered: false };
   try {
     await transport.send({
-      from: `"${escapeDisplayName(siteConfig.name)}" <${managedSender()}>`,
+      from: `"${escapeDisplayName(input.fromName ?? siteConfig.name)}" <${managedSender()}>`,
       to: input.to,
       subject: input.subject,
       text: input.text,
@@ -264,6 +268,7 @@ export async function sendSystemEmail(input: {
       headers: {
         "Auto-Submitted": "auto-generated",
         "X-Auto-Response-Suppress": "All",
+        ...(input.replyTo ? { "Reply-To": input.replyTo } : {}),
         ...stampHeaders(),
       },
     });

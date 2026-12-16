@@ -47,6 +47,7 @@ async function githubRoundTrip(options: {
   path?: "/sign-in/social" | "/link-social";
   requestSignUp?: boolean;
   sessionCookie?: string;
+  additionalData?: Record<string, unknown>;
 }): Promise<{ location: string; cookies: string }> {
   const auth = await getAuth();
   const start = await auth.handler(
@@ -63,6 +64,7 @@ async function githubRoundTrip(options: {
         newUserCallbackURL: "/onboarding",
         errorCallbackURL: "/login",
         ...(options.requestSignUp ? { requestSignUp: true } : {}),
+        ...(options.additionalData ? { additionalData: options.additionalData } : {}),
       }),
     }),
   );
@@ -133,6 +135,24 @@ describe("GitHub sign-in", () => {
     // Next time, "Sign in with GitHub" goes straight to the destination.
     const again = await githubRoundTrip({});
     expect(again.location).toBe("/inbox");
+  });
+
+  it("stores the ref the register page sent through the OAuth round trip", async () => {
+    await githubRoundTrip({ requestSignUp: true, additionalData: { ref: "hn" } });
+    const user = await db.prisma.user.findUniqueOrThrow({ where: { email: "octo@example.com" } });
+    expect(user.signupRef).toBe("hn");
+  });
+
+  it("drops a ref that is not a slug, and stores none without one", async () => {
+    await githubRoundTrip({ requestSignUp: true, additionalData: { ref: "not a slug" } });
+    expect(
+      (await db.prisma.user.findUniqueOrThrow({ where: { email: "octo@example.com" } })).signupRef,
+    ).toBeNull();
+    githubUser = { ...githubUser, id: 4343, email: "second@example.com" };
+    await githubRoundTrip({ requestSignUp: true });
+    expect(
+      (await db.prisma.user.findUniqueOrThrow({ where: { email: "second@example.com" } })).signupRef,
+    ).toBeNull();
   });
 
   it("announces the GitHub sign-up on Pushover", async () => {

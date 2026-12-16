@@ -54,6 +54,9 @@ test.describe.serial("self-hosted mode core flows", () => {
     await agentPage.locator("#name").fill(account.workspace);
     await agentPage.getByRole("button", { name: "Continue" }).click();
     await expect(agentPage).toHaveURL(/\/onboarding\/product/u);
+    // "How did you find us?" is a hosted question; self-hosted never asks.
+    await expect(agentPage.locator("#name")).toBeVisible();
+    await expect(agentPage.locator("[data-signup-source]")).toHaveCount(0);
 
     await agentPage.locator("#name").fill(product.name);
     await agentPage.getByRole("button", { name: "Continue" }).click();

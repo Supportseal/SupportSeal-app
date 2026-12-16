@@ -7,6 +7,7 @@ import { cookies } from "next/headers";
 import { addProductDomain, createProduct, normalizeDomain, setProductSupportEmail } from "@/lib/products";
 import { createWorkspace as createWorkspaceService, requireWorkspace } from "@/lib/workspace";
 import { getSessionUser } from "@/lib/session";
+import { recordSignupSource } from "@/lib/signup-source";
 import { prisma } from "@/lib/prisma";
 import { isHostedMode } from "@/lib/hosting";
 import {
@@ -42,6 +43,15 @@ export async function createProductAction(formData: FormData): Promise<void> {
   const ctx = await requireWorkspace("/onboarding");
   const name = String(formData.get("name") ?? "");
   const color = String(formData.get("primaryColor") ?? "#2563eb");
+  // Optional "How did you find us?" answer (hosted only). Saved first so a
+  // rejected Product name does not lose it, and never in the way of setup.
+  await recordSignupSource({
+    userId: ctx.user.id,
+    source: formData.get("signupSource"),
+    detail: formData.get("signupSourceDetail"),
+  }).catch((error: unknown) => {
+    console.error(`failed to store the sign-up source for user ${ctx.user.id}:`, error);
+  });
   const result = await createProduct({ ctx, name, primaryColor: color });
   if (!result.ok) redirect(`/onboarding/product?error=${encodeURIComponent(result.error)}`);
   revalidatePath("/", "layout");

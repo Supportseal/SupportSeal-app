@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 
 import { requireWorkspace } from "@/lib/workspace";
 import { prisma } from "@/lib/prisma";
+import { shouldAskSignupSource, SIGNUP_SOURCES } from "@/lib/signup-source";
 import { WizardShell } from "../wizard-shell";
 import { ProductStepForm } from "./product-step-form";
 
@@ -19,10 +20,12 @@ export default async function ProductStepPage({
     orderBy: { createdAt: "asc" },
   });
   if (existing) redirect("/onboarding/domain");
+  // Hosted only, and only until answered (src/lib/signup-source.ts).
+  const askSignupSource = await shouldAskSignupSource(ctx.user.id);
 
   return (
     <WizardShell step={2} heading="Add your first Product">
-      <ProductStepForm error={error} />
+      <ProductStepForm error={error} signupSources={askSignupSource ? SIGNUP_SOURCES : null} />
     </WizardShell>
   );
 }
