@@ -138,9 +138,11 @@ secondary label button; primary "Continue").
   message" done. Hosted, when a paid plan was picked before sign-up: the
   card also says the Workspace is on Free until checkout and links
   "Continue to {plan} checkout" (secondary button). The same offer shows
-  as a dismissible banner above every dashboard page for Admins once a
-  first Conversation exists; a usage banner takes its place when both
-  apply.
+  as a dismissible banner above dashboard pages for Admins once a first
+  Conversation exists, except on Settings → Billing, which makes the
+  offer next to the checkout buttons; a usage banner takes its place when
+  both apply. The offer ends when an Admin dismisses it or the Workspace
+  is on a paid plan (FR-USE-03).
 - "Skip for now" (text button) finishes the wizard and goes to the inbox
   with the checklist open.
 
