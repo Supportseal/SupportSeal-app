@@ -6,6 +6,9 @@ installation). It needs a Workspace **admin** account and no server access:
 every step below is a dashboard action. For what the widget and email
 settings mean in more depth, see [widget-integration.md](widget-integration.md).
 
+Getting-started and setup guides are also on the website at
+[supportseal.app/docs](https://supportseal.app/docs).
+
 You need: the Product's name, the exact hostnames visitors use to reach its
 site (for example `example.com` and `www.example.com`), and the ability to
 edit that site's HTML or layout.
