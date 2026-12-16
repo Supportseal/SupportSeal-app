@@ -8,7 +8,7 @@ import { computeUsage } from "@/lib/usage";
 import { sweepGraceRemindersLazily } from "@/lib/grace-reminders";
 import { isHostedMode } from "@/lib/hosting";
 import { getServicePause } from "@/lib/service-pause";
-import { clearSettledPlanOffer, planOfferFor } from "@/lib/plan-offer";
+import { clearSettledPlanOffer, dashboardPlanOffer } from "@/lib/plan-offer";
 import { SupportWidget } from "@/components/support/support-widget";
 import { sortSidebarProducts } from "@/components/layout/sidebar-products";
 import { dismissPlanOfferAction, setAvailabilityAction } from "./actions";
@@ -48,9 +48,20 @@ export async function Shell({
   // The plan picked at sign-up is offered once the product has been seen
   // working (a first Conversation exists), and never next to a usage banner,
   // which already asks for the upgrade.
-  const usageBanner = Boolean(usage && (paused || (usage.overLimit && ctx.role === "ADMIN")));
-  const firstMessageArrived = checklist.items.some((item) => item.id === "test-message" && item.done);
-  const offer = firstMessageArrived && !usageBanner ? planOfferFor(ctx) : null;
+  const usageWarning =
+    usage && (paused || (usage.overLimit && ctx.role === "ADMIN"))
+      ? {
+          conversationsOpened: usage.conversationsOpened,
+          limit: usage.limit,
+          graceRemainingDays: usage.graceRemainingDays ?? 0,
+          pausesAfterGrace: usage.plan.pausesAfterGrace,
+          paused,
+        }
+      : null;
+  const offer = dashboardPlanOffer(ctx, {
+    firstConversationArrived: checklist.items.some((item) => item.id === "test-message" && item.done),
+    usageBannerShown: usageWarning !== null,
+  });
   void clearSettledPlanOffer(ctx).catch((error: unknown) => {
     console.error("[plan-offer] clearing a settled offer failed:", error);
   });
@@ -78,17 +89,7 @@ export async function Shell({
       checklist={checklist}
       planOffer={offer ? { planName: offer.planName, href: offer.href } : null}
       onDismissPlanOffer={dismissPlanOfferAction}
-      usageWarning={
-        usage && (paused || (usage.overLimit && ctx.role === "ADMIN"))
-          ? {
-              conversationsOpened: usage.conversationsOpened,
-              limit: usage.limit,
-              graceRemainingDays: usage.graceRemainingDays ?? 0,
-              pausesAfterGrace: usage.plan.pausesAfterGrace,
-              paused,
-            }
-          : null
-      }
+      usageWarning={usageWarning}
     >
       {children}
       {/* Own support chat; left off the inbox, where it would cover the reply box. */}

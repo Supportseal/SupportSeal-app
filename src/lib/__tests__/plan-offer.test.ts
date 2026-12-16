@@ -1,7 +1,13 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import { createTestUser, startTestDb, stopTestDb, type TestDb } from "@/test/integration-db";
-import { clearSettledPlanOffer, dismissPlanOffer, planOfferFor, rememberPlanOffer } from "@/lib/plan-offer";
+import {
+  clearSettledPlanOffer,
+  dashboardPlanOffer,
+  dismissPlanOffer,
+  planOfferFor,
+  rememberPlanOffer,
+} from "@/lib/plan-offer";
 import type { WorkspaceContext } from "@/lib/workspace";
 
 /**
@@ -76,6 +82,16 @@ describe("plan offer after a paid plan was picked at sign-up", () => {
     const ctx = await reload(alpha);
     expect(planOfferFor({ ...ctx, role: "AGENT" })).toBeNull();
     expect(planOfferFor({ ...ctx, workspace: { ...ctx.workspace, pendingPlanOffer: "enterprise.decade" } })).toBeNull();
+  });
+
+  it("the dashboard banner waits for the first Conversation and yields to a usage banner", async () => {
+    await rememberPlanOffer(alpha.workspace.id, { plan: "pro", interval: "month" });
+    const ctx = await reload(alpha);
+    const seen = { firstConversationArrived: true, usageBannerShown: false };
+    expect(dashboardPlanOffer(ctx, seen)?.planName).toBe("Pro");
+    expect(dashboardPlanOffer(ctx, { ...seen, firstConversationArrived: false })).toBeNull();
+    expect(dashboardPlanOffer(ctx, { ...seen, usageBannerShown: true })).toBeNull();
+    expect(dashboardPlanOffer({ ...ctx, role: "AGENT" }, seen)).toBeNull();
   });
 
   it("offers nothing on a paid or comped Workspace, and drops the pick for good", async () => {

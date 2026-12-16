@@ -42,6 +42,19 @@ export function planOfferFor(ctx: WorkspaceContext): PlanOffer | null {
 }
 
 /**
+ * The offer for the dashboard banner: only once the product has been seen
+ * working (a first Conversation exists), and never next to a usage banner,
+ * which already asks for the upgrade.
+ */
+export function dashboardPlanOffer(
+  ctx: WorkspaceContext,
+  state: { firstConversationArrived: boolean; usageBannerShown: boolean },
+): PlanOffer | null {
+  if (!state.firstConversationArrived || state.usageBannerShown) return null;
+  return planOfferFor(ctx);
+}
+
+/**
  * Drops an offer the Workspace has outgrown: it is on a paid plan now, so a
  * later downgrade to Free must not bring the sign-up pick back.
  */
