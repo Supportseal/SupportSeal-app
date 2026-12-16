@@ -11,6 +11,11 @@ import { prisma } from "@/lib/prisma";
  * OFF unless WELCOME_EMAIL_REPLY_TO holds the address replies should go to:
  * without it nothing is sent, so merging or deploying this code emails
  * nobody. Hosted only; a self-hosted install never sends it.
+ *
+ * Known limit: email sign-up does not verify the address, so someone can
+ * sign up with another person's address and that person gets this one
+ * note. It is one fixed text per account, and the only sign-up input in it
+ * is a first name reduced to letters (see firstName).
  */
 
 const SENDER_FIRST_NAME = "Pieter";
