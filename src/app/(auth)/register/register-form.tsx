@@ -152,7 +152,7 @@ export function RegisterForm({
   return (
     <Card>
       <CardContent className="p-8">
-        <h4 className="text-[1.375rem] font-medium text-heading">Create your account</h4>
+        <h1 className="text-[1.375rem] font-medium text-heading">Create your account</h1>
         <p className="mt-1 mb-6 text-muted">
           One account, one Workspace, every product you build
         </p>

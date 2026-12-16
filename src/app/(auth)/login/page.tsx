@@ -34,7 +34,7 @@ export default async function LoginPage({
       return (
         <Card>
           <CardContent className="p-8" data-social-link-failed="">
-            <h4 className="text-[1.375rem] font-medium text-heading">You&apos;re signed in</h4>
+            <h1 className="text-[1.375rem] font-medium text-heading">You&apos;re signed in</h1>
             <p className="mt-2 text-sm text-danger">{socialErrorMessage(error ?? "", "link", parseSocialProvider(provider) ?? "github")}</p>
             <p className="mt-6 text-[0.9375rem]">
               <Link href={destination} className="text-primary">
