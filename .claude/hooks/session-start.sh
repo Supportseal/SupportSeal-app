@@ -12,7 +12,7 @@ fi
 cd "${CLAUDE_PROJECT_DIR:-.}"
 env_file="${CLAUDE_ENV_FILE:-/dev/null}"
 
-# `npm install` runs `prisma generate`, which downloads engines from
+# `npm ci` runs `prisma generate`, which downloads engines from
 # binaries.prisma.sh. Some sandbox network policies block that host; generate
 # does not need the schema engine, so a stub lets it finish. Only used when the
 # host is unreachable, because migrate commands do need the real engine.
@@ -27,10 +27,11 @@ fi
 
 # Install only when the manifests or this script changed since the last
 # successful install. The hash file lives in node_modules, so it goes with it.
+# npm ci, not npm install, so a different npm version never rewrites the lockfile.
 hashes=node_modules/.session-start.sha256
 if ! sha256sum --check --status "$hashes" 2>/dev/null; then
   rm -f "$hashes"
-  npm install --no-audit --no-fund >&2
+  npm ci --no-audit --no-fund >&2
   sha256sum .claude/hooks/session-start.sh package.json package-lock.json > "$hashes" || rm -f "$hashes"
 fi
 
