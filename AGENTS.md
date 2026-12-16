@@ -75,6 +75,10 @@ this file keeps only what they cannot catch.
   convert the PR to draft and mark it ready again.
 - Evaluate every review finding, human or automated, against requirements,
   tests and runtime behaviour; do not blindly apply suggestions.
+- Agent merge policy (set by Pete 2026-12-16, both repos): an agent merges
+  its own PR once all CI checks are green, the OpenCode review has run on
+  the PR's final commit, each finding is fixed or answered on the PR with
+  the reason, and no review threads are unresolved.
 - One coherent idea per PR, under ~600 meaningful changed lines (over 1,000
   needs a reason). Stacked PRs base on the parent, never duplicate its
   changes, and retarget when it merges.
