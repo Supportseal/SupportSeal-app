@@ -4,8 +4,8 @@ import { uniqueAccount } from "./helpers";
 
 /**
  * Choose Pro / Choose Business on the marketing pricing page link to
- * /register?plan=…&interval=…; the pick must survive sign-up and Workspace
- * creation and land the new admin on checkout for that plan (audit B3).
+ * /register?plan=…&interval=…; the pick must survive sign-up and the first
+ * setup step (which creates the Workspace) and land the new admin on checkout for that plan (audit B3).
  */
 test.describe("plan picked on the pricing page", () => {
   test("carries through sign-up to the billing page, preselected", async ({ page }) => {
@@ -19,7 +19,7 @@ test.describe("plan picked on the pricing page", () => {
     await page.getByRole("button", { name: "Sign up" }).click();
     await expect(page).toHaveURL(/\/onboarding/u);
 
-    await page.locator("#name").fill(account.workspace);
+    await page.locator("#name").fill("Plan Desk");
     await page.getByRole("button", { name: "Continue" }).click();
     await expect(page).toHaveURL(/\/settings\/billing\?plan=business&interval=year/u);
     await expect(page.getByText("Finish upgrading to Business")).toBeVisible();
@@ -28,8 +28,8 @@ test.describe("plan picked on the pricing page", () => {
     await expect(page.getByRole("button", { name: "Upgrade to Pro" })).toBeVisible();
 
     // The pick is used once: setup continues normally afterwards.
-    await page.getByRole("link", { name: "set up your first product" }).click();
-    await expect(page).toHaveURL(/\/onboarding\/product/u);
+    await page.getByRole("link", { name: "finish setting up your product" }).click();
+    await expect(page).toHaveURL(/\/onboarding\/domain/u);
 
     // A signed-in visitor who picks a plan goes straight to checkout.
     await page.goto("/register?plan=pro");
@@ -39,7 +39,7 @@ test.describe("plan picked on the pricing page", () => {
 
   test("a signed-in visitor with no Workspace keeps the plan through onboarding", async ({ page }) => {
     const account = uniqueAccount();
-    // Sign up with no plan, so there is no sign-up cookie, and stop before the Workspace.
+    // Sign up with no plan, so there is no sign-up cookie, and stop before the first step (no Workspace yet).
     await page.goto("/register");
     await page.locator("#name").fill(account.name);
     await page.locator("#email").fill(account.email);
@@ -48,8 +48,8 @@ test.describe("plan picked on the pricing page", () => {
     await expect(page).toHaveURL(/\/onboarding/u);
 
     await page.goto("/register?plan=pro&interval=year");
-    await expect(page).toHaveURL(/\/onboarding\?plan=pro&interval=year/u);
-    await page.locator("#name").fill(account.workspace);
+    await expect(page).toHaveURL(/\/onboarding\/product\?plan=pro&interval=year/u);
+    await page.locator("#name").fill("Plan Desk");
     await page.getByRole("button", { name: "Continue" }).click();
     await expect(page).toHaveURL(/\/settings\/billing\?plan=pro&interval=year/u);
     await expect(page.getByRole("button", { name: "Continue to Pro checkout" })).toBeVisible();
@@ -66,8 +66,8 @@ test.describe("plan picked on the pricing page", () => {
 
     // Back later, signed in, picking another plan: the sign-up cookie is still set.
     await page.goto("/register?plan=business&interval=year");
-    await expect(page).toHaveURL(/\/onboarding\?plan=business&interval=year/u);
-    await page.locator("#name").fill(account.workspace);
+    await expect(page).toHaveURL(/\/onboarding\/product\?plan=business&interval=year/u);
+    await page.locator("#name").fill("Plan Desk");
     await page.getByRole("button", { name: "Continue" }).click();
     await expect(page).toHaveURL(/\/settings\/billing\?plan=business&interval=year/u);
     await expect(page.getByRole("button", { name: "Continue to Business checkout" })).toBeVisible();

@@ -29,6 +29,6 @@ test.describe.serial("e2e infrastructure", () => {
   test("registration is open in hosted mode", async ({ page }) => {
     const account = uniqueAccount();
     await registerAccount(page, account);
-    await expect(page.getByRole("heading", { name: "Create your Workspace" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Add your first Product" })).toBeVisible();
   });
 });

@@ -80,9 +80,12 @@ test.describe.serial("cross-Workspace isolation", () => {
 
   test("attacker registers a second Workspace", async () => {
     await registerAccount(attackerPage, attacker);
-    await attackerPage.locator("#name").fill(attacker.workspace);
-    await attackerPage.getByRole("button", { name: "Continue" }).click();
     await expect(attackerPage).toHaveURL(/\/onboarding\/product/u);
+    // The Product step creates the Workspace.
+    await attackerPage.locator("#workspaceName").fill(attacker.workspace);
+    await attackerPage.locator("#name").fill("Attacker Desk");
+    await attackerPage.getByRole("button", { name: "Continue" }).click();
+    await expect(attackerPage).toHaveURL(/\/onboarding\/domain/u);
   });
 
   test("conversation URL from another Workspace 404s", async () => {

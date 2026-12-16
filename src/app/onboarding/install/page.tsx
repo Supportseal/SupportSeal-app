@@ -108,7 +108,7 @@ export default function SupportWidget({ user }) {
     : null;
 
   return (
-    <WizardShell step={5} heading="Install and test">
+    <WizardShell step={3} heading="Install and test">
       <div className="space-y-6">
         <DomainAllowlistWarning productId={product.id} domains={product.domains.map((d) => d.domain)} />
         <section className="space-y-2">
@@ -188,6 +188,12 @@ export default function SupportWidget({ user }) {
               Email: copy the generated support address
             </Link>.
           </p>
+          {product.inboundEmail ? (
+            <p className="text-sm text-muted">
+              Customers can already email <code>{product.inboundEmail}</code>. No DNS changes are
+              needed, and a custom mail domain is optional.
+            </p>
+          ) : null}
         </section>
 
         <details className="rounded-lg border border-border p-4">

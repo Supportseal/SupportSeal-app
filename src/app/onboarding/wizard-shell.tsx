@@ -5,7 +5,7 @@ import { Logo } from "@/components/layout/logo";
 
 import { SignOutLink } from "./sign-out-link";
 
-const STEPS = ["Workspace", "Product", "Domain", "Mail", "Install"] as const;
+const STEPS = ["Product", "Domain", "Install"] as const;
 
 /** Focused wizard shell (no sidebar) per docs/design/onboarding.md. */
 export function WizardShell({

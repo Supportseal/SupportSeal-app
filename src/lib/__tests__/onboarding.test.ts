@@ -39,16 +39,16 @@ beforeEach(async () => {
 });
 
 describe("wizard state", () => {
-  it("steps from workspace → product → domain → install from real data", () => {
+  it("is step 1 until a Product exists, 2 until it has domains, then 3", () => {
     const ctx = { user: { id: "u", name: "U", email: "u@x.io" }, workspace: { id: "w", name: "W" }, role: "ADMIN" as const };
     expect(resolveWizardState(null, null, false).step).toBe(1);
-    expect(resolveWizardState(ctx, null, false).step).toBe(2);
+    expect(resolveWizardState(ctx, null, false).step).toBe(1);
     expect(
       resolveWizardState(ctx, { id: "p", name: "P", primaryColor: "#2563eb", widgetPublicKey: "pk" }, false).step,
-    ).toBe(3);
+    ).toBe(2);
     expect(
       resolveWizardState(ctx, { id: "p", name: "P", primaryColor: "#2563eb", widgetPublicKey: "pk" }, true).step,
-    ).toBe(4);
+    ).toBe(3);
   });
 });
 

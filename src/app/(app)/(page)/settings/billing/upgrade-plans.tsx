@@ -69,7 +69,7 @@ export function UpgradePlans({
           <p className="mt-0.5 text-muted">
             Your Workspace is ready. Continue to checkout below, or{" "}
             <Link href="/onboarding" className="text-primary underline underline-offset-2">
-              set up your first product
+              finish setting up your product
             </Link>{" "}
             and upgrade later.
           </p>

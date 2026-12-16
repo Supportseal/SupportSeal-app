@@ -40,7 +40,7 @@ function ProductField({ productId }: { productId: string }) {
 }
 
 /**
- * Shared by the onboarding Mail step and Product settings → Email: the exact
+ * Used by Product settings → Email: the exact
  * DNS records for a custom inbound mail domain, a Verify action that runs
  * real DNS lookups, and a status that only reads "Verified" once they pass.
  */

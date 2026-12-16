@@ -4,15 +4,15 @@ import { registerAccount, uniqueAccount } from "./helpers";
 test("onboarding captures domains and skipped setup warns beside both install snippets", async ({ page, browser }) => {
   const account = uniqueAccount();
   await registerAccount(page, account);
-  await page.locator("#name").fill(account.workspace);
-  await page.getByRole("button", { name: "Continue" }).click();
   await expect(page).toHaveURL(/\/onboarding\/product/u);
+  await page.locator("#workspaceName").fill(account.workspace);
   await page.locator("#name").fill("Domain setup probe");
   await page.getByRole("button", { name: "Continue" }).click();
   await expect(page).toHaveURL(/\/onboarding\/domain/u);
-  await expect(page.getByRole("status")).toContainText("The widget only loads on listed domains");
+  await expect(page.getByRole("status").filter({ hasText: "The widget only loads" })).toContainText(
+    "The widget only loads on listed domains",
+  );
   await page.getByRole("button", { name: "Skip for now" }).click();
-  await page.getByRole("link", { name: "Skip for now" }).click();
   await expect(page).toHaveURL(/\/onboarding\/install/u);
   await expect(page.getByRole("alert").filter({ hasText: "No allowed domains yet" })).toContainText("No allowed domains yet");
   const snippet = await page.locator("pre").first().innerText();
@@ -48,7 +48,6 @@ test("onboarding captures domains and skipped setup warns beside both install sn
   await page.locator("#domain").fill("customer.example.test");
   await page.getByRole("button", { name: "Add", exact: true }).click();
   await page.getByRole("button", { name: "Continue" }).click();
-  await page.getByRole("link", { name: "Skip for now" }).click();
   await expect(page).toHaveURL(/\/onboarding\/install/u);
   await expect(page.getByRole("alert").filter({ hasText: "No allowed domains yet" })).toHaveCount(0);
   await page.goto(`${settings}?tab=widget`);

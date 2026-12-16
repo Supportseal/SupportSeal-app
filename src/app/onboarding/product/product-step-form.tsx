@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 
+import type { PlanIntent } from "@/lib/plan-intent";
+
 import { createProductAction } from "../actions";
 
 const PRESETS = [
@@ -27,7 +29,17 @@ function relativeLuminance(hex: string): number {
   );
 }
 
-export function ProductStepForm({ error }: { error?: string }) {
+export function ProductStepForm({
+  error,
+  workspaceNameSuggestion,
+  planIntent,
+}: {
+  error?: string;
+  /** Set while the account has no Workspace: this step then creates it too. */
+  workspaceNameSuggestion?: string;
+  /** A plan picked on the pricing page by someone already signed in. */
+  planIntent?: PlanIntent | null;
+}) {
   const [name, setName] = useState("");
   const [color, setColor] = useState<string>("#2563eb");
 
@@ -36,6 +48,12 @@ export function ProductStepForm({ error }: { error?: string }) {
 
   return (
     <form action={createProductAction} className="space-y-6">
+      {planIntent ? (
+        <>
+          <input type="hidden" name="plan" value={planIntent.plan} />
+          <input type="hidden" name="interval" value={planIntent.interval} />
+        </>
+      ) : null}
       <div className="grid gap-8 md:grid-cols-2">
         <div className="space-y-5">
           <div>
@@ -108,6 +126,24 @@ export function ProductStepForm({ error }: { error?: string }) {
               </p>
             ) : null}
           </fieldset>
+
+          {workspaceNameSuggestion ? (
+            <div>
+              <label htmlFor="workspaceName" className="text-sm font-medium text-heading">
+                Workspace name
+              </label>
+              <input
+                id="workspaceName"
+                name="workspaceName"
+                defaultValue={workspaceNameSuggestion}
+                required
+                minLength={2}
+                maxLength={80}
+                className="mt-1.5 h-10 w-full rounded-md border border-border-strong bg-surface px-3 text-sm text-heading"
+              />
+              <p className="mt-1 text-xs text-muted">Your team and all your Products live here.</p>
+            </div>
+          ) : null}
         </div>
 
         <div className="min-w-0">
