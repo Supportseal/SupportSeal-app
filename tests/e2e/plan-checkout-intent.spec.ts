@@ -65,7 +65,12 @@ test.describe("plan picked on the pricing page", () => {
     await expect(page.getByRole("button", { name: "Continue to Business checkout" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Upgrade to Pro" })).toBeVisible();
 
-    // The billing page makes the offer itself, so the banner is not repeated there.
+    // The billing page makes the offer itself, so the banner is not repeated there,
+    // also when it is opened without the plan in the URL.
+    await expect(page.locator("[data-plan-offer]")).toHaveCount(0);
+    await page.goto("/settings/billing");
+    await expect(page.getByText("Finish upgrading to Business")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Annual (2 months free)" })).toHaveAttribute("aria-pressed", "true");
     await expect(page.locator("[data-plan-offer]")).toHaveCount(0);
 
     // Dismissing ends the offer for good.
@@ -75,6 +80,9 @@ test.describe("plan picked on the pricing page", () => {
     await page.reload();
     await expect(page.locator('ul[aria-label="Conversations"]')).toBeVisible();
     await expect(page.locator("[data-plan-offer]")).toHaveCount(0);
+    await page.goto("/settings/billing");
+    await expect(page.getByRole("button", { name: "Upgrade to Business" })).toBeVisible();
+    await expect(page.getByText("Finish upgrading to Business")).toHaveCount(0);
 
     // A signed-in visitor with a Workspace who picks a plan is upgrading: straight to checkout.
     await page.goto("/register?plan=pro");
