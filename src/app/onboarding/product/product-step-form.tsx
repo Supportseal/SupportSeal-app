@@ -3,6 +3,7 @@
 import { useState } from "react";
 
 import { brand } from "@/lib/brand";
+import type { PlanIntent } from "@/lib/plan-intent";
 
 import { createProductAction } from "../actions";
 
@@ -36,9 +37,15 @@ type SignupSourceOption = { value: string; label: string };
 
 export function ProductStepForm({
   error,
+  workspaceNameSuggestion,
+  planIntent,
   signupSources = null,
 }: {
   error?: string;
+  /** Set while the account has no Workspace: this step then creates it too. */
+  workspaceNameSuggestion?: string;
+  /** A plan picked on the pricing page by someone already signed in. */
+  planIntent?: PlanIntent | null;
   /** Hosted, not answered yet: the options of the "How did you find us?" question. */
   signupSources?: readonly SignupSourceOption[] | null;
 }) {
@@ -51,6 +58,12 @@ export function ProductStepForm({
 
   return (
     <form action={createProductAction} className="space-y-6">
+      {planIntent ? (
+        <>
+          <input type="hidden" name="plan" value={planIntent.plan} />
+          <input type="hidden" name="interval" value={planIntent.interval} />
+        </>
+      ) : null}
       <div className="grid gap-8 md:grid-cols-2">
         <div className="space-y-5">
           <div>
@@ -123,6 +136,24 @@ export function ProductStepForm({
               </p>
             ) : null}
           </fieldset>
+
+          {workspaceNameSuggestion ? (
+            <div>
+              <label htmlFor="workspaceName" className="text-sm font-medium text-heading">
+                Workspace name
+              </label>
+              <input
+                id="workspaceName"
+                name="workspaceName"
+                defaultValue={workspaceNameSuggestion}
+                required
+                minLength={2}
+                maxLength={80}
+                className="mt-1.5 h-10 w-full rounded-md border border-border-strong bg-surface px-3 text-sm text-heading"
+              />
+              <p className="mt-1 text-xs text-muted">Your team and all your Products live here.</p>
+            </div>
+          ) : null}
         </div>
 
         <div className="min-w-0">

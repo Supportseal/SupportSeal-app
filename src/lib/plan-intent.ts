@@ -5,7 +5,7 @@ import { isBillingInterval, isPaidPlanId } from "@/lib/stripe-prices";
  * The paid plan a visitor picked on the marketing pricing page
  * (`/register?plan=pro&interval=year`). Sign-up and the first onboarding
  * step are separate requests, so the choice rides in a short-lived cookie
- * until the Workspace exists and the admin can start checkout.
+ * until that step has created the Workspace and the admin can start checkout.
  */
 export type PlanIntent = { plan: PaidPlanId; interval: BillingInterval };
 
@@ -37,5 +37,5 @@ export function planCheckoutPath(intent: PlanIntent): string {
 
 /** Where a signed-in visitor with no Workspace yet restarts onboarding, keeping the plan. */
 export function planOnboardingPath(intent: PlanIntent): string {
-  return `/onboarding?plan=${intent.plan}&interval=${intent.interval}`;
+  return `/onboarding/product?plan=${intent.plan}&interval=${intent.interval}`;
 }

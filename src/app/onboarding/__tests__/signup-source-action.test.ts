@@ -18,6 +18,9 @@ vi.mock("next/navigation", () => ({
     throw new Error(`REDIRECT:${url}`);
   },
 }));
+vi.mock("@/lib/session", () => ({
+  getSessionUser: async () => ({ id: current.userId, name: "Jane", email: "founder@acme.io" }),
+}));
 vi.mock("@/lib/workspace", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/workspace")>()),
   requireWorkspace: async () => ({

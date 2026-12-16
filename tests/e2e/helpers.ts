@@ -251,9 +251,8 @@ export async function onboardWorkspaceWithProduct(
   options: { alreadyRegistered?: boolean } = {},
 ): Promise<string> {
   if (!options.alreadyRegistered) await registerAccount(page, account);
-  await page.locator("#name").fill(account.workspace);
-  await page.getByRole("button", { name: "Continue" }).click();
   await expect(page).toHaveURL(/\/onboarding\/product/u);
+  await page.locator("#workspaceName").fill(account.workspace);
 
   await page.locator("#name").fill(product.name);
   await page.getByRole("button", { name: "Continue" }).click();
@@ -263,9 +262,6 @@ export async function onboardWorkspaceWithProduct(
   await page.getByRole("button", { name: "Add", exact: true }).click();
   await expect(page.getByRole("button", { name: `Remove ${product.domain}` })).toBeVisible();
   await page.getByRole("button", { name: "Continue" }).click();
-  // Optional Mail step (skippable, never blocks the wizard).
-  await expect(page).toHaveURL(/\/onboarding\/mail/u);
-  await page.getByRole("link", { name: "Skip for now" }).click();
   await expect(page).toHaveURL(/\/onboarding\/install/u);
 
   const snippet = (await page.locator("pre").first().textContent()) ?? "";

@@ -7,7 +7,8 @@ import type { WorkspaceContext } from "@/lib/workspace";
  * Onboarding state, derived server-side from real data so it stays true
  * across devices and teammates (docs/design/onboarding.md).
  */
-export type WizardStep = 1 | 2 | 3 | 4;
+/** 1 Product (which also creates the Workspace), 2 Domain, 3 Install. */
+export type WizardStep = 1 | 2 | 3;
 
 export type WizardState = {
   step: WizardStep;
@@ -25,12 +26,12 @@ export function resolveWizardState(
     return { step: 1, workspaceName: null, product: null, hasDomains: false };
   }
   if (!product) {
-    return { step: 2, workspaceName: ctx.workspace.name, product: null, hasDomains: false };
+    return { step: 1, workspaceName: ctx.workspace.name, product: null, hasDomains: false };
   }
   if (!hasDomains) {
-    return { step: 3, workspaceName: ctx.workspace.name, product, hasDomains: false };
+    return { step: 2, workspaceName: ctx.workspace.name, product, hasDomains: false };
   }
-  return { step: 4, workspaceName: ctx.workspace.name, product, hasDomains: true };
+  return { step: 3, workspaceName: ctx.workspace.name, product, hasDomains: true };
 }
 
 export type ChecklistItem = {

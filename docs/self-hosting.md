@@ -177,7 +177,7 @@ psql "$DATABASE_URL" -c \
 ### Custom inbound mail domain (optional)
 
 Besides forwarding, a Product can own a mail domain (Settings → Products →
-Email, or the optional Mail step in onboarding): the customer points MX of a
+Email): the customer points MX of a
 dedicated (sub)domain at your mail host and publishes a TXT ownership token,
 and **Verify** checks both with plain DNS lookups from the app server. Mail to
 any address at a verified domain lands in that Product's inbox. Set

@@ -55,9 +55,8 @@ test.describe.serial("V1 acceptance flow", () => {
   test("register, create Workspace and Product A through onboarding", async () => {
     await registerAccount(agentPage, account);
 
-    await agentPage.locator("#name").fill(account.workspace);
-    await agentPage.getByRole("button", { name: "Continue" }).click();
     await expect(agentPage).toHaveURL(/\/onboarding\/product/u);
+    await agentPage.locator("#workspaceName").fill(account.workspace);
 
     await agentPage.locator("#name").fill(productA.name);
     await agentPage.getByRole("button", { name: "Continue" }).click();
@@ -69,9 +68,6 @@ test.describe.serial("V1 acceptance flow", () => {
     await agentPage.getByRole("button", { name: "Add", exact: true }).click();
     await expect(agentPage.getByRole("button", { name: `Remove ${productA.domain}` })).toBeVisible();
     await agentPage.getByRole("button", { name: "Continue" }).click();
-    // Optional Mail step: skipping must never block the wizard.
-    await expect(agentPage).toHaveURL(/\/onboarding\/mail/u);
-    await agentPage.getByRole("link", { name: "Skip for now" }).click();
     await expect(agentPage).toHaveURL(/\/onboarding\/install/u);
 
     const snippet = (await agentPage.locator("pre").first().textContent()) ?? "";

@@ -37,6 +37,6 @@ describe("plan intent from the marketing pricing page", () => {
 
 describe("planOnboardingPath", () => {
   it("keeps the plan on the way into onboarding", () => {
-    expect(planOnboardingPath({ plan: "pro", interval: "year" })).toBe("/onboarding?plan=pro&interval=year");
+    expect(planOnboardingPath({ plan: "pro", interval: "year" })).toBe("/onboarding/product?plan=pro&interval=year");
   });
 });

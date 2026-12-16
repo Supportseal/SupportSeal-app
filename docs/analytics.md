@@ -55,7 +55,7 @@ script restricts hosts with `data-domains`, that applies only to its own tag.
 | `signup_submitted` | `method` (email), `plan`, `ref` | the form was submitted |
 | `signup_failed` | `method`, `reason` (exists, other) | sign-up rejected |
 | `signup_completed` | `method` (email), `plan`, `ref` | account created |
-| page view `/onboarding`, `/onboarding/product`, `…/domain`, `…/mail`, `…/install` | | each wizard step (social sign-ups land on `/onboarding` too) |
+| page view `/onboarding/product`, `…/domain`, `…/install` | | each wizard step (social sign-ups land on `/onboarding`, which forwards to the first incomplete step) |
 | `login_completed` / `login_failed` | `method` (email) | password sign-in result |
 | `plan_offer_clicked` | `plan` (pro, business) | on the install step, after the first test message: the checkout link for the plan picked at sign-up |
 

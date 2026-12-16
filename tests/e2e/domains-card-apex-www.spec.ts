@@ -4,14 +4,12 @@ import { registerAccount, uniqueAccount } from "./helpers";
 test("domains card explains exact matching and offers the apex/www counterpart", async ({ page }) => {
   const account = uniqueAccount();
   await registerAccount(page, account);
-  await page.locator("#name").fill(account.workspace);
-  await page.getByRole("button", { name: "Continue" }).click();
   await expect(page).toHaveURL(/\/onboarding\/product/u);
+  await page.locator("#workspaceName").fill(account.workspace);
   await page.locator("#name").fill("Apex www probe");
   await page.getByRole("button", { name: "Continue" }).click();
   await expect(page).toHaveURL(/\/onboarding\/domain/u);
   await page.getByRole("button", { name: "Skip for now" }).click();
-  await page.getByRole("link", { name: "Skip for now" }).click();
   await page.getByRole("link", { name: "Add a domain in Product settings" }).click();
 
   const card = page.locator("#domains");

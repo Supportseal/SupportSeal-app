@@ -16,8 +16,8 @@ import {
 const supportOrigin = process.env.E2E_SUPPORT_ORIGIN || "http://localhost:3101";
 
 /**
- * Optional per-Product support email and the mail-loop guard: set in the
- * onboarding Mail step and in Product settings, offered by the widget while
+ * Optional per-Product support email and the mail-loop guard: set in
+ * Product settings, offered by the widget while
  * Away, refused as a visitor email, and inbound mail from it (or stamped /
  * automatic mail) is ignored instead of becoming a Conversation.
  */
@@ -37,36 +37,26 @@ test.describe.serial("product support email", () => {
     await agentPage?.context().close();
   });
 
-  test("onboarding Mail step takes the optional support address", async () => {
+  test("onboarding reaches install without a Mail step", async () => {
     await registerAccount(agentPage, account);
-    await agentPage.locator("#name").fill(account.workspace);
-    await agentPage.getByRole("button", { name: "Continue" }).click();
     await expect(agentPage).toHaveURL(/\/onboarding\/product/u);
+    await agentPage.locator("#workspaceName").fill(account.workspace);
     await agentPage.locator("#name").fill("Loop Desk");
     await agentPage.getByRole("button", { name: "Continue" }).click();
     await expect(agentPage).toHaveURL(/\/onboarding\/domain/u);
     await agentPage.locator("#domain").fill("loop.desk.test");
     await agentPage.getByRole("button", { name: "Add", exact: true }).click();
     await agentPage.getByRole("button", { name: "Continue" }).click();
-    await expect(agentPage).toHaveURL(/\/onboarding\/mail/u);
-
-    await agentPage.locator("#supportEmail").fill("user@localhost");
-    await agentPage.getByRole("button", { name: "Save", exact: true }).click();
-    await expect(agentPage.getByText("Enter a valid email address")).toBeVisible();
-
-    await agentPage.locator("#supportEmail").fill(supportEmail);
-    await agentPage.getByRole("button", { name: "Save", exact: true }).click();
-    await expect(agentPage.getByText("Saved.")).toBeVisible();
-    await expect(agentPage.locator("#supportEmail")).toHaveValue(supportEmail);
-
-    await agentPage.getByRole("link", { name: "Skip for now" }).click();
+    await expect(agentPage).toHaveURL(/\/onboarding\/install/u);
+    // An old link to the removed Mail step lands on Install.
+    await agentPage.goto("/onboarding/mail");
     await expect(agentPage).toHaveURL(/\/onboarding\/install/u);
     const snippet = (await agentPage.locator("pre").first().textContent()) ?? "";
     productKey = snippet.match(/data-key="(pk_[^"]+)"/u)?.[1] ?? "";
     expect(productKey).toMatch(/^pk_/u);
   });
 
-  test("Product settings → Email shows it and refuses the forwarding address", async () => {
+  test("Product settings → Email takes it and refuses the forwarding address", async () => {
     await agentPage.goto("/settings/products");
     // Scope to the table: a same-named sidebar link (workspace switcher) also
     // matches. Read the href instead of the URL: the detail route cold-compiles
@@ -78,7 +68,18 @@ test.describe.serial("product support email", () => {
     await agentPage.goto(`/settings/products/${productId}?tab=email`);
     inboundEmail = await readInboundEmail(agentPage, productId);
 
-    await expect(agentPage.locator("#supportEmail")).toHaveValue(supportEmail);
+    await agentPage.locator("#supportEmail").fill("user@localhost");
+    await agentPage.getByRole("button", { name: "Save support address" }).click();
+    await expect(agentPage.getByText("Enter a valid email address")).toBeVisible();
+
+    await agentPage.locator("#supportEmail").fill(supportEmail);
+    await agentPage.getByRole("button", { name: "Save support address" }).click();
+    await expect(agentPage.getByRole("button", { name: "Save support address" })).toBeEnabled();
+    await expect(async () => {
+      await agentPage.reload();
+      await expect(agentPage.locator("#supportEmail")).toHaveValue(supportEmail, { timeout: 3_000 });
+    }).toPass();
+
     await agentPage.locator("#supportEmail").fill(inboundEmail);
     await agentPage.getByRole("button", { name: "Save support address" }).click();
     await expect(agentPage.getByText(/address SupportSeal generated for forwarding/u)).toBeVisible();

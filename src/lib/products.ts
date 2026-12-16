@@ -171,6 +171,22 @@ function parseProductColour(input: string): { ok: true; primaryColor: string } |
   return { ok: true, primaryColor };
 }
 
+/**
+ * The name and colour checks `createProduct` applies, for a caller that must
+ * know they pass before doing something else first (onboarding creates the
+ * Workspace in the same submit).
+ */
+export function checkProductNameAndColour(input: {
+  name: string;
+  primaryColor: string;
+}): { ok: true } | ProductFailure {
+  const name = parseProductName(input.name);
+  if (!name.ok) return name;
+  const colour = parseProductColour(input.primaryColor);
+  if (!colour.ok) return colour;
+  return { ok: true };
+}
+
 /** Normalise submitted domains, dropping repeats; the first invalid entry fails. */
 function parseDomains(
   raw: readonly string[],

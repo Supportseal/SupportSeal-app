@@ -104,7 +104,7 @@ describe("register page", () => {
     state.membership = false;
     await expect(
       RegisterPage({ searchParams: Promise.resolve({ plan: "pro", interval: "year" }) }),
-    ).rejects.toThrow("redirect:/onboarding?plan=pro&interval=year");
+    ).rejects.toThrow("redirect:/onboarding/product?plan=pro&interval=year");
   });
 
   it("sends a signed-in visitor to the dashboard", async () => {

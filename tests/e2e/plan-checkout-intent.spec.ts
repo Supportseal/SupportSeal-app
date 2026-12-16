@@ -37,7 +37,7 @@ test.describe("plan picked on the pricing page", () => {
     await expect(page.getByText("Your account starts on the Free plan, with no card needed.")).toBeVisible();
     await signUp(page, account, "/register?plan=business&interval=year");
 
-    // Setup runs straight through: no checkout between Workspace and Product.
+    // Setup runs straight through: no checkout after the first step.
     const key = await onboardWorkspaceWithProduct(
       page,
       account,
@@ -106,11 +106,11 @@ test.describe("plan picked on the pricing page", () => {
 
   test("a signed-in visitor with no Workspace keeps the plan through onboarding", async ({ page }) => {
     const account = uniqueAccount();
-    // Sign up with no plan, so there is no sign-up cookie, and stop before the Workspace.
+    // Sign up with no plan, so there is no sign-up cookie, and stop before the first step (no Workspace yet).
     await signUp(page, account, "/register");
 
     await page.goto("/register?plan=pro&interval=year");
-    await expect(page).toHaveURL(/\/onboarding\?plan=pro&interval=year/u);
+    await expect(page).toHaveURL(/\/onboarding\/product\?plan=pro&interval=year/u);
     const key = await onboardWorkspaceWithProduct(
       page,
       account,
@@ -131,7 +131,7 @@ test.describe("plan picked on the pricing page", () => {
 
     // Back later, signed in, picking another plan: the sign-up cookie is still set.
     await page.goto("/register?plan=business&interval=year");
-    await expect(page).toHaveURL(/\/onboarding\?plan=business&interval=year/u);
+    await expect(page).toHaveURL(/\/onboarding\/product\?plan=business&interval=year/u);
     const key = await onboardWorkspaceWithProduct(
       page,
       account,

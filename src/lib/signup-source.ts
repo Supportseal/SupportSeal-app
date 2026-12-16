@@ -60,7 +60,8 @@ export function parseSignupRef(value: unknown): string | null {
 
 /**
  * The account, when the question applies to it: hosted, not answered yet,
- * and the person who created their Workspace (its earliest member). An
+ * and the person who created their Workspace (its earliest member), or who
+ * has none yet: the first setup step creates it in the same submit. An
  * invited teammate can reach the Product step too, in a Workspace whose
  * first Product does not exist yet, but they did not find us: a colleague
  * sent them. Membership order is used because an invite row can be deleted.
@@ -78,8 +79,9 @@ async function unansweredSignup(
       memberships: { select: { workspaceId: true } },
     },
   });
-  const workspaceId = user?.memberships[0]?.workspaceId;
-  if (!user || user.signupSource !== null || !workspaceId) return null;
+  if (!user || user.signupSource !== null) return null;
+  const workspaceId = user.memberships[0]?.workspaceId;
+  if (!workspaceId) return { email: user.email, signupRef: user.signupRef };
   const creator = await prisma.membership.findFirst({
     where: { workspaceId },
     orderBy: [{ createdAt: "asc" }, { id: "asc" }],

@@ -160,6 +160,14 @@ describe("recordSignupSource", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  it("asks and records for a new account that has no Workspace yet", async () => {
+    // The first setup step creates the Workspace in the same submit.
+    const user = await createTestUser(db.prisma, { email: "new@acme.io" });
+    expect(await shouldAskSignupSource(user.id)).toBe(true);
+    expect(await recordSignupSource({ userId: user.id, source: "hn", detail: "" })).toBe(true);
+    expect((await db.prisma.user.findUniqueOrThrow({ where: { id: user.id } })).signupSource).toBe("hn");
+  });
+
   it("neither asks nor records for a teammate who joined the Workspace later", async () => {
     const { user: owner, workspace } = await founder();
     // No invite row on purpose: revoking can delete an accepted invite.

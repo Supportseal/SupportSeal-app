@@ -40,7 +40,7 @@ breadcrumb.
 
 ### New Product (`/settings/products/new`)
 
-The same form as onboarding steps 2–3 on one page: name, colour (the 8
+The same form as onboarding steps 1–2 on one page: name, colour (the 8
 preset swatches from `brand.md`, which avoid SupportSeal red, as a
 `RadioGroup` plus custom hex, with advisory contrast warning
 under 3:1 against white), domains, localhost switch, and a live widget
@@ -120,8 +120,7 @@ layouts/sticky/page.tsx`). Leaving with unsaved changes prompts a confirm
      updates from realtime: "Waiting for a test email…" → "Last email
      received {time} from {sender}" (`success`).
   - An optional "Support address" card (e.g. `support@acme.com`,
-    `Product.supportEmail`; also an optional field in the onboarding Mail
-    step). Display + loop guard only: the widget shows it as an alternative
+    `Product.supportEmail`). Display + loop guard only: the widget shows it as an alternative
     contact, and it is never a send target or Reply-To. Setup-free; an
     "Advanced: mail loops" disclosure explains the guard below.
   - Loop protection (`src/lib/email/loop-guard.ts`) is described under
