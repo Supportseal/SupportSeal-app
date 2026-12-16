@@ -48,7 +48,8 @@ const PLAN_LABELS: Record<PlanIntent["plan"], string> = { pro: "Pro", business: 
 
 function rememberPlanIntent(planIntent: PlanIntent | null) {
   if (!planIntent) return;
-  // Picked up when the Workspace is created, which then opens checkout.
+  // Picked up when the Workspace is created, which saves it as the plan to
+  // offer after the first test message (src/lib/plan-offer.ts).
   document.cookie = `${PLAN_INTENT_COOKIE}=${serializePlanIntent(planIntent)}; Path=/; Max-Age=${PLAN_INTENT_MAX_AGE_SECONDS}; SameSite=Lax`;
 }
 
@@ -87,8 +88,9 @@ export function RegisterForm({
   function signUpWith(provider: SocialProvider) {
     track("signup_social_clicked", { ...funnelData(), method: provider });
     rememberPlanIntent(planIntent);
-    // Back to /register: it sends a signed-in visitor on to checkout (or
-    // onboarding) for the picked plan, and to /inbox otherwise.
+    // Back to /register: it sends a signed-in visitor who has a Workspace on
+    // to checkout for the picked plan (or into onboarding, keeping the
+    // pick), and to /inbox otherwise.
     const params = new URLSearchParams();
     if (planIntent) {
       params.set("plan", planIntent.plan);
@@ -148,7 +150,8 @@ export function RegisterForm({
         {planIntent ? (
           <p className="-mt-3 mb-6 rounded-md bg-primary-label px-3 py-2 text-sm text-heading" data-plan-intent="">
             You picked {PLAN_LABELS[planIntent.plan]} ({planIntent.interval === "year" ? "annual" : "monthly"}).
-            Create your account and Workspace, then finish checkout.
+            Your account starts on the Free plan, with no card needed. We offer the{" "}
+            {PLAN_LABELS[planIntent.plan]} checkout after your first test message.
           </p>
         ) : freePlanNote ? (
           <p className="-mt-3 mb-6 text-sm font-medium text-heading" data-free-plan-note="">

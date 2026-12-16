@@ -1,5 +1,8 @@
 "use client";
 
+import { usePathname } from "next/navigation";
+import { useTransition } from "react";
+
 import { cn } from "@/lib/cn";
 import { Header } from "@/components/layout/header";
 import { type Availability } from "@/components/layout/availability-control";
@@ -26,6 +29,8 @@ function Shell({
   mode = "page",
   checklist,
   usageWarning = null,
+  planOffer = null,
+  onDismissPlanOffer,
   children,
 }: {
   user: ShellUser;
@@ -39,10 +44,15 @@ function Shell({
   mode?: "page" | "fill";
   checklist?: SetupChecklist | null;
   usageWarning?: UsageWarning | null;
+  /** The paid plan this admin picked at sign-up, offered after the first message. */
+  planOffer?: PlanOfferNotice | null;
+  onDismissPlanOffer?: () => Promise<unknown>;
   children: React.ReactNode;
 }) {
   const { collapsed, mobileOpen, setMobileOpen } = useLayout();
   const fill = mode === "fill";
+  // The billing page carries the same offer next to the checkout buttons.
+  const onBillingPage = usePathname() === "/settings/billing";
   useVisibleViewportHeight(fill);
 
   return (
@@ -80,7 +90,11 @@ function Shell({
         />
         <NotificationListener userId={user.id} workspaceId={workspaceId} />
         <InboxSoundListener userId={user.id} workspaceId={workspaceId} />
-        {usageWarning ? <UsageBanner warning={usageWarning} /> : null}
+        {usageWarning ? (
+          <UsageBanner warning={usageWarning} />
+        ) : planOffer && onDismissPlanOffer && !onBillingPage ? (
+          <PlanOfferBanner offer={planOffer} onDismiss={onDismissPlanOffer} />
+        ) : null}
         <main
           id="main"
           className={cn(
@@ -130,6 +144,42 @@ function UsageBanner({ warning }: { warning: UsageWarning }) {
       <a href="/settings/billing" className="font-medium underline">
         {warning.pausesAfterGrace ? "Upgrade" : "Review usage"}
       </a>
+    </div>
+  );
+}
+
+type PlanOfferNotice = { planName: string; href: string };
+
+function PlanOfferBanner({
+  offer,
+  onDismiss,
+}: {
+  offer: PlanOfferNotice;
+  onDismiss: () => Promise<unknown>;
+}) {
+  const [pending, startTransition] = useTransition();
+  return (
+    <div
+      data-plan-offer=""
+      className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-border bg-primary-label px-4 py-2 text-sm text-heading"
+    >
+      <p className="min-w-0 flex-1 basis-64">
+        You picked {offer.planName} when you signed up, and your first message has arrived. You are
+        on the Free plan until you check out.
+      </p>
+      <span className="flex items-center gap-4">
+        <a href={offer.href} className="font-medium text-primary underline underline-offset-2">
+          Continue to {offer.planName} checkout
+        </a>
+        <button
+          type="button"
+          disabled={pending}
+          onClick={() => startTransition(async () => void (await onDismiss()))}
+          className="text-muted underline underline-offset-2 hover:text-heading disabled:opacity-60"
+        >
+          Dismiss
+        </button>
+      </span>
     </div>
   );
 }

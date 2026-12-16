@@ -3,11 +3,20 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
+import { track } from "@/lib/analytics";
+
 /**
  * Step-4 waiting state: listens for the first conversation of the Product
  * (polling; the inbox stream serves agents, this page is pre-inbox).
  */
-export function WaitingCard({ productId }: { productId: string }) {
+export function WaitingCard({
+  productId,
+  planOffer = null,
+}: {
+  productId: string;
+  /** Hosted: the paid plan picked at sign-up, offered once the message is in. */
+  planOffer?: { plan: string; planName: string; href: string } | null;
+}) {
   const [state, setState] = useState<"waiting" | "done">("waiting");
   const [firstLine, setFirstLine] = useState<string | null>(null);
 
@@ -59,6 +68,21 @@ export function WaitingCard({ productId }: { productId: string }) {
       >
         Open it in your inbox
       </Link>
+      {planOffer ? (
+        <div className="mt-4 border-t border-success pt-3" data-plan-offer="">
+          <p className="text-sm text-body">
+            You picked {planOffer.planName} when you signed up. You are on the Free plan until you
+            check out, and you can do that now or later from Settings → Billing.
+          </p>
+          <a
+            href={planOffer.href}
+            onClick={() => track("plan_offer_clicked", { plan: planOffer.plan })}
+            className="mt-2 inline-flex h-9 items-center rounded-md border border-border-strong bg-surface px-4 text-sm font-medium text-heading hover:bg-hover"
+          >
+            Continue to {planOffer.planName} checkout
+          </a>
+        </div>
+      ) : null}
     </div>
   );
 }
