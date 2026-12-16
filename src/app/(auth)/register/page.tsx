@@ -29,8 +29,9 @@ export default async function RegisterPage({
   const params = (await searchParams) ?? {};
   const planIntent = isHostedMode() ? parsePlanIntent(params.plan, params.interval) : null;
   // Sign-up CTAs on the marketing site link here unconditionally; a visitor
-  // who is already signed in goes to the dashboard, as on /login, or
-  // straight to checkout for the plan they picked.
+  // who is already signed in goes to the dashboard, as on /login, or, with
+  // a Workspace, straight to checkout for the plan they picked: someone
+  // already using the product who picks a plan is upgrading.
   const user = await getSessionUser();
   if (user) {
     if (!planIntent) redirect("/inbox");
@@ -62,7 +63,9 @@ export default async function RegisterPage({
     return <RegisterForm providers={providers} socialError={socialError} />;
   }
   // Hosted sign-up starts on Free and never asks for a card; say so where
-  // the visitor decides. A picked paid plan has its own notice instead.
+  // the visitor decides. A picked paid plan has its own notice instead: it
+  // also starts on Free, and its checkout is offered after the first test
+  // message.
   const freeConversations = PLANS.free.monthlyConversations;
   const freePlanNote =
     planIntent || freeConversations === null
