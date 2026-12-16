@@ -13,9 +13,9 @@ import {
   deserializePlanIntent,
   parsePlanIntent,
   PLAN_INTENT_COOKIE,
-  planCheckoutPath,
   planOnboardingPath,
 } from "@/lib/plan-intent";
+import { rememberPlanOffer } from "@/lib/plan-offer";
 
 export async function createWorkspaceAction(formData: FormData): Promise<void> {
   const user = await getSessionUser();
@@ -29,12 +29,18 @@ export async function createWorkspaceAction(formData: FormData): Promise<void> {
     redirect(picked ? `${planOnboardingPath(picked)}&error=1` : "/onboarding?error=1");
   }
   revalidatePath("/", "layout");
-  // A visitor who picked a paid plan on the pricing page goes to checkout
-  // now that the Workspace exists; the billing page links back to setup.
+  // A visitor who picked a paid plan on the pricing page starts on Free with
+  // no card. The pick moves from the cookie to the Workspace, and the
+  // dashboard offers its checkout after the first test message
+  // (src/lib/plan-offer.ts). Saving it is best effort: setup continues.
   const cookieStore = await cookies();
   const intent = picked ?? deserializePlanIntent(cookieStore.get(PLAN_INTENT_COOKIE)?.value);
   cookieStore.delete(PLAN_INTENT_COOKIE);
-  if (intent && isHostedMode()) redirect(planCheckoutPath(intent));
+  if (intent && isHostedMode()) {
+    await rememberPlanOffer(result.workspaceId, intent).catch((error: unknown) => {
+      console.error("[plan-offer] saving the plan picked at sign-up failed:", error);
+    });
+  }
   redirect("/onboarding/product");
 }
 

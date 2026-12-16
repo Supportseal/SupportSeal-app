@@ -21,7 +21,13 @@ export type MembershipRole = "ADMIN" | "AGENT";
 
 export type WorkspaceContext = {
   user: SessionUser;
-  workspace: { id: string; name: string; plan?: WorkspacePlanValue };
+  workspace: {
+    id: string;
+    name: string;
+    plan?: WorkspacePlanValue;
+    /** Paid plan picked at sign-up, still on offer (src/lib/plan-offer.ts). */
+    pendingPlanOffer?: string | null;
+  };
   role: MembershipRole;
 };
 
@@ -155,6 +161,7 @@ export async function requireWorkspace(nextPath = "/inbox"): Promise<WorkspaceCo
       id: membership.workspaceId,
       name: membership.workspace.name,
       plan: membership.workspace.plan,
+      pendingPlanOffer: membership.workspace.pendingPlanOffer,
     },
     role: membership.role,
   };

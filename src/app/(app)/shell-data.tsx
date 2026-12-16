@@ -8,9 +8,10 @@ import { computeUsage } from "@/lib/usage";
 import { sweepGraceRemindersLazily } from "@/lib/grace-reminders";
 import { isHostedMode } from "@/lib/hosting";
 import { getServicePause } from "@/lib/service-pause";
+import { clearSettledPlanOffer, planOfferFor } from "@/lib/plan-offer";
 import { SupportWidget } from "@/components/support/support-widget";
 import { sortSidebarProducts } from "@/components/layout/sidebar-products";
-import { setAvailabilityAction } from "./actions";
+import { dismissPlanOfferAction, setAvailabilityAction } from "./actions";
 
 /**
  * Loads shell data (workspace context, sidebar Products with open counts,
@@ -44,6 +45,15 @@ export async function Shell({
   const paused = pause.paused;
 
   sweepGraceRemindersLazily();
+  // The plan picked at sign-up is offered once the product has been seen
+  // working (a first Conversation exists), and never next to a usage banner,
+  // which already asks for the upgrade.
+  const usageBanner = Boolean(usage && (paused || (usage.overLimit && ctx.role === "ADMIN")));
+  const firstMessageArrived = checklist.items.some((item) => item.id === "test-message" && item.done);
+  const offer = firstMessageArrived && !usageBanner ? planOfferFor(ctx) : null;
+  void clearSettledPlanOffer(ctx).catch((error: unknown) => {
+    console.error("[plan-offer] clearing a settled offer failed:", error);
+  });
   const countByProduct = new Map(counts.map((c) => [c.productId, c._count._all]));
 
   return (
@@ -66,6 +76,8 @@ export async function Shell({
           })),
       )}
       checklist={checklist}
+      planOffer={offer ? { planName: offer.planName, href: offer.href } : null}
+      onDismissPlanOffer={dismissPlanOfferAction}
       usageWarning={
         usage && (paused || (usage.overLimit && ctx.role === "ADMIN"))
           ? {
