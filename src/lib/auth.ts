@@ -1,5 +1,5 @@
 import { betterAuth } from "better-auth";
-import { APIError } from "better-auth/api";
+import { APIError, getOAuthState } from "better-auth/api";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 
 import {
@@ -13,6 +13,7 @@ import { EMAIL_NOT_VERIFIED, REGISTRATION_CLOSED, socialCredentials } from "@/li
 import { isHostedMode } from "@/lib/hosting";
 import { resolvePrisma } from "@/lib/prisma";
 import { notifyOwnerAccountCreated, type SignupMethod } from "@/lib/pushover";
+import { parseSignupRef } from "@/lib/signup-source";
 
 /** Which sign-up created the account; null for accounts made outside a sign-up route. */
 export function signupMethod(
@@ -23,6 +24,23 @@ export function signupMethod(
   if (!path.startsWith("/callback/")) return null;
   const provider = context?.params?.id ?? path.slice("/callback/".length);
   return provider === "github" || provider === "google" ? provider : null;
+}
+
+/**
+ * The `?ref=` slug the register page sent along (docs/analytics.md): an extra
+ * body field on email sign-up (better-auth ignores unknown sign-up fields),
+ * `additionalData` carried through the OAuth state on social sign-up. Both
+ * are client-supplied, so only a short slug survives.
+ */
+async function signupRef(
+  method: SignupMethod,
+  context: { body?: unknown } | null | undefined,
+): Promise<string | null> {
+  if (method === "email") {
+    return parseSignupRef((context?.body as { ref?: unknown } | null | undefined)?.ref);
+  }
+  const state = (await getOAuthState().catch(() => null)) as { ref?: unknown } | null;
+  return parseSignupRef(state?.ref);
 }
 
 function safeHost(url: string): string | undefined {
@@ -158,7 +176,18 @@ function createAuth() {
           },
           after: async (user, context) => {
             const method = signupMethod(context);
-            if (method) notifyOwnerAccountCreated({ email: user.email, method });
+            if (!method) return;
+            const ref = isHostedMode() ? await signupRef(method, context) : null;
+            if (ref) {
+              // Best effort: the account exists already, and a failed write
+              // here must not fail the sign-up.
+              await resolvePrisma()
+                .user.update({ where: { id: user.id }, data: { signupRef: ref } })
+                .catch((error: unknown) => {
+                  console.error(`failed to store the sign-up ref for user ${user.id}:`, error);
+                });
+            }
+            notifyOwnerAccountCreated({ email: user.email, method, ref });
           },
         },
       },

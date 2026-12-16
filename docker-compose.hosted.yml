@@ -70,6 +70,8 @@ services:
       # (an empty value falls back to this default: Coolify may pre-fill
       # compose variables as empty, so ":-" keeps the widget on by default).
       SUPPORT_WIDGET_KEY: ${SUPPORT_WIDGET_KEY:-pk_plbDP7iSd3DjHJ1bZ0eOCppMxFbg5_b_}
+      # Welcome email from the developer: off while empty (.env.example).
+      WELCOME_EMAIL_REPLY_TO: ${WELCOME_EMAIL_REPLY_TO:-}
     expose:
       - "3000"
     volumes:

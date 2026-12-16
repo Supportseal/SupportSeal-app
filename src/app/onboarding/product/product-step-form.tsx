@@ -2,7 +2,12 @@
 
 import { useState } from "react";
 
+import { brand } from "@/lib/brand";
+
 import { createProductAction } from "../actions";
+
+/** Mirrors SIGNUP_SOURCE_DETAIL_MAX (signup-source.ts is server-only code). */
+const SIGNUP_SOURCE_DETAIL_MAX = 200;
 
 const PRESETS = [
   { name: "Blue", value: "#2563eb" },
@@ -27,8 +32,18 @@ function relativeLuminance(hex: string): number {
   );
 }
 
-export function ProductStepForm({ error }: { error?: string }) {
+type SignupSourceOption = { value: string; label: string };
+
+export function ProductStepForm({
+  error,
+  signupSources = null,
+}: {
+  error?: string;
+  /** Hosted, not answered yet: the options of the "How did you find us?" question. */
+  signupSources?: readonly SignupSourceOption[] | null;
+}) {
   const [name, setName] = useState("");
+  const [signupSource, setSignupSource] = useState("");
   const [color, setColor] = useState<string>("#2563eb");
 
   const contrast = (1.05) / (relativeLuminance(color) + 0.05);
@@ -121,6 +136,42 @@ export function ProductStepForm({ error }: { error?: string }) {
           </div>
         </div>
       </div>
+
+      {signupSources ? (
+        <div className="border-t border-border pt-5" data-signup-source="">
+          <label htmlFor="signupSource" className="text-sm font-medium text-heading">
+            How did you find {brand.name}? <span className="font-normal text-muted">(optional)</span>
+          </label>
+          <div className="mt-1.5 grid gap-3 md:grid-cols-2 md:gap-8">
+            <select
+              id="signupSource"
+              name="signupSource"
+              value={signupSource}
+              onChange={(event) => setSignupSource(event.target.value)}
+              className="h-10 w-full rounded-md border border-border-strong bg-surface px-3 text-sm text-heading"
+            >
+              <option value="">Choose one</option>
+              {signupSources.map((source) => (
+                <option key={source.value} value={source.value}>
+                  {source.label}
+                </option>
+              ))}
+            </select>
+            {signupSource ? (
+              <input
+                name="signupSourceDetail"
+                aria-label="Anything more specific? (optional)"
+                placeholder="Anything more specific? (optional)"
+                maxLength={SIGNUP_SOURCE_DETAIL_MAX}
+                className="h-10 w-full rounded-md border border-border-strong bg-surface px-3 text-sm text-heading"
+              />
+            ) : null}
+          </div>
+          <p className="mt-1 text-xs text-muted">
+            Your answer goes to the developer and helps decide where to spend time.
+          </p>
+        </div>
+      ) : null}
 
       {error ? <p className="text-sm text-danger">{error}</p> : null}
       <button
