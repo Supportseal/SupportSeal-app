@@ -6,6 +6,9 @@ self-hosted installation serves **exactly one Workspace** with unlimited
 Products and agents (ADR-0001) and never requires Stripe, the hosted API or
 external telemetry (FR-HOST-01).
 
+This guide is also published on the website at
+[supportseal.app/docs/self-hosting](https://supportseal.app/docs/self-hosting).
+
 ## Quick start
 
 ```bash
