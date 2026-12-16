@@ -81,7 +81,7 @@ export function LoginForm({ providers = [] }: { providers?: SocialProvider[] }) 
         <div className="mb-6 lg:hidden">
           <Logo />
         </div>
-        <h4 className="text-[1.375rem] font-medium text-heading">Welcome to {brand.name}</h4>
+        <h1 className="text-[1.375rem] font-medium text-heading">Welcome to {brand.name}</h1>
         <p className="mt-1 mb-6 text-muted">Sign in to your Workspace</p>
         {socialError ? (
           <p className="mb-4 text-sm text-danger" data-social-error={socialError}>

@@ -52,7 +52,7 @@ export default async function RegisterPage({
     if (workspaceCount > 0) {
       return (
         <div className="text-center">
-          <h4 className="text-[1.375rem] font-medium text-heading">Registration is closed</h4>
+          <h1 className="text-[1.375rem] font-medium text-heading">Registration is closed</h1>
           <p className="mt-2 text-sm text-muted">
             This {siteConfig.name} installation already has a Workspace. Ask your administrator for an
             invitation.

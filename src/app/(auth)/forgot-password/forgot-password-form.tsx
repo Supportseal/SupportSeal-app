@@ -48,7 +48,7 @@ export function ForgotPasswordForm() {
   return (
     <Card>
       <CardContent className="p-8">
-        <h4 className="text-[1.375rem] font-medium text-heading">Reset your password</h4>
+        <h1 className="text-[1.375rem] font-medium text-heading">Reset your password</h1>
         <p className="mt-1 mb-6 text-muted">
           Enter your email and we&apos;ll send you a reset link
         </p>

@@ -30,9 +30,9 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
         </svg>
         <p className="relative z-10 text-sm text-muted">{brand.tagline}</p>
       </div>
-      <div className="flex items-center justify-center p-6">
+      <main className="flex items-center justify-center p-6">
         <div className="w-full max-w-[26.5rem]">{children}</div>
-      </div>
+      </main>
       <SupportWidget />
       <UmamiScript />
     </div>

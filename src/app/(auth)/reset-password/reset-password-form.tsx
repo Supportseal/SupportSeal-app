@@ -62,7 +62,7 @@ export function ResetPasswordForm() {
     return (
       <Card>
         <CardContent className="p-8">
-          <h4 className="text-[1.375rem] font-medium text-heading">Reset link expired</h4>
+          <h1 className="text-[1.375rem] font-medium text-heading">Reset link expired</h1>
           <p className="mt-2 mb-6 text-body">
             This password reset link is invalid, already used or older than one
             hour. Request a fresh link to continue.
@@ -83,7 +83,7 @@ export function ResetPasswordForm() {
   return (
     <Card>
       <CardContent className="p-8">
-        <h4 className="text-[1.375rem] font-medium text-heading">Choose a new password</h4>
+        <h1 className="text-[1.375rem] font-medium text-heading">Choose a new password</h1>
         <p className="mt-1 mb-6 text-muted">
           For your security, every signed-in session is signed out when the
           password changes.
