@@ -74,14 +74,15 @@ describe("createProductAction (first wizard step)", () => {
     expect(membership.workspace.products.map((p) => p.name)).toEqual(["Fernway Bookings"]);
   });
 
-  it("keeps an existing Workspace and ignores a submitted Workspace name", async () => {
+  it("adds the Product to an existing Workspace when the form has no Workspace field", async () => {
     await db.prisma.workspace.create({
       data: { name: "Kept", memberships: { create: { userId: current.user!.id, role: "ADMIN" } } },
     });
-    await expect(
-      createProductAction(form({ workspaceName: "Renamed", name: "Fernway Bookings" })),
-    ).rejects.toThrow("REDIRECT:/onboarding/domain");
+    await expect(createProductAction(form({ name: "Fernway Bookings" }))).rejects.toThrow(
+      "REDIRECT:/onboarding/domain",
+    );
     expect((await db.prisma.workspace.findMany()).map((w) => w.name)).toEqual(["Kept"]);
+    expect(await db.prisma.product.count()).toBe(1);
   });
 
   it("refuses a bad Workspace name without creating anything, keeping a picked plan", async () => {
@@ -91,6 +92,18 @@ describe("createProductAction (first wizard step)", () => {
     expect(await db.prisma.workspace.count()).toBe(0);
     expect(await db.prisma.product.count()).toBe(0);
     expect(current.deleted).toEqual([]);
+  });
+
+  it("resumes setup when a first-run form arrives after the account got a Workspace", async () => {
+    // A double submit, or an invite accepted in another tab after the form was shown.
+    await db.prisma.workspace.create({
+      data: { name: "Invited", memberships: { create: { userId: current.user!.id, role: "ADMIN" } } },
+    });
+    await expect(
+      createProductAction(form({ workspaceName: "Thandi's Workspace", name: "Fernway Bookings" })),
+    ).rejects.toThrow("REDIRECT:/onboarding");
+    expect(await db.prisma.workspace.count()).toBe(1);
+    expect(await db.prisma.product.count()).toBe(0);
   });
 
   it("refuses a bad Product name before creating the Workspace", async () => {

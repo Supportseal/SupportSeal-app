@@ -61,17 +61,4 @@ export function WizardShell({
   );
 }
 
-function Submit({ label }: { label: string }) {
-  return (
-    <button
-      type="submit"
-      className="h-10 rounded-md bg-primary px-5 text-sm font-medium text-primary-contrast hover:bg-primary-dark"
-    >
-      {label}
-    </button>
-  );
-}
-
-WizardShell.Submit = Submit;
-
 export { Link };

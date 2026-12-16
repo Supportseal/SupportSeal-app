@@ -40,7 +40,15 @@ export async function createProductAction(formData: FormData): Promise<void> {
 
   // The first Product step also creates the Workspace (and is the
   // self-hosted first run): its name arrives pre-filled on the same form.
-  if (!(await getPrimaryMembership(user.id))) {
+  const firstRunForm = formData.has("workspaceName");
+  const membership = await getPrimaryMembership(user.id);
+  if (membership && firstRunForm) {
+    // A stale first-run form: this account got a Workspace after the form
+    // was shown (a double submit, or an invite accepted in another tab).
+    // Resume setup instead of adding a Product to that Workspace.
+    redirect("/onboarding");
+  }
+  if (!membership) {
     // Check the Product fields first, so a refused Product leaves no
     // Workspace behind.
     const checked = checkProductNameAndColour({ name, primaryColor: color });
