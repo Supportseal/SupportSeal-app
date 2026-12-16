@@ -41,7 +41,10 @@ Centred card (`app/(auth)/register/page.tsx` structure; simplified
 `app/(auth)/layout.tsx`): name, email, password, a Create account button,
 and a link to sign in. Email/password is local auth (ADR-0002). No plan
 picker: hosted Workspaces start on the default plan (billing is managed
-later under Settings → Billing).
+later under Settings → Billing). A visitor arriving from a paid plan's
+button on the pricing page (`/register?plan=pro`) sees a notice that the
+account starts on Free with no card; the pick is saved on the Workspace
+(`src/lib/plan-offer.ts`) and nothing asks for payment during setup.
 
 ### Setup wizard: steps 1–2 (`/onboarding`)
 
@@ -69,8 +72,8 @@ secondary label button; primary "Continue").
      no Workspace, a last field "Workspace name" is pre-filled with
      "{First name}'s Workspace" (hint "Your team and all your Products live
      here."; FR-ACC-01), so the default needs no typing. `/onboarding` with
-     no Workspace forwards here. A plan picked on the pricing page is used
-     once this step has created the Workspace.
+     no Workspace forwards here. A plan picked on the pricing page is saved
+     on the Workspace when this step creates it.
    - Right: **live widget preview**: the real widget UI in preview mode
      (static, no network) showing launcher and open panel in the chosen
      colour and name, updating as the user types. Below `md` it collapses
@@ -139,7 +142,14 @@ secondary label button; primary "Continue").
 - **Success**: the card turns `success` ("First message received from
   Visitor 4F2A") and shows the message text, with a primary button "Open it
   in your inbox". This completes the wizard and marks "Send a test
-  message" done.
+  message" done. Hosted, when a paid plan was picked before sign-up: the
+  card also says the Workspace is on Free until checkout and links
+  "Continue to {plan} checkout" (secondary button). The same offer shows
+  as a dismissible banner above dashboard pages for Admins once a first
+  Conversation exists, except on Settings → Billing, which makes the
+  offer next to the checkout buttons; a usage banner takes its place when
+  both apply. The offer ends when an Admin dismisses it or the Workspace
+  is on a paid plan (FR-USE-03).
 - "Skip for now" (text button) finishes the wizard and goes to the inbox
   with the checklist open.
 

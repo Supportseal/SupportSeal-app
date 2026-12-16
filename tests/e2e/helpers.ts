@@ -248,8 +248,9 @@ export async function onboardWorkspaceWithProduct(
   page: Page,
   account: ReturnType<typeof uniqueAccount>,
   product: { name: string; domain: string },
+  options: { alreadyRegistered?: boolean } = {},
 ): Promise<string> {
-  await registerAccount(page, account);
+  if (!options.alreadyRegistered) await registerAccount(page, account);
   await expect(page).toHaveURL(/\/onboarding\/product/u);
   await page.locator("#workspaceName").fill(account.workspace);
 

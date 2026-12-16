@@ -6,6 +6,7 @@ import { formatCount, PLANS, planForWorkspace } from "@/config/pricing";
 import { reconcileWorkspacePlan } from "@/lib/billing";
 import { isHostedMode } from "@/lib/hosting";
 import { parsePlanIntent } from "@/lib/plan-intent";
+import { planOfferFor } from "@/lib/plan-offer";
 import { prisma } from "@/lib/prisma";
 import { computeUsage } from "@/lib/usage";
 import { getServicePause } from "@/lib/service-pause";
@@ -24,7 +25,10 @@ export default async function BillingPage({
   // Set when the admin arrives from Choose Pro / Choose Business on the
   // marketing pricing page (via sign-up and Workspace creation).
   const params = await searchParams;
-  const intent = parsePlanIntent(params.plan, params.interval);
+  // Without one in the URL (Billing opened from the sidebar), the plan
+  // picked at sign-up that is still on offer is preselected: the dashboard
+  // banner is not shown on this page.
+  const intent = parsePlanIntent(params.plan, params.interval) ?? planOfferFor(ctx)?.intent ?? null;
   if (!isHostedMode()) redirect("/settings/team"); // self-hosted: no billing
 
   // Lazy re-sync (issue #202): a missed webhook must not show (or bill) a

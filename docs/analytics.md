@@ -57,6 +57,7 @@ script restricts hosts with `data-domains`, that applies only to its own tag.
 | `signup_completed` | `method` (email), `plan`, `ref` | account created |
 | page view `/onboarding/product`, `…/domain`, `…/install` | | each wizard step (social sign-ups land on `/onboarding`, which forwards to the first incomplete step) |
 | `login_completed` / `login_failed` | `method` (email) | password sign-in result |
+| `plan_offer_clicked` | `plan` (pro, business) | on the install step, after the first test message: the checkout link for the plan picked at sign-up |
 
 `ref` is the first-touch channel from marketing links (`?ref=hn`); only a
 short lowercase slug is kept, anything else reports as `none`.

@@ -120,12 +120,15 @@ describe("createProductAction (first wizard step)", () => {
     expect(await db.prisma.product.count()).toBe(0);
   });
 
-  it("sends a picked plan to checkout once, after the Workspace exists", async () => {
+  it("saves a picked plan as the Workspace's offer and continues setup", async () => {
     current.cookie = "pro.month";
     await expect(
       createProductAction(form({ workspaceName: "Thandi's Workspace", name: "Fernway Bookings" })),
-    ).rejects.toThrow("REDIRECT:/settings/billing?plan=pro&interval=month");
+    ).rejects.toThrow("REDIRECT:/onboarding/domain");
     expect(current.deleted).toEqual([PLAN_INTENT_COOKIE]);
+    const workspace = await db.prisma.workspace.findFirstOrThrow();
+    expect(workspace.pendingPlanOffer).toBe("pro.month");
+    expect(workspace.plan).toBe("FREE");
     expect(await db.prisma.product.count()).toBe(1);
   });
 
@@ -135,15 +138,17 @@ describe("createProductAction (first wizard step)", () => {
       createProductAction(
         form({ workspaceName: "Thandi's Workspace", name: "Fernway Bookings", plan: "business", interval: "year" }),
       ),
-    ).rejects.toThrow("REDIRECT:/settings/billing?plan=business&interval=year");
+    ).rejects.toThrow("REDIRECT:/onboarding/domain");
+    expect((await db.prisma.workspace.findFirstOrThrow()).pendingPlanOffer).toBe("business.year");
   });
 
-  it("never sends a self-hosted first run to checkout", async () => {
+  it("never saves a plan offer on a self-hosted first run", async () => {
     current.hosted = false;
     current.cookie = "pro.month";
     await expect(
       createProductAction(form({ workspaceName: "Team", name: "Fernway Bookings" })),
     ).rejects.toThrow("REDIRECT:/onboarding/domain");
+    expect((await db.prisma.workspace.findFirstOrThrow()).pendingPlanOffer).toBeNull();
   });
 
   it("sends a signed-out caller to sign in", async () => {

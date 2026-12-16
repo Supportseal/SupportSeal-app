@@ -9,6 +9,7 @@ import { prisma } from "@/lib/prisma";
 import { appConfig } from "@/lib/config";
 import { isHostedMode } from "@/lib/hosting";
 import { issueWidgetTestToken } from "@/lib/onboarding";
+import { planOfferFor } from "@/lib/plan-offer";
 import { WizardShell } from "../wizard-shell";
 import { WaitingCard } from "./waiting-card";
 
@@ -101,6 +102,8 @@ export default function SupportWidget({ user }) {
 
   return null;
 }`;
+  // The paid plan picked at sign-up, offered once the test message arrives.
+  const offer = planOfferFor(ctx);
   const { token } = issueWidgetTestToken(product.id);
   const tokenEnabled = token !== "";
   const testUrl = tokenEnabled
@@ -261,7 +264,10 @@ export default function SupportWidget({ user }) {
           </div>
         </details>
 
-        <WaitingCard productId={product.id} />
+        <WaitingCard
+          productId={product.id}
+          planOffer={offer ? { plan: offer.intent.plan, planName: offer.planName, href: offer.href } : null}
+        />
       </div>
     </WizardShell>
   );
