@@ -134,7 +134,9 @@ These rules are the same for Google and GitHub:
    the header `x-supportseal-inbound-secret: <INBOUND_WEBHOOK_SECRET>` (or
    embed `?secret=` in the destination URL if headers are unavailable). The
    webhook accepts the raw message as `message/rfc822` with the recipient in
-   `x-supportseal-envelope-to`, or parsed fields as JSON. If your inbound
+   `x-supportseal-envelope-to`, or parsed fields as JSON. Prefer the header:
+   a secret in the URL is the webhook's only protection, so if you use
+   `?secret=`, keep the query string out of proxy and access logs. If your inbound
    domain is a Cloudflare zone, use the ready-made
    [Cloudflare Email Routing bridge](#cloudflare-email-routing-inbound-bridge).
 4. Configure an outbound provider with `SMTP_URL` so agent replies

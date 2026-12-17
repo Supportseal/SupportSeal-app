@@ -48,7 +48,8 @@ Never set `HOSTED_MODE` on a self-hosted install.
 2. Forward `support@yourproduct.com` to that address.
 3. Point an inbound bridge at `https://<your-host>/api/email/inbound` with the
    header `x-supportseal-inbound-secret: <INBOUND_WEBHOOK_SECRET>`. It posts the
-   raw message (`message/rfc822`) or parsed fields as JSON. On a Cloudflare zone,
+   raw message (`message/rfc822`) or parsed fields as JSON. If you must use
+   `?secret=` in the URL instead, keep it out of proxy and access logs. On a Cloudflare zone,
    use the Email Worker in `workers/inbound-email`.
 4. Configure `SMTP_URL` so replies are delivered.
 
