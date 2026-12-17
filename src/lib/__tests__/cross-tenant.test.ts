@@ -171,6 +171,21 @@ describe("cross-tenant matrix (docs/FRD.md, FR-SEC-01)", () => {
     const betaList = await listConversations({ workspaceId: s.beta.id, status: "ALL", search: "ALPHA-77" });
     expect(betaList.items.length).toBe(0);
 
+    // The inbox page the layout renders into the HTML (and /api/inbox serves):
+    // Beta's list and tab counts hold nothing of Alpha's, even when filtered
+    // to an Alpha Product id.
+    const { loadInboxPage } = await import("@/lib/inbox-list");
+    for (const productId of [undefined, s.alphaProduct.id]) {
+      for (const status of ["OPEN", "PENDING", "CLOSED"]) {
+        const betaPage = await loadInboxPage(s.beta.id, { status, productId });
+        expect(betaPage.items.some((item) => item.product.id === s.alphaProduct.id)).toBe(false);
+        if (productId) expect(betaPage.items).toHaveLength(0);
+        if (productId) expect(Object.values(betaPage.statusCounts).every((count) => count === 0)).toBe(true);
+      }
+    }
+    const alphaPage = await loadInboxPage(s.alpha.id, { status: "OPEN" });
+    expect(alphaPage.items.every((item) => item.product.id !== s.betaProduct.id)).toBe(true);
+
     // Attachment access control: Beta agent (no membership in Alpha) denied.
     const { getAttachmentForDownload } = await import("@/lib/attachments");
     expect((await getAttachmentForDownload({ attachmentId: s.alphaAttachmentId, workspaceId: s.beta.id })).ok).toBe(false);
