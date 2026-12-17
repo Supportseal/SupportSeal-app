@@ -58,9 +58,17 @@ test.describe.serial("inbox list rides out a brief network failure", () => {
     const error = agentPage.getByText("Couldn't load conversations.");
     const watch = error.waitFor({ state: "visible", timeout: 30_000 }).then(() => { errorSeen = true; }, () => {});
 
+    // The first page arrives with the HTML; the client's refresh right after
+    // hydration is the request that rides out the failures.
+    const refreshed = agentPage.waitForResponse(
+      (response) => LIST_REQUEST.test(response.url()) && response.ok(),
+      { timeout: 30_000 },
+    );
     await agentPage.goto("/inbox");
     const list = agentPage.getByRole("list", { name: "Conversations" });
     await expect(list.getByText(message)).toBeVisible({ timeout: 30_000 });
+    await refreshed;
+    await expect(list.getByText(message)).toBeVisible();
 
     expect(failed).toBe(2);
     await expect(error).toHaveCount(0);

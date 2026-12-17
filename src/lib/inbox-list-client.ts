@@ -75,7 +75,19 @@ export class InboxListClient<T extends ListItem> {
     private readonly publish: (state: ListState<T>) => void,
     /** The row the agent has open; a refresh keeps walking until it shows up again. */
     private readonly keepId: () => string | null = () => null,
-  ) {}
+    /** A first page already shown (rendered on the server); refreshes replace it. */
+    initial: InboxPage<T> | null = null,
+  ) {
+    this.state = { ...this.state, data: initial };
+    this.provisional = initial !== null;
+  }
+
+  /**
+   * The shown page came from the server render, not from this client: the
+   * first refresh fetches page one like a first load (it stays on screen
+   * meanwhile) instead of walking that page's range.
+   */
+  private provisional: boolean;
 
   cancel() {
     this.request?.abort();
@@ -154,7 +166,8 @@ export class InboxListClient<T extends ListItem> {
     this.request?.abort();
     const controller = new AbortController();
     this.request = controller;
-    const previous = this.state.data;
+    const previous = this.provisional ? null : this.state.data;
+    this.provisional = false;
     const oldest = previous?.items.at(-1);
     // A new message moves the open conversation past the loaded range; keep
     // walking until it reappears so its row stays in the list — but only a
