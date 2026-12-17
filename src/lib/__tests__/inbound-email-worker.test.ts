@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { decodeEnvelopeHeader } from "@/lib/email/providers/raw-mime";
 
-import { handleEmail, type InboundEmailMessage } from "../../../workers/inbound-email/index";
+import { handleEmail, resolveRecipient, type InboundEmailMessage } from "../../../workers/inbound-email/index";
 
 const env = { INBOUND_URL: "https://app.example/api/email/inbound", INBOUND_WEBHOOK_SECRET: "s3cret" };
 
@@ -55,6 +55,19 @@ describe("inbound email worker", () => {
     expect(big.setReject).toHaveBeenCalledWith("Message too large.");
     expect(fetchMock).not.toHaveBeenCalled();
     await expect(handleEmail(message().msg, { ...env, INBOUND_WEBHOOK_SECRET: "" }, fetchMock as unknown as typeof fetch)).rejects.toThrow();
+  });
+
+  it("maps an aliased public address to its product address and leaves others alone", async () => {
+    const aliases = " Support@SupportSeal.app = product_abc@supportseal.app , bad-pair, =x@y.z";
+    expect(resolveRecipient("support@supportseal.app", aliases)).toBe("product_abc@supportseal.app");
+    expect(resolveRecipient("reply+tok@supportseal.app", aliases)).toBe("reply+tok@supportseal.app");
+    expect(resolveRecipient("support@supportseal.app", undefined)).toBe("support@supportseal.app");
+
+    const fetchMock = answer(200);
+    const { msg } = message();
+    await handleEmail(msg, { ...env, ADDRESS_ALIASES: "reply+tok@supportseal.app=product_abc@supportseal.app" }, fetchMock as unknown as typeof fetch);
+    const init = (fetchMock.mock.calls[0] as unknown as [string, RequestInit & { headers: Record<string, string> }])[1];
+    expect(init.headers["x-supportseal-envelope-to"]).toBe("product_abc%40supportseal.app");
   });
 
   it("carries non-ASCII (SMTPUTF8) envelope addresses in valid header values", async () => {

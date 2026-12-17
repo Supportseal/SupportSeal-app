@@ -25,7 +25,22 @@ export type Env = {
   INBOUND_URL: string;
   /** Same value as the app's INBOUND_WEBHOOK_SECRET (wrangler secret). */
   INBOUND_WEBHOOK_SECRET: string;
+  /**
+   * Optional "public@domain=product_address@domain" pairs, comma-separated, so a published
+   * address such as support@ reaches a Product's generated inbound address. A secret, so
+   * the generated address stays out of the repository.
+   */
+  ADDRESS_ALIASES?: string;
 };
+
+/** The envelope recipient after ADDRESS_ALIASES; addresses compare case-insensitively. */
+export function resolveRecipient(to: string, aliases: string | undefined): string {
+  for (const pair of (aliases ?? "").split(",")) {
+    const [from, target] = pair.split("=").map((part) => part.trim());
+    if (from && target && from.toLowerCase() === to.trim().toLowerCase()) return target;
+  }
+  return to;
+}
 
 // Email Routing accepts up to 25 MiB; the app caps posts at 35 MiB.
 const MAX_BYTES = 25 * 1024 * 1024;
@@ -44,7 +59,7 @@ export async function handleEmail(message: InboundEmailMessage, env: Env, fetchI
       "content-type": "message/rfc822",
       "x-supportseal-inbound-secret": env.INBOUND_WEBHOOK_SECRET,
       // Header values must be Latin-1; SMTPUTF8 addresses are percent-encoded.
-      "x-supportseal-envelope-to": encodeURIComponent(message.to),
+      "x-supportseal-envelope-to": encodeURIComponent(resolveRecipient(message.to, env.ADDRESS_ALIASES)),
       "x-supportseal-envelope-from": encodeURIComponent(message.from),
     },
     body,
