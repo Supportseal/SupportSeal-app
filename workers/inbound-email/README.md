@@ -17,7 +17,15 @@ Setup (Cloudflare dashboard or API, on the inbound domain's zone):
    SPF record rather than adding a second one.
 3. Routing rules: catch-all → Send to a Worker → `supportseal-inbound-email`.
    The catch-all also covers `reply+token@` and `product_…@` addresses.
-4. Send a test from Gmail and Outlook, including a reply to an agent's mail,
+4. Optional aliases: no Product can claim an address on the instance's own
+   domain, so to have e.g. `support@supportseal.app` open tickets in one
+   Product, map it to that Product's generated address:
+   `npx wrangler secret put INBOUND_ALIASES` with
+   `support@supportseal.app=product_…@supportseal.app` (comma-separate more
+   pairs). A secret, not a `[vars]` entry, so the instance's addresses stay
+   out of this public repo and survive `wrangler deploy`. A malformed value
+   fails every message temporarily (senders retry) rather than dropping mail.
+5. Send a test from Gmail and Outlook, including a reply to an agent's mail,
    and check it threads.
 
 Limits: Cloudflare accepts mail only for its own zones, so customer domains

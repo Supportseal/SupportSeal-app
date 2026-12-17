@@ -25,7 +25,28 @@ export type Env = {
   INBOUND_URL: string;
   /** Same value as the app's INBOUND_WEBHOOK_SECRET (wrangler secret). */
   INBOUND_WEBHOOK_SECRET: string;
+  /**
+   * Optional, comma-separated `alias=target` pairs, e.g.
+   * `support@supportseal.app=product_abc@supportseal.app`. Mail for an alias
+   * is posted with the target as envelope recipient, so an address on the
+   * instance's own domain (which no Product can claim) reaches one Product.
+   */
+  INBOUND_ALIASES?: string;
 };
+
+/** Parses INBOUND_ALIASES into lowercased alias → target; throws on a malformed pair. */
+export function parseAliases(value: string | undefined): Map<string, string> {
+  const aliases = new Map<string, string>();
+  for (const pair of (value ?? "").split(",")) {
+    if (!pair.trim()) continue;
+    const [alias, target, ...rest] = pair.split("=").map((part) => part.trim().toLowerCase());
+    if (!alias?.includes("@") || !target?.includes("@") || rest.length > 0) {
+      throw new Error(`INBOUND_ALIASES has a malformed pair: ${pair.trim()}`);
+    }
+    aliases.set(alias, target);
+  }
+  return aliases;
+}
 
 // Email Routing accepts up to 25 MiB; the app caps posts at 35 MiB.
 const MAX_BYTES = 25 * 1024 * 1024;
@@ -36,6 +57,7 @@ export async function handleEmail(message: InboundEmailMessage, env: Env, fetchI
     message.setReject("Message too large.");
     return;
   }
+  const to = parseAliases(env.INBOUND_ALIASES).get(message.to.toLowerCase()) ?? message.to;
   // Buffered so the post carries a Content-Length.
   const body = await new Response(message.raw).arrayBuffer();
   const response = await fetchImpl(env.INBOUND_URL, {
@@ -44,7 +66,7 @@ export async function handleEmail(message: InboundEmailMessage, env: Env, fetchI
       "content-type": "message/rfc822",
       "x-supportseal-inbound-secret": env.INBOUND_WEBHOOK_SECRET,
       // Header values must be Latin-1; SMTPUTF8 addresses are percent-encoded.
-      "x-supportseal-envelope-to": encodeURIComponent(message.to),
+      "x-supportseal-envelope-to": encodeURIComponent(to),
       "x-supportseal-envelope-from": encodeURIComponent(message.from),
     },
     body,

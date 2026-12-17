@@ -6,11 +6,11 @@ import { handleEmail, type InboundEmailMessage } from "../../../workers/inbound-
 
 const env = { INBOUND_URL: "https://app.example/api/email/inbound", INBOUND_WEBHOOK_SECRET: "s3cret" };
 
-function message(raw = "From: a@b.c\r\n\r\nhi", rawSize = raw.length, from = "a@b.c") {
+function message(raw = "From: a@b.c\r\n\r\nhi", rawSize = raw.length, from = "a@b.c", to = "reply+tok@supportseal.app") {
   const setReject = vi.fn();
   const msg: InboundEmailMessage = {
     from,
-    to: "reply+tok@supportseal.app",
+    to,
     raw: new Response(raw).body!,
     rawSize,
     setReject,
@@ -67,5 +67,27 @@ describe("inbound email worker", () => {
     const init = (fetchMock.mock.calls[0] as unknown as [string, RequestInit & { headers: Record<string, string> }])[1];
     expect(decodeEnvelopeHeader(init.headers["x-supportseal-envelope-from"])).toBe("δοκιμή@example.gr");
     expect(decodeEnvelopeHeader("%E0%A4%A")).toBeNull();
+  });
+
+  it("posts mail for an alias with the alias target as envelope recipient, other mail unchanged", async () => {
+    const aliased = { ...env, INBOUND_ALIASES: " Support@SupportSeal.app = product_x@supportseal.app , help@supportseal.app=product_y@supportseal.app" };
+    const envelopeTo = async (to: string) => {
+      const fetchMock = answer(200);
+      await handleEmail(message(undefined, undefined, undefined, to).msg, aliased, fetchMock as unknown as typeof fetch);
+      const init = (fetchMock.mock.calls[0] as unknown as [string, RequestInit & { headers: Record<string, string> }])[1];
+      return decodeEnvelopeHeader(init.headers["x-supportseal-envelope-to"]);
+    };
+    expect(await envelopeTo("support@supportseal.app")).toBe("product_x@supportseal.app");
+    expect(await envelopeTo("SUPPORT@supportseal.app")).toBe("product_x@supportseal.app");
+    expect(await envelopeTo("help@supportseal.app")).toBe("product_y@supportseal.app");
+    expect(await envelopeTo("reply+tok@supportseal.app")).toBe("reply+tok@supportseal.app");
+  });
+
+  it("fails temporarily, posting nothing, when INBOUND_ALIASES is malformed", async () => {
+    const fetchMock = answer(200);
+    for (const bad of ["support@supportseal.app", "a@b.c=d@e.f=g@h.i", "support=product_x@supportseal.app"]) {
+      await expect(handleEmail(message().msg, { ...env, INBOUND_ALIASES: bad }, fetchMock as unknown as typeof fetch)).rejects.toThrow("INBOUND_ALIASES");
+    }
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });
