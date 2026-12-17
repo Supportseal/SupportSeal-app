@@ -17,7 +17,11 @@ Setup (Cloudflare dashboard or API, on the inbound domain's zone):
    SPF record rather than adding a second one.
 3. Routing rules: catch-all → Send to a Worker → `supportseal-inbound-email`.
    The catch-all also covers `reply+token@` and `product_…@` addresses.
-4. Send a test from Gmail and Outlook, including a reply to an agent's mail,
+4. Optional: a published address such as `support@` is not a Product
+   address, so the app bounces it. To route it to a Product, set
+   `npx wrangler secret put ADDRESS_ALIASES` to
+   `support@yourdomain=product_…@yourdomain` (comma-separate more pairs).
+5. Send a test from Gmail and Outlook, including a reply to an agent's mail,
    and check it threads.
 
 Limits: Cloudflare accepts mail only for its own zones, so customer domains
