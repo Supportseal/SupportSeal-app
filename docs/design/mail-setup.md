@@ -27,5 +27,6 @@ gate") and [open-questions.md](../open-questions.md) D13.
   allocation and only a verified `inboundEmail` routes (issue #169); domain
   status lives in `ProductMailDomain`. One domain per Product; Admin only;
   Workspace-scoped.
-- **Not automated:** registering the hostname with the hosted inbound provider
-  (SendGrid Inbound Parse); DNS proof only covers the customer's side.
+- **Not automated:** making the inbound provider accept the domain (hosted:
+  Cloudflare Email Routing, which only accepts its own zones); DNS proof only
+  covers the customer's side.

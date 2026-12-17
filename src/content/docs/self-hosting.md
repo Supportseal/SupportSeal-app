@@ -36,7 +36,7 @@ closes: teammates join by invitation from **Settings → Team**.
 | `STORAGE_DIR` | no | Attachment directory. Mount a volume. |
 | `INBOUND_WEBHOOK_SECRET` | for email | Shared secret for the inbound-mail webhook. URL-safe: `openssl rand -hex 32`. |
 | `INBOUND_EMAIL_DOMAIN` | for email | Domain receiving forwarded support mail, e.g. `inbound.example.com`. |
-| `SENDGRID_API_KEY` or `SMTP_URL` | for email | Outbound provider. Without one, replies are recorded but not delivered. SendGrid wins if both are set. |
+| `SMTP_URL` | for email | Outbound SMTP provider (Amazon SES SMTP works). Without it, replies are recorded but not delivered. |
 | `TRUSTED_PROXY_HEADER` | no | Header your proxy sets with the real client IP (e.g. `cf-connecting-ip`). |
 
 Never set `HOSTED_MODE` on a self-hosted install.
@@ -46,10 +46,11 @@ Never set `HOSTED_MODE` on a self-hosted install.
 1. **Settings → Products → your Product → Email** shows the generated inbound
    address (`product_xxx@your-inbound-domain`).
 2. Forward `support@yourproduct.com` to that address.
-3. Point your provider's webhook at `https://<your-host>/api/email/inbound` with
-   the header `x-supportseal-inbound-secret: <INBOUND_WEBHOOK_SECRET>`. For
-   SendGrid Inbound Parse use `https://<your-host>/api/email/inbound?secret=<INBOUND_WEBHOOK_SECRET>`.
-4. Configure `SMTP_URL` or `SENDGRID_API_KEY` so replies are delivered.
+3. Point an inbound bridge at `https://<your-host>/api/email/inbound` with the
+   header `x-supportseal-inbound-secret: <INBOUND_WEBHOOK_SECRET>`. It posts the
+   raw message (`message/rfc822`) or parsed fields as JSON. On a Cloudflare zone,
+   use the Email Worker in `workers/inbound-email`.
+4. Configure `SMTP_URL` so replies are delivered.
 
 ## HTTPS and reverse proxy
 

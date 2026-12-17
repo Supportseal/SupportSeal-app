@@ -54,7 +54,7 @@ export function outboundBlockReason(to: string | null | undefined, product: Prod
     : null;
 }
 
-// SendGrid and nodemailer sends carry `<uuid@mail-domain>` Message-IDs. SES
+// SMTP (nodemailer) sends carry `<uuid@mail-domain>` Message-IDs. SES
 // replaces the Message-ID with `<id@region.amazonses.com>`, a shape every SES
 // customer shares, so for SES mail the caller checks the id against our
 // outbound deliveries instead (`sentByUs`). The strict shape keeps ordinary

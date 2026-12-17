@@ -121,7 +121,7 @@ describe("sesMessageIdHeader", () => {
 describe("sesTransport", () => {
   it("is off unless EMAIL_PROVIDER=ses", () => {
     expect(sesTransport({ ...env, EMAIL_PROVIDER: "" })).toBeNull();
-    expect(sesTransport({ ...env, EMAIL_PROVIDER: "sendgrid" })).toBeNull();
+    expect(sesTransport({ ...env, EMAIL_PROVIDER: "smtp" })).toBeNull();
   });
 
   it("posts a signed request and returns SES's Message-ID header", async () => {
@@ -177,7 +177,7 @@ describe("sesTransport", () => {
 });
 
 describe("outbound provider order", () => {
-  const keys = ["EMAIL_PROVIDER", "SENDGRID_API_KEY", "SMTP_URL", ...Object.keys(env)];
+  const keys = ["EMAIL_PROVIDER", "SMTP_URL", ...Object.keys(env)];
   const saved: Record<string, string | undefined> = {};
 
   beforeEach(() => {
@@ -195,8 +195,8 @@ describe("outbound provider order", () => {
     }
   });
 
-  it("uses SES, never SendGrid, when EMAIL_PROVIDER=ses", async () => {
-    Object.assign(process.env, env, { SENDGRID_API_KEY: "SG.still-set" });
+  it("uses SES, never SMTP, when EMAIL_PROVIDER=ses", async () => {
+    Object.assign(process.env, env, { SMTP_URL: "smtp://still-set.example:25" });
     const fetchMock = vi.fn(async () => new Response(JSON.stringify({ MessageId: "m" }), { status: 200 }));
     vi.stubGlobal("fetch", fetchMock);
 
@@ -210,12 +210,12 @@ describe("outbound provider order", () => {
   });
 
   it("is not ready when SES is chosen but its settings are incomplete", () => {
-    Object.assign(process.env, { EMAIL_PROVIDER: "ses", SENDGRID_API_KEY: "SG.still-set", SES_REGION: "ap-southeast-2" });
+    Object.assign(process.env, { EMAIL_PROVIDER: "ses", SMTP_URL: "smtp://still-set.example:25", SES_REGION: "ap-southeast-2" });
     expect(isOutboundEmailConfigured()).toBe(false);
   });
 
-  it("reports an SES refusal without trying SendGrid", async () => {
-    Object.assign(process.env, env, { SENDGRID_API_KEY: "SG.still-set" });
+  it("reports an SES refusal without trying SMTP", async () => {
+    Object.assign(process.env, env, { SMTP_URL: "smtp://still-set.example:25" });
     const fetchMock = vi.fn(async () => new Response("{}", { status: 403 }));
     vi.stubGlobal("fetch", fetchMock);
 

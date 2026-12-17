@@ -49,8 +49,7 @@ export function EscalationCard({ settings }: { settings: EscalationSettings }) {
             className="rounded-md border border-warning bg-warning-label px-3 py-2 text-sm text-body"
           >
             Outbound email is not configured on this server, so alerts cannot be
-            sent. Set <code>SENDGRID_API_KEY</code> or <code>SMTP_URL</code> to
-            turn them on.
+            sent. Set <code>SMTP_URL</code> to turn them on.
           </p>
         ) : null}
 

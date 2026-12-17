@@ -14,7 +14,7 @@ import {
 } from "@/lib/email/inbound";
 import { POST as inboundPost } from "@/app/api/email/inbound/route";
 import { setAttachmentStorageForTest, type AttachmentStorage } from "@/lib/attachment-storage";
-import { MAX_INBOUND_BYTES } from "@/lib/email/providers/sendgrid";
+import { MAX_INBOUND_BYTES } from "@/lib/email/providers/raw-mime";
 import { inboundDomain } from "@/lib/email/outbound";
 import { addCustomerMessage } from "@/lib/conversations";
 import { storeAttachment, validateAttachment } from "@/lib/attachments";
@@ -985,6 +985,24 @@ describe("JSON bridge body cap", () => {
     });
     const response = await inboundPost(request);
     expect(response.status).toBe(400);
+    expect(await db.prisma.conversation.count()).toBe(0);
+  });
+});
+
+describe("unsupported inbound formats", () => {
+  it("answers a multipart form post (the retired SendGrid Inbound Parse shape) with 415", async () => {
+    const form = new FormData();
+    form.append("from", "Sam Rivera <sam@fastmail.dev>");
+    form.append("to", productInbound);
+    form.append("subject", "hello");
+    form.append("text", "hi");
+    const request = new NextRequest("http://localhost:3000/api/email/inbound", {
+      method: "POST",
+      headers: { [INBOUND_HEADER]: "test-secret" },
+      body: form,
+    });
+    const response = await inboundPost(request);
+    expect(response.status).toBe(415);
     expect(await db.prisma.conversation.count()).toBe(0);
   });
 });

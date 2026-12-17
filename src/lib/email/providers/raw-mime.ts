@@ -5,6 +5,9 @@ import { headersFromBody, parseAddress, parseAddressList, type InboundEmail } fr
 /** Content type of a raw RFC 5322 message posted by a mail bridge (e.g. the Cloudflare Email Worker). */
 export const RAW_MIME_CONTENT_TYPE = "message/rfc822";
 
+/** Largest inbound post accepted: a 30 MB message plus encoding headroom. */
+export const MAX_INBOUND_BYTES = 35 * 1024 * 1024;
+
 /** Header carrying the SMTP envelope recipient, which the message headers may not name (Bcc, forwarding). */
 export const ENVELOPE_TO_HEADER = "x-supportseal-envelope-to";
 /** Header carrying the SMTP envelope sender, the fallback when From is unusable. */
@@ -37,7 +40,7 @@ function mailboxes(list: Address[] | undefined): string[] {
 }
 
 /**
- * Normalise a raw MIME message into the shape the SendGrid adapter produces.
+ * Normalise a raw MIME message into the provider-neutral InboundEmail shape.
  * Everything is untrusted: fields degrade to null; only a message with no
  * usable sender is rejected.
  */
@@ -69,7 +72,7 @@ export async function parseRawMimeInbound(
     ]),
   ].slice(0, MAX_RECIPIENTS);
 
-  // Last occurrence wins, as in the SendGrid adapter's header parsing.
+  // Last occurrence wins when a header repeats.
   const headers = Object.fromEntries(parsed.headers.map((header) => [header.key, header.value]));
 
   const attachments: InboundEmail["attachments"] = [];

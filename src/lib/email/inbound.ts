@@ -16,9 +16,9 @@ import {
 } from "@/lib/attachments";
 
 /**
- * Inbound email (ADR-0004, FR-EMAIL-01/03). The webhook accepts either a
- * SendGrid Inbound Parse multipart post or the same fields as JSON (the
- * documented self-host bridge shape). Everything here treats input as
+ * Inbound email (ADR-0004, FR-EMAIL-01/03). The webhook accepts a raw
+ * message/rfc822 post (the Cloudflare Email Worker in workers/inbound-email)
+ * or parsed fields as JSON (the documented self-host bridge shape). Everything here treats input as
  * untrusted: addresses/headers are parsed defensively, HTML is never used as
  * the message body (plain text only — safe by construction; the raw HTML is
  * kept in the delivery record for later sanitised display), threading relies
@@ -40,9 +40,9 @@ export function secretMatches(candidate: string | null | undefined): boolean {
 }
 
 /**
- * Credential candidates from an `Authorization: Basic …` header. Inbound
- * providers (SendGrid Inbound Parse) cannot set custom headers or sign
- * webhooks; the protection is a secret embedded in the webhook URL, either
+ * Credential candidates from an `Authorization: Basic …` header. Some
+ * inbound bridges cannot set custom headers or sign webhooks; the
+ * protection is a secret embedded in the webhook URL, either
  * as `?secret=` or as Basic-Auth userinfo, so either side of the credential
  * may carry the shared secret. The auth-scheme is matched case-insensitively
  * per RFC 7235.
@@ -159,7 +159,7 @@ export function lowercaseKeys<T>(map: Record<string, T>): Record<string, T> {
 
 /**
  * Threading/auto-response headers from a webhook body. Headers arrive under
- * "headers" as an object, a JSON string or a raw RFC 822 string (SendGrid),
+ * "headers" as an object, a JSON string or a raw RFC 822 string,
  * or as top-level fields (bridges). Names are matched case-insensitively.
  */
 export function headersFromBody(body: Record<string, unknown>): InboundEmail["headers"] {
