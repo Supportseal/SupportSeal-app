@@ -134,7 +134,8 @@ These rules are the same for Google and GitHub:
    the header `x-supportseal-inbound-secret: <INBOUND_WEBHOOK_SECRET>` (or
    embed `?secret=` in the destination URL if headers are unavailable). The
    webhook accepts the raw message as `message/rfc822` with the recipient in
-   `x-supportseal-envelope-to`, or parsed fields as JSON. Prefer the header:
+   `x-supportseal-envelope-to`, or parsed fields as JSON (JSON carries no
+   attachments; post `message/rfc822` to keep them). Prefer the header:
    a secret in the URL is the webhook's only protection, so if you use
    `?secret=`, keep the query string out of proxy and access logs. If your inbound
    domain is a Cloudflare zone, use the ready-made
@@ -365,7 +366,7 @@ support is removed. Before you pull, if `SENDGRID_API_KEY` is set:
   `SMTP_URL` later does not resend them (see
   [Recovering recorded-only replies](#recovering-recorded-only-replies)).
 - Move inbound mail off SendGrid Inbound Parse to a bridge that posts raw
-  `message/rfc822` or JSON, such as the
+  `message/rfc822` (JSON works too but drops attachments), such as the
   [Cloudflare Email Routing bridge](#cloudflare-email-routing-inbound-bridge).
   Inbound Parse posts now get `415` and are not processed.
 

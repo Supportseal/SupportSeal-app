@@ -62,7 +62,7 @@ export async function POST(request: NextRequest) {
         from: decodeEnvelopeHeader(request.headers.get(ENVELOPE_FROM_HEADER)),
       });
     } else if (contentType.includes("application/json")) {
-      // Same byte cap as multipart: request.json() would buffer the body
+      // Capped like raw MIME: request.json() would buffer the body
       // unbounded (a chunked post has no trustworthy Content-Length).
       const bytes = await readBodyCapped(request, MAX_INBOUND_BYTES);
       if (!bytes) return badRequest(`body larger than ${MAX_INBOUND_BYTES} bytes`);
