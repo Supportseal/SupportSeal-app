@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { isToday, format } from "date-fns";
 import { toast } from "sonner";
 import {
@@ -74,6 +74,26 @@ function inboxListQuery(filters: { status: string; product: string; q: string; c
 
 
 /** Compact list timestamp: "now", "12m", "3h", "Tue", "27 Oct". */
+const subscribeNoop = () => () => {};
+
+/**
+ * The row's time is relative to the browser's clock and time zone, so it is
+ * only rendered once mounted: the server-rendered first page leaves it empty
+ * rather than showing a label (and tooltip) computed on the server.
+ */
+function RowTime({ iso }: { iso: string }) {
+  const mounted = useSyncExternalStore(subscribeNoop, () => true, () => false);
+  return (
+    <time
+      className="shrink-0 text-xs tabular-nums text-muted"
+      title={mounted ? new Date(iso).toLocaleString() : undefined}
+      dateTime={iso}
+    >
+      {mounted ? relativeTime(iso) : null}
+    </time>
+  );
+}
+
 function relativeTime(iso: string) {
   const date = new Date(iso);
   const minutes = Math.floor((Date.now() - date.getTime()) / 60_000);
@@ -490,16 +510,7 @@ function ConversationRow({
         <span className="min-w-0 flex-1">
           <span className="flex items-baseline gap-2">
             <span className="min-w-0 flex-1 truncate text-sm font-semibold text-heading">{label}</span>
-            {/* Relative to the clock, so server and browser can differ by a
-                minute or a time zone; the first refresh re-renders it. */}
-            <time
-              suppressHydrationWarning
-              className="shrink-0 text-xs tabular-nums text-muted"
-              title={new Date(item.lastMessageAt).toLocaleString()}
-              dateTime={item.lastMessageAt}
-            >
-              {relativeTime(item.lastMessageAt)}
-            </time>
+            <RowTime iso={item.lastMessageAt} />
           </span>
 
           <span className={cn("mt-0.5 block text-sm text-heading", preview ? "truncate font-medium" : "line-clamp-2 text-body")}>

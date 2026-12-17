@@ -41,6 +41,21 @@ test.describe.serial("inbox list rides out a brief network failure", () => {
     await agentPage?.context().close();
   });
 
+  test("a full page load renders the first page of conversations into the HTML", async ({ browser }) => {
+    // With JavaScript off, only server-rendered rows can show: this pins the
+    // layout's first-page load (the inbox LCP fix), not the client fetch.
+    const state = await agentPage.context().storageState();
+    const noJs = await browser.newContext({ javaScriptEnabled: false, storageState: state, viewport: { width: 390, height: 844 } });
+    try {
+      const page = await noJs.newPage();
+      await page.goto("/inbox");
+      const list = page.getByRole("list", { name: "Conversations" });
+      await expect(list.getByText(message)).toBeVisible();
+    } finally {
+      await noJs.close();
+    }
+  });
+
   test("two failed attempts in a row still load the list, with no error shown", async () => {
     test.setTimeout(90_000);
     let failed = 0;
