@@ -41,6 +41,42 @@ describe("inbox reconciliation", () => {
 });
 
 describe("InboxListClient", () => {
+  it("keeps a server-rendered first page on screen while its refresh is in flight", async () => {
+    const response = deferred<InboxPage<Item>>();
+    const publish = vi.fn();
+    const client = new InboxListClient<Item>(() => response.promise, publish, () => null, page([item(1)]));
+    expect(client.state.data).toEqual(page([item(1)]));
+    const refreshing = client.refresh();
+    // The refresh never publishes an empty list in between.
+    for (const [state] of publish.mock.calls) expect(state.data).toEqual(page([item(1)]));
+    response.resolve(page([item(1, "Updated"), item(2)]));
+    await refreshing;
+    expect(client.state.data).toEqual(page([item(1, "Updated"), item(2)]));
+  });
+
+  it("refreshes a server-rendered page like a first load: page one only, not that page's range", async () => {
+    const fetchPage = vi.fn().mockResolvedValue(page([item(1), item(2)], "2"));
+    // The server-rendered tail (item 9) is newer than anything on page one.
+    const client = new InboxListClient<Item>(fetchPage, vi.fn(), () => null, page([item(9)]));
+    await client.refresh();
+    expect(fetchPage).toHaveBeenCalledTimes(1);
+    expect(client.state.data).toEqual(page([item(1), item(2)], "2"));
+  });
+
+  it("keeps a server-rendered page seeded after a failed refresh, so Retry fetches page one only", async () => {
+    const fetchPage = vi.fn()
+      .mockRejectedValueOnce(new Error("offline"))
+      .mockResolvedValueOnce(page([item(1), item(2)], "2"));
+    const client = new InboxListClient<Item>(fetchPage, vi.fn(), () => null, page([item(9)]));
+    await client.refresh();
+    expect(client.state.error).toBe(true);
+    expect(client.state.data).toEqual(page([item(9)]));
+    await client.refresh();
+    expect(fetchPage).toHaveBeenCalledTimes(2);
+    expect(fetchPage.mock.calls.map(([cursor]) => cursor)).toEqual([undefined, undefined]);
+    expect(client.state.data).toEqual(page([item(1), item(2)], "2"));
+  });
+
   it("refetches exactly the loaded range, updating rows on every page", async () => {
     const fetchPage = vi.fn()
       .mockResolvedValueOnce(page([item(1), item(2)], "2"))

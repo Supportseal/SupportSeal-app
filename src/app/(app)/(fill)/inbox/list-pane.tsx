@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { isToday, format } from "date-fns";
 import { toast } from "sonner";
 import {
@@ -74,6 +74,26 @@ function inboxListQuery(filters: { status: string; product: string; q: string; c
 
 
 /** Compact list timestamp: "now", "12m", "3h", "Tue", "27 Oct". */
+const subscribeNoop = () => () => {};
+
+/**
+ * The row's time is relative to the browser's clock and time zone, so it is
+ * only rendered once mounted: the server-rendered first page leaves it empty
+ * rather than showing a label (and tooltip) computed on the server.
+ */
+function RowTime({ iso }: { iso: string }) {
+  const mounted = useSyncExternalStore(subscribeNoop, () => true, () => false);
+  return (
+    <time
+      className="shrink-0 text-xs tabular-nums text-muted"
+      title={mounted ? new Date(iso).toLocaleString() : undefined}
+      dateTime={iso}
+    >
+      {mounted ? relativeTime(iso) : null}
+    </time>
+  );
+}
+
 function relativeTime(iso: string) {
   const date = new Date(iso);
   const minutes = Math.floor((Date.now() - date.getTime()) / 60_000);
@@ -84,7 +104,7 @@ function relativeTime(iso: string) {
   return format(date, "d MMM");
 }
 
-export function ListPane() {
+export function ListPane({ initial }: { initial: InboxResponse | null }) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -95,8 +115,11 @@ export function ListPane() {
   const q = searchParams.get("q") ?? "";
 
   const searchInputRef = useRef<HTMLInputElement>(null);
+  // The server renders the default list (Open, all Products) on full page
+  // loads; any other filter starts empty and fetches.
+  const [seed] = useState(() => (status === "OPEN" && !product && !q ? initial : null));
   const [listState, setListState] = useState({
-    data: null as InboxResponse | null,
+    data: seed,
     error: false,
     loadingMore: false,
     refreshing: false,
@@ -138,13 +161,16 @@ export function ListPane() {
       const filters = inboxListQuery({ status, product, q });
       if (filtersRef.current !== filters || !clientRef.current) {
         clientRef.current?.cancel();
+        // Only the first client starts from the server-rendered page; later
+        // filter changes start empty, as before.
+        const start = filtersRef.current === null ? seed : null;
         filtersRef.current = filters;
         clientRef.current = new InboxListClient(async (cursor, signal) => {
           // A brief network stall should not put an error in front of the agent.
           const response = await fetchWithRetry(inboxListQuery({ status, product, q, cursor }), { signal });
           if (!response.ok) throw new Error("Couldn't load conversations");
           return (await response.json()) as InboxResponse;
-        }, setListState, () => selectedIdRef.current);
+        }, setListState, () => selectedIdRef.current, start);
       }
       void clientRef.current.refresh();
     });
@@ -152,7 +178,7 @@ export function ListPane() {
       disposed = true;
       clientRef.current?.cancel();
     };
-  }, [status, product, q, pathname]);
+  }, [status, product, q, pathname, seed]);
 
   // Let the thread pane see the list as shown (for advancing after Close).
   useEffect(() => {
@@ -484,13 +510,7 @@ function ConversationRow({
         <span className="min-w-0 flex-1">
           <span className="flex items-baseline gap-2">
             <span className="min-w-0 flex-1 truncate text-sm font-semibold text-heading">{label}</span>
-            <time
-              className="shrink-0 text-xs tabular-nums text-muted"
-              title={new Date(item.lastMessageAt).toLocaleString()}
-              dateTime={item.lastMessageAt}
-            >
-              {relativeTime(item.lastMessageAt)}
-            </time>
+            <RowTime iso={item.lastMessageAt} />
           </span>
 
           <span className={cn("mt-0.5 block text-sm text-heading", preview ? "truncate font-medium" : "line-clamp-2 text-body")}>

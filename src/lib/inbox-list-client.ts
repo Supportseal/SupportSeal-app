@@ -75,7 +75,19 @@ export class InboxListClient<T extends ListItem> {
     private readonly publish: (state: ListState<T>) => void,
     /** The row the agent has open; a refresh keeps walking until it shows up again. */
     private readonly keepId: () => string | null = () => null,
-  ) {}
+    /** A first page already shown (rendered on the server); refreshes replace it. */
+    initial: InboxPage<T> | null = null,
+  ) {
+    this.state = { ...this.state, data: initial };
+    this.provisional = initial !== null;
+  }
+
+  /**
+   * The shown page came from the server render, not from this client: the
+   * first refresh fetches page one like a first load (it stays on screen
+   * meanwhile) instead of walking that page's range.
+   */
+  private provisional: boolean;
 
   cancel() {
     this.request?.abort();
@@ -154,7 +166,9 @@ export class InboxListClient<T extends ListItem> {
     this.request?.abort();
     const controller = new AbortController();
     this.request = controller;
-    const previous = this.state.data;
+    // A server-rendered seed is refreshed like a first load (page one only)
+    // until a refresh replaces it: a failed or cancelled one leaves it seeded.
+    const previous = this.provisional ? null : this.state.data;
     const oldest = previous?.items.at(-1);
     // A new message moves the open conversation past the loaded range; keep
     // walking until it reappears so its row stays in the list — but only a
@@ -197,6 +211,7 @@ export class InboxListClient<T extends ListItem> {
         cursors.add(page.nextCursor);
         cursor = page.nextCursor;
       } while (true);
+      this.provisional = false;
       this.update({ data: refreshed, error: false });
     } catch {
       if (this.request === controller) this.update({ error: true });
@@ -221,6 +236,8 @@ export class InboxListClient<T extends ListItem> {
     try {
       const page = await this.fetchPage(previous.nextCursor, controller.signal);
       if (this.request === controller) {
+        // Rows the agent loaded past the seed are a range a refresh must keep.
+        this.provisional = false;
         this.update({ data: reconcileInboxPages([previous, page]), error: false });
         outcome = "loaded";
       }
