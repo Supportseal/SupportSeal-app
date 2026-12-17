@@ -50,10 +50,9 @@ Copy `.env.example` and fill in at least the required values:
 | `NEXT_PUBLIC_APP_URL` | yes | Public origin, e.g. `https://support.example.com` (drives embed snippets, emails, auth). |
 | `NEXT_PUBLIC_APP_NAME` | no | Brand name shown in the UI (defaults to SupportSeal). |
 | `STORAGE_DIR` | no | Attachment storage directory (default `.dev-data/uploads`; mount a volume). |
-| `INBOUND_WEBHOOK_SECRET` | for email | Shared secret for the inbound-mail webhook. Use a URL-safe value (`openssl rand -hex 32`) — the SendGrid Inbound Parse URL embeds it. |
+| `INBOUND_WEBHOOK_SECRET` | for email | Shared secret for the inbound-mail webhook. Use a URL-safe value (`openssl rand -hex 32`) — a bridge that can only set a URL embeds it as `?secret=`. |
 | `INBOUND_EMAIL_DOMAIN` | for email | Domain that receives forwarded support mail, e.g. `inbound.example.com`. |
-| `SENDGRID_API_KEY` | for email (either) | API key (Mail Send scope only) — outbound mail goes through the SendGrid API. One outbound provider (`SENDGRID_API_KEY` or `SMTP_URL`) is required to deliver replies; SendGrid takes precedence when both are set. |
-| `SMTP_URL` | for email (either) | `smtps://user:pass@smtp.provider:465` — the SMTP alternative to `SENDGRID_API_KEY`. Without an outbound provider, replies are recorded but not delivered. |
+| `SMTP_URL` | for email | `smtps://user:pass@smtp.provider:465` — your outbound provider (any SMTP service, Amazon SES SMTP included). Without it, replies are recorded but not delivered. |
 | `OUTBOUND_EMAIL_LOCAL` | no | Local part of the managed sender (default `no-reply`). |
 | `CRON_SECRET` | no | Enables `POST /api/internal/escalations/sweep` (Bearer auth) so a scheduler can trigger the unanswered-request alert sweep and webhook retries every minute. Alerts also fire from in-app activity and timers without it; see [design/escalation.md](design/escalation.md). |
 | `WEBHOOK_ALLOWED_HOSTS` | no | Comma-separated host names on your own network that webhooks may be sent to. Without it, webhooks only reach public addresses; see [api-quickstart.md](api-quickstart.md#12-get-notified-with-webhooks). |
@@ -131,12 +130,17 @@ These rules are the same for Google and GitHub:
 1. In the app: Settings → Products → your Product → Email shows the
    generated inbound address (`product_xxx@your-inbound-domain`).
 2. Forward `support@yourproduct.com` to that address with your mail provider.
-3. Point your provider's webhook/forwarder at
-   `https://<your-host>/api/email/inbound` with the header
-   `x-supportseal-inbound-secret: <INBOUND_WEBHOOK_SECRET>` (or embed
-   `?secret=` in the destination URL if headers are unavailable).
-4. Configure an outbound provider — `SMTP_URL` or a SendGrid API key
-   (see [SendGrid](#sendgrid-hosted-provider-adr-0004)) — so agent replies
+3. Point an inbound bridge at `https://<your-host>/api/email/inbound` with
+   the header `x-supportseal-inbound-secret: <INBOUND_WEBHOOK_SECRET>` (or
+   embed `?secret=` in the destination URL if headers are unavailable). The
+   webhook accepts the raw message as `message/rfc822` with the recipient in
+   `x-supportseal-envelope-to`, or parsed fields as JSON (JSON carries no
+   attachments; post `message/rfc822` to keep them). Prefer the header:
+   a secret in the URL is the webhook's only protection, so if you use
+   `?secret=`, keep the query string out of proxy and access logs. If your inbound
+   domain is a Cloudflare zone, use the ready-made
+   [Cloudflare Email Routing bridge](#cloudflare-email-routing-inbound-bridge).
+4. Configure an outbound provider with `SMTP_URL` so agent replies
    are delivered from `"{Product} Support" <no-reply@…>` with a reply-to
    that threads back into the same conversation.
 
@@ -186,8 +190,8 @@ and **Verify** checks both with plain DNS lookups from the app server. Mail to
 any address at a verified domain lands in that Product's inbox. Set
 `INBOUND_MX_HOSTS` to the host(s) your inbound provider/bridge listens on (if
 unset the live MX records of `INBOUND_EMAIL_DOMAIN` are used). Your mail
-provider must also accept the domain — e.g. add it as an Inbound Parse
-hostname; verification proves the customer's DNS, not your provider config.
+provider must also accept the domain (the Cloudflare bridge cannot: Cloudflare
+accepts mail only for its own zones); verification proves the customer's DNS, not your provider config.
 
 ### Advanced: support address and mail loops (optional)
 
@@ -203,30 +207,14 @@ auto-replies to everything, turning that off for the forwarded mailbox is
 optional. If a relay strips unknown `X-` headers from your outbound mail, the
 Message-ID and sender checks still apply.
 
-### SendGrid (hosted provider, ADR-0004)
+### Cloudflare Email Routing (inbound bridge)
 
-SendGrid replaces steps 3 and 4 (webhook + outbound); mail to
-`support@yourproduct.com` still needs step 2's forwarding to your Product's
-inbound address (or point your product domain's MX at `mx.sendgrid.net` and
-use it as `INBOUND_EMAIL_DOMAIN`):
-
-- **Inbound**: add an Inbound Parse hostname in SendGrid — it must be the
-  same domain as `INBOUND_EMAIL_DOMAIN` — and create the MX record SendGrid
-  shows you. Then set the destination URL to
-  `https://<your-host>/api/email/inbound?secret=<INBOUND_WEBHOOK_SECRET>`
-  (or embed the secret as Basic-auth userinfo,
-  `https://<any>:<INBOUND_WEBHOOK_SECRET>@<your-host>/api/email/inbound`).
-  Use a URL-safe secret (`openssl rand -hex 32`) or percent-encode it.
-  SendGrid can sign Inbound Parse posts (ECDSA or OAuth), but SupportSeal does
-  not verify those signatures yet, so the shared secret in the URL is the
-  only protection: keep it out of proxy and access logs. SendGrid retries failed posts for up to 72 hours;
-  processing is idempotent by Message-ID, so retries never duplicate a
-  conversation.
-- **Outbound**: set `SENDGRID_API_KEY` (Mail Send scope only).
-  Sends go through the SendGrid v3 mail API from the same managed sender —
-  authenticate the sending domain (or verify the `no-reply@…` /
-  `OUTBOUND_EMAIL_LOCAL` address as a single sender) in SendGrid. When both
-  `SENDGRID_API_KEY` and `SMTP_URL` are set, SendGrid wins.
+When `INBOUND_EMAIL_DOMAIN` is a Cloudflare zone, the Email Worker in
+[`workers/inbound-email`](../workers/inbound-email/README.md) replaces step 3:
+Email Routing receives the mail and the Worker posts it unparsed to the
+webhook. Its README has the setup. Customer domains outside your Cloudflare
+account can't use it; they forward to the Product's generated address. The
+hosted service runs this bridge (see [email-ses.md](email-ses.md)).
 
 ## HTTPS / reverse proxy
 
@@ -368,6 +356,20 @@ docker compose up -d
 
 The migrate step is idempotent. Check `GET /api/health` after upgrading.
 
+**Upgrading from a SendGrid setup (December 2026 and later):** SendGrid
+support is removed. Before you pull, if `SENDGRID_API_KEY` is set:
+
+- Set `SMTP_URL` to a relay you have approved for support mail and password
+  resets (SendGrid's own SMTP works until your account closes). If it is
+  already set, SendGrid no longer takes precedence, so check that relay.
+  Without a provider, replies are recorded but not delivered, and setting
+  `SMTP_URL` later does not resend them (see
+  [Recovering recorded-only replies](#recovering-recorded-only-replies)).
+- Move inbound mail off SendGrid Inbound Parse to a bridge that posts raw
+  `message/rfc822` (JSON works too but drops attachments), such as the
+  [Cloudflare Email Routing bridge](#cloudflare-email-routing-inbound-bridge).
+  Inbound Parse posts now get `415` and are not processed.
+
 ## Troubleshooting
 
 The most common setup failures, symptom first. Each entry only points back to
@@ -429,19 +431,17 @@ the section that explains the topic in full.
   address, the webhook to `/api/email/inbound` with the correct
   `INBOUND_WEBHOOK_SECRET`, or (custom domain) the MX and TXT records, which
   **Verify** checks with plain DNS lookups from the app server. Your mail
-  provider must also accept the domain (for SendGrid, an Inbound Parse hostname
-  matching `INBOUND_EMAIL_DOMAIN`). Fix: complete each step in order. See
+  provider must also accept the domain. Fix: complete each step in order. See
   [Email setup](#email-setup),
   [Custom inbound mail domain](#custom-inbound-mail-domain-optional) and
-  [SendGrid](#sendgrid-hosted-provider-adr-0004).
+  [Cloudflare Email Routing](#cloudflare-email-routing-inbound-bridge).
 - **A customer's mail arrived at the provider but not in the conversation.**
   Cause: SupportSeal ignores auto-responses and mail that looks like its own
   (loop guards). Fix: open the delivery log, which lists ignored mail with the
   reason. See
   [Advanced: support address and mail loops](#advanced-support-address-and-mail-loops-optional).
 - **Agent replies are recorded but not delivered.**
-  Cause: no outbound provider is configured. Fix: set `SMTP_URL` or
-  `SENDGRID_API_KEY` in `.env` and run `docker compose up -d` again so future
+  Cause: no outbound provider is configured. Fix: set `SMTP_URL` in `.env` and run `docker compose up -d` again so future
   replies are delivered; replies recorded earlier are never re-sent
   automatically. See
   [Email setup](#email-setup) (step 4),

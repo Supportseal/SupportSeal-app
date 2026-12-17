@@ -453,8 +453,8 @@ internal decision record.
 2026-09-26, was replaced on 2026-10-06; the provider comparison and the
 migration record are in internal decision record.
 The adapter boundary stays provider-neutral per
-[ADR-0004](adr/0004-email-boundary.md), and the SendGrid adapter lives in
-`src/lib/email/providers/sendgrid.ts`. Self-hosted deployments remain
+[ADR-0004](adr/0004-email-boundary.md), and the SendGrid adapter lived in
+`src/lib/email/providers/sendgrid.ts` (removed 2026-12-17). Self-hosted deployments remain
 provider-independent ([self-hosting.md](self-hosting.md)). The hosted
 subprocessor row for #14 is "SendGrid (Twilio)".
 
@@ -471,6 +471,9 @@ hosted inbound mail is on Cloudflare Email Routing with the
 [inbound Worker](../workers/inbound-email/README.md), so hosted mail no longer
 uses SendGrid. The hosted subprocessor rows for #14 are "Amazon Web Services
 (Amazon SES)" and "Cloudflare (Email Routing)"; the SendGrid row is gone.
+The maintainer also chose to drop SendGrid for self-hosters: the adapter and
+the Inbound Parse format are removed, and self-hosters send through
+`SMTP_URL`.
 
 ## V2 sender-domain design
 
@@ -482,8 +485,8 @@ managed fallback, and required DNS checks with a 24-hour freshness limit.
 See its [defaults and open questions](design/sender-domains.md#defaults-and-open-questions)
 for trade-offs and override points.
 
-**Open before hosted rollout:** maintainer/operator must confirm the SendGrid account
-and plan suitability for multi-tenant customer-domain sending and choose resource
+**Open before hosted rollout:** maintainer/operator must confirm the email provider
+account (Amazon SES since 2026-12-17) and plan suitability for multi-tenant customer-domain sending and choose resource
 isolation based on actual provider constraints. No account limit, reputation
 isolation guarantee or pricing/plan restriction is decided by this design.
 

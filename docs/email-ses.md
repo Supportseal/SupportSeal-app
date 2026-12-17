@@ -2,15 +2,16 @@
 
 SendGrid shuts down on 2026-12-20. The hosted service sends through Amazon SES
 (since 2026-12-17) and receives through Cloudflare Email Routing (since
-2026-12-17). Self-hosted installs are unaffected: they keep `SMTP_URL` (any
-provider, SES SMTP included) and never need SES or SendGrid.
+2026-12-17). The SendGrid adapter and the SendGrid Inbound Parse format are
+removed. Self-hosted installs send through `SMTP_URL` (any provider, SES SMTP
+included) and never need SES.
 
 ## Outbound
 
 `EMAIL_PROVIDER=ses` makes `src/lib/email/providers/ses.ts` the transport for
 every send (agent replies, bounces, system mail, password resets): one SES v2
 `SendEmail` request signed with SigV4, no AWS SDK. It wins over
-`SENDGRID_API_KEY` and `SMTP_URL`, with no fallback.
+`SMTP_URL`, with no fallback.
 
 - Configuration set `supportseal`: open and click tracking off. Nothing
   SupportSeal sends is marketing, so there is no tracked set or contact list.
@@ -36,7 +37,7 @@ Hosted inbound is on Cloudflare Email Routing, because `supportseal.app` is
 already a Cloudflare zone: a catch-all rule sends every message to the Email
 Worker in [`workers/inbound-email`](../workers/inbound-email/README.md), which
 posts it unparsed to `/api/email/inbound` as `message/rfc822`. The app parses
-it (postal-mime) into the same shape as SendGrid's fields, so routing,
+it (postal-mime) into the same shape the old SendGrid fields had, so routing,
 threading, attachments and the loop guard work as before. Cloudflare runs the
 Worker once per recipient: two addresses of one Product still dedupe by
 Message-ID, but a mail sent to two different Products now opens a conversation
@@ -102,6 +103,6 @@ Done on 2026-12-17 (outbound) with these steps; keep them to rebuild the setup.
    `amazonses.com` in the headers, plain links, and that replying to the agent
    reply lands in the same conversation.
 4. Search the logs for `ses send failed`.
-5. Hosted no longer passes `SENDGRID_API_KEY`. Whether self-hosters keep the
-   SendGrid provider is the maintainer's decision; removing it also means
-   updating the self-hosting docs and their marketing mirror.
+5. Hosted no longer passes `SENDGRID_API_KEY`. The maintainer chose
+   (2026-12-17) to remove SendGrid for self-hosters too: the adapter, the
+   Inbound Parse format (now answered with 415) and its docs are gone.

@@ -99,26 +99,6 @@ export async function postInboundEmail(
   return { status: response.status, body: (await response.json()) as Record<string, unknown> };
 }
 
-/**
- * Post a SendGrid Inbound Parse style multipart/form-data body (the production
- * wire format) to the inbound webhook, authenticated by ?secret= like the
- * hostname's destination URL.
- */
-export async function postInboundParse(
-  fields: Record<string, string>,
-  files: Array<{ name: string; filename: string; type: string; content: string }> = [],
-  secret: string | null = INBOUND_SECRET,
-): Promise<{ status: number; body: Record<string, unknown> }> {
-  const form = new FormData();
-  for (const [name, value] of Object.entries(fields)) form.append(name, value);
-  for (const file of files) {
-    form.append(file.name, new Blob([file.content], { type: file.type }), file.filename);
-  }
-  const query = secret === null ? "" : `?secret=${encodeURIComponent(secret)}`;
-  const response = await fetch(`${APP_ORIGIN}/api/email/inbound${query}`, { method: "POST", body: form });
-  return { status: response.status, body: (await response.json()) as Record<string, unknown> };
-}
-
 /** Unique-enough account values so every run starts from a clean slate. */
 export function uniqueAccount() {
   const nonce = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);

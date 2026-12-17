@@ -149,9 +149,9 @@ describe("mail domain setup", () => {
     delete process.env.INBOUND_MX_HOSTS;
     try {
       await saveMailDomain({ ctx: alphaCtx, productId, domain: "help.acme.com" });
-      setMailDnsResolverForTest(zone({ "inbound.example.org": { mx: ["mx.sendgrid.net."] } }));
+      setMailDnsResolverForTest(zone({ "inbound.example.org": { mx: ["mx.mailhost.example."] } }));
       const state = await getMailDomainState(alphaCtx, productId);
-      expect(state?.records[0]).toMatchObject({ type: "MX", value: "mx.sendgrid.net" });
+      expect(state?.records[0]).toMatchObject({ type: "MX", value: "mx.mailhost.example" });
     } finally {
       process.env.INBOUND_MX_HOSTS = MX;
     }

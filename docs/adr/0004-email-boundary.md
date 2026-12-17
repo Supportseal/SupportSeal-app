@@ -1,6 +1,6 @@
 # ADR 0004 — Provider-neutral email boundary
 
-Status: Accepted boundary; first hosted provider chosen 2026-09-26, then superseded by SendGrid on 2026-10-06 (comparison and decisions in [Supportseal/SupportSeal-app#3](https://github.com/Supportseal/SupportSeal-app/issues/3))
+Status: Accepted boundary; first hosted provider chosen 2026-09-26, then superseded by SendGrid on 2026-10-06 (comparison and decisions in [Supportseal/SupportSeal-app#3](https://github.com/Supportseal/SupportSeal-app/issues/3)); since 2026-12-17 hosted mail uses Amazon SES outbound and Cloudflare Email Routing inbound ([email-ses.md](../email-ses.md)), and the SendGrid adapter is removed
 Date: 2026-09-25
 
 ## Decision

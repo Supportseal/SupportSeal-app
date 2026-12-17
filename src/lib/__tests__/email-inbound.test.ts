@@ -14,9 +14,10 @@ import {
 } from "@/lib/email/inbound";
 import { POST as inboundPost } from "@/app/api/email/inbound/route";
 import { setAttachmentStorageForTest, type AttachmentStorage } from "@/lib/attachment-storage";
-import { MAX_INBOUND_BYTES } from "@/lib/email/providers/sendgrid";
+import { MAX_INBOUND_BYTES } from "@/lib/email/providers/raw-mime";
 import { inboundDomain } from "@/lib/email/outbound";
-import { addCustomerMessage } from "@/lib/conversations";
+import { addCustomerMessage, upsertContact } from "@/lib/conversations";
+import { allocateTicketNumber } from "@/lib/ticket";
 import { storeAttachment, validateAttachment } from "@/lib/attachments";
 import { createProduct } from "@/lib/products";
 import type { WorkspaceContext } from "@/lib/workspace";
@@ -601,6 +602,55 @@ describe("inbound webhook route", () => {
     expect(noSecret.status).toBe(401);
   });
 
+  it("accepts the secret as ?secret= or Basic auth and rejects wrong values there too", async () => {
+    const post = (messageId: string, init: { query?: string; headers?: Record<string, string> }) =>
+      inboundPost(
+        new NextRequest(`http://localhost:3000/api/email/inbound${init.query ?? ""}`, {
+          method: "POST",
+          headers: { "content-type": "application/json", ...init.headers },
+          body: JSON.stringify(jsonEmail({ headers: { "Message-ID": messageId } })),
+        }),
+      );
+    const basic = (credentials: string) => ({ authorization: `Basic ${Buffer.from(credentials).toString("base64")}` });
+
+    expect((await post("<q-bad@sender>", { query: "?secret=wrong" })).status).toBe(401);
+    expect((await post("<b-bad@sender>", { headers: basic("wrong:") })).status).toBe(401);
+    expect((await post("<b-user@sender>", { headers: basic("someone:else") })).status).toBe(401);
+    expect(await db.prisma.conversation.count()).toBe(0);
+
+    expect((await post("<q@sender>", { query: "?secret=test-secret" })).status).toBe(200);
+    expect((await post("<b@sender>", { headers: basic("test-secret:") })).status).toBe(200);
+    expect(await db.prisma.message.count()).toBe(2);
+  });
+
+  it("never lands mail addressed to another Workspace's reply token or Message-ID there (cross-tenant)", async () => {
+    const userB = await createTestUser(db.prisma, { email: "other@example.com" });
+    const wsB = await db.prisma.workspace.create({
+      data: { name: "Bravo", memberships: { create: { userId: userB.id, role: "ADMIN" } } },
+    });
+    const productB = await db.prisma.product.create({
+      data: { workspaceId: wsB.id, name: "Bravo", widgetPublicKey: "pk_bravo", inboundEmail: "product_bravo@inbound.localhost", inboundEmailVerified: new Date() },
+    });
+    const contactB = await upsertContact({ workspaceId: wsB.id, email: "bob@bravo.example" });
+    const convB = await db.prisma.conversation.create({
+      data: { workspaceId: wsB.id, ticketNumber: await allocateTicketNumber(db.prisma, wsB.id), productId: productB.id, contactId: contactB.id, channel: "EMAIL", subject: "B", emailReplyToken: "tokB", emailMessageId: "<b-root@x>" },
+    });
+
+    // A sender who is not a participant in B's conversation uses B's token.
+    const attack = await postInbound(
+      jsonEmail({ to: "reply+tokB@inbound.localhost", headers: { "Message-ID": "<attack@sender>" } }),
+    );
+    expect(attack.status).toBe(200);
+    expect(await db.prisma.message.count({ where: { conversationId: convB.id } })).toBe(0);
+    expect(await db.prisma.conversation.count({ where: { workspaceId } })).toBe(0);
+
+    // Threading headers that quote B's Message-ID must not pull A's mail into B.
+    await postInbound(jsonEmail({ headers: { "Message-ID": "<cross@sender>", "In-Reply-To": "<b-root@x>" } }));
+    expect(await db.prisma.message.count({ where: { conversationId: convB.id } })).toBe(0);
+    const created = await db.prisma.conversation.findFirstOrThrow({ where: { workspaceId } });
+    expect(created.productId).toBe(productId);
+  });
+
   it("reads threading headers case-insensitively and from folded strings", async () => {
     // Object shape with mixed-case keys.
     await postInbound(
@@ -985,6 +1035,24 @@ describe("JSON bridge body cap", () => {
     });
     const response = await inboundPost(request);
     expect(response.status).toBe(400);
+    expect(await db.prisma.conversation.count()).toBe(0);
+  });
+});
+
+describe("unsupported inbound formats", () => {
+  it("answers a multipart form post (the retired SendGrid Inbound Parse shape) with 415", async () => {
+    const form = new FormData();
+    form.append("from", "Sam Rivera <sam@fastmail.dev>");
+    form.append("to", productInbound);
+    form.append("subject", "hello");
+    form.append("text", "hi");
+    const request = new NextRequest("http://localhost:3000/api/email/inbound", {
+      method: "POST",
+      headers: { [INBOUND_HEADER]: "test-secret" },
+      body: form,
+    });
+    const response = await inboundPost(request);
+    expect(response.status).toBe(415);
     expect(await db.prisma.conversation.count()).toBe(0);
   });
 });
