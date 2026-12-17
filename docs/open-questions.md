@@ -466,6 +466,12 @@ Services (Amazon SES)" for outbound mail and "SendGrid (Twilio)" for inbound
 mail; the SendGrid row goes only once inbound mail no longer uses SendGrid
 Inbound Parse.
 
+**Update (maintainer, 2026-12-17):** hosted outbound mail is on Amazon SES and
+hosted inbound mail is on Cloudflare Email Routing with the
+[inbound Worker](../workers/inbound-email/README.md), so hosted mail no longer
+uses SendGrid. The hosted subprocessor rows for #14 are "Amazon Web Services
+(Amazon SES)" and "Cloudflare (Email Routing)"; the SendGrid row is gone.
+
 ## V2 sender-domain design
 
 The [verified custom sending domains design](design/sender-domains.md) proposes

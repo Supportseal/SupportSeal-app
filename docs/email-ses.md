@@ -1,7 +1,8 @@
 # Hosted email through Amazon SES
 
-SendGrid shuts down on 2026-12-20. The hosted service moves outbound mail to
-Amazon SES. Self-hosted installs are unaffected: they keep `SMTP_URL` (any
+SendGrid shuts down on 2026-12-20. The hosted service sends through Amazon SES
+(since 2026-12-17) and receives through Cloudflare Email Routing (since
+2026-12-17). Self-hosted installs are unaffected: they keep `SMTP_URL` (any
 provider, SES SMTP included) and never need SES or SendGrid.
 
 ## Outbound
@@ -31,7 +32,7 @@ every send (agent replies, bounces, system mail, password resets): one SES v2
 ## Inbound
 
 SendGrid Inbound Parse (MX for `supportseal.app`) stops on the same day.
-Hosted inbound moves to Cloudflare Email Routing, because `supportseal.app` is
+Hosted inbound is on Cloudflare Email Routing, because `supportseal.app` is
 already a Cloudflare zone: a catch-all rule sends every message to the Email
 Worker in [`workers/inbound-email`](../workers/inbound-email/README.md), which
 posts it unparsed to `/api/email/inbound` as `message/rfc822`. The app parses
@@ -41,8 +42,12 @@ Worker once per recipient: two addresses of one Product still dedupe by
 Message-ID, but a mail sent to two different Products now opens a conversation
 in each. The app answers 422 only for mail it can never process (no usable
 sender, over the parser's limits), which the Worker bounces; any other failure
-is thrown. Cloudflare is expected to answer the sender with a temporary error
-so it retries, but that is not yet confirmed: check it at cutover (below).
+is thrown, and Cloudflare answers the sender with a temporary error (421) so
+it retries; this was confirmed at cutover with a wrong secret.
+
+`ADDRESS_ALIASES` (a Worker secret) passes published addresses to a Product:
+hosted sets `support@supportseal.app` to the SupportSeal Product's generated
+address, because the legal pages give support@ as the contact address.
 
 Why not SES receiving: it needs a receipt rule set, an S3 bucket, an SNS topic
 with signature checks and S3 read keys in the app, and an extra AWS
