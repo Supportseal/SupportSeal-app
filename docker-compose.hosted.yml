@@ -4,7 +4,7 @@
 # Self-hosters use docker-compose.yml instead (it bundles Postgres).
 # Public (non-secret) hosted values are baked in here; the secrets
 # (DATABASE_URL, BETTER_AUTH_SECRET, INBOUND_WEBHOOK_SECRET, SES_ACCESS_KEY_ID,
-# SES_SECRET_ACCESS_KEY, SENDGRID_API_KEY,
+# SES_SECRET_ACCESS_KEY,
 # GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET) are configured in the deployment environment, not in this file.
 services:
   migrate:
@@ -42,20 +42,19 @@ services:
       # suspending. Set to "on" before running more than one app replica.
       REALTIME_DB_POLL: ${REALTIME_DB_POLL:-off}
       INBOUND_WEBHOOK_SECRET: ${INBOUND_WEBHOOK_SECRET}
-      # Mail stays on the apex (MX + SendGrid domain authentication are on supportseal.app).
+      # Mail stays on the apex (MX through Cloudflare Email Routing and SES domain
+      # authentication are on supportseal.app).
       # Without this, reply addresses and the managed sender would fall back
       # to the app URL's host, dashboard.supportseal.app, which has no MX.
       INBOUND_EMAIL_DOMAIN: ${INBOUND_EMAIL_DOMAIN:-supportseal.app}
       OUTBOUND_EMAIL_LOCAL: ${OUTBOUND_EMAIL_LOCAL:-no-reply}
-      # Hosted outbound mail: Amazon SES once EMAIL_PROVIDER=ses (docs/email-ses.md).
+      # Hosted outbound mail: Amazon SES (docs/email-ses.md).
       # The IAM user may only send; the configuration set has tracking off.
-      EMAIL_PROVIDER: ${EMAIL_PROVIDER:-}
+      EMAIL_PROVIDER: ${EMAIL_PROVIDER:-ses}
       SES_REGION: ${SES_REGION:-ap-southeast-2}
       SES_ACCESS_KEY_ID: ${SES_ACCESS_KEY_ID:-}
       SES_SECRET_ACCESS_KEY: ${SES_SECRET_ACCESS_KEY:-}
       SES_CONFIGURATION_SET: ${SES_CONFIGURATION_SET:-supportseal}
-      # SendGrid (Mail Send scope only) until the cutover; removed after.
-      SENDGRID_API_KEY: ${SENDGRID_API_KEY:-}
       # Optional "Sign in with GitHub" (OAuth App callback:
       # https://dashboard.supportseal.app/api/auth/callback/github).
       GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-}
@@ -101,7 +100,7 @@ services:
       # https://supportseal.app/widget.js; the loader frames /widget and loads
       # /widget-diagnostics.js from that same origin and only accepts
       # messages from it, so a redirect would break the widget. /api/* keeps
-      # existing webhooks (SendGrid Inbound Parse) working. priority=1000 beats
+      # existing webhooks working. priority=1000 beats
       # the marketing site's apex routers.
       - traefik.http.routers.supportseal-legacy-web.rule=Host(`supportseal.app`) && (Path(`/widget.js`) || Path(`/widget`) || Path(`/widget-diagnostics.js`) || PathPrefix(`/api/`))
       - traefik.http.routers.supportseal-legacy-web.priority=1000
