@@ -59,14 +59,11 @@ verified in the account. A Product with a verified custom mail domain whose MX
 points at `mx.sendgrid.net` must forward to its generated `product_…@`
 address instead.
 
-Order: deploy the Worker, enable Email Routing (MX moves to
-`route1/2/3.mx.cloudflare.net`; merge its SPF include into the existing
-record), add the catch-all rule for one test address first and confirm that a
-thrown Worker failure (for example a wrong `INBOUND_WEBHOOK_SECRET` for a
-minute) makes the sending server retry rather than bounce; only then make the
-rule catch-all. Then test real replies from Gmail and Outlook,
-a day or two before the SendGrid cancellation. If that isn't done in time, keep
-SendGrid open for inbound only.
+Done on 2026-12-17, in this order: Worker deployed, Email Routing enabled (MX
+`route1/2/3.mx.cloudflare.net`, SPF include merged into the existing record),
+a test address checked for retry on a thrown failure, then the catch-all rule.
+To rebuild it elsewhere, keep that order. The `sendgrid.net` SPF include and
+the `em.supportseal.app` CNAME go once SendGrid is cancelled.
 
 ## AWS setup (shared account, ap-southeast-2)
 
@@ -83,9 +80,10 @@ SendGrid open for inbound only.
 
 ## Cutover (Coolify, hosted only)
 
-0. Before the switch, the published subprocessor list on `supportseal.app`
-   names Amazon Web Services (Amazon SES, Sydney) for outbound email and keeps
-   SendGrid for inbound email until inbound moves off it, and
+Done on 2026-12-17 (outbound) with these steps; keep them to rebuild the setup.
+
+0. The published subprocessor list on `supportseal.app` names Amazon Web
+   Services (Amazon SES, Sydney) and Cloudflare (Email Routing), and
    [open-questions.md](open-questions.md) section 8 records the change.
 1. `aws sesv2 get-email-identity --email-identity supportseal.app --region ap-southeast-2`
    shows `VerifiedForSendingStatus: true`, and
@@ -96,13 +94,14 @@ SendGrid open for inbound only.
    `aws sesv2 get-account --region ap-southeast-2` shows
    `ProductionAccessEnabled: true` and `SendingEnabled: true` (the sandbox only
    sends to verified addresses).
-2. Set `EMAIL_PROVIDER=ses`, `SES_ACCESS_KEY_ID`, `SES_SECRET_ACCESS_KEY`
-   (`SES_REGION` and `SES_CONFIGURATION_SET` default in
+2. Set `SES_ACCESS_KEY_ID` and `SES_SECRET_ACCESS_KEY` (`EMAIL_PROVIDER`,
+   `SES_REGION` and `SES_CONFIGURATION_SET` default in
    `docker-compose.hosted.yml`) and redeploy.
 3. Send one of each to an owner address: an agent reply with an attachment,
    a password reset, and an allowance notice. Check DKIM `pass`,
    `amazonses.com` in the headers, plain links, and that replying to the agent
    reply lands in the same conversation.
 4. Search the logs for `ses send failed`.
-5. Follow-up PR: remove the SendGrid provider and `SENDGRID_API_KEY` (and
-   update the self-hosting docs and their marketing mirror).
+5. Hosted no longer passes `SENDGRID_API_KEY`. Whether self-hosters keep the
+   SendGrid provider is the maintainer's decision; removing it also means
+   updating the self-hosting docs and their marketing mirror.
