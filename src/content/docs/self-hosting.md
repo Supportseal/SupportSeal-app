@@ -76,6 +76,11 @@ docker compose up -d
 
 Migrations are idempotent. Check `GET /api/health` afterwards.
 
+Coming from a SendGrid setup: SendGrid support is removed. Before upgrading, set
+`SMTP_URL` (replies are otherwise recorded but not delivered) and move inbound
+mail to a bridge that posts `message/rfc822` or JSON. Inbound Parse posts now
+get `415`.
+
 ## Backups
 
 Back up the database (`pg_dump` on the `db` service) and the `STORAGE_DIR` volume.

@@ -353,6 +353,20 @@ docker compose up -d
 
 The migrate step is idempotent. Check `GET /api/health` after upgrading.
 
+**Upgrading from a SendGrid setup (December 2026 and later):** SendGrid
+support is removed. Before you pull, if `SENDGRID_API_KEY` is set:
+
+- Set `SMTP_URL` to a relay you have approved for support mail and password
+  resets (SendGrid's own SMTP works until your account closes). If it is
+  already set, SendGrid no longer takes precedence, so check that relay.
+  Without a provider, replies are recorded but not delivered, and setting
+  `SMTP_URL` later does not resend them (see
+  [Recovering recorded-only replies](#recovering-recorded-only-replies)).
+- Move inbound mail off SendGrid Inbound Parse to a bridge that posts raw
+  `message/rfc822` or JSON, such as the
+  [Cloudflare Email Routing bridge](#cloudflare-email-routing-inbound-bridge).
+  Inbound Parse posts now get `415` and are not processed.
+
 ## Troubleshooting
 
 The most common setup failures, symptom first. Each entry only points back to
