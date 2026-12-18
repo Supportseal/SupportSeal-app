@@ -153,6 +153,26 @@ describe("ticket number allocation (issue #141)", () => {
     ).toBe(total + 1);
   });
 
+  it("stamps the Workspace's first Conversation once, and rolls back with it (activation funnel)", async () => {
+    const first = async (id = workspaceId) =>
+      (await db.prisma.workspace.findUniqueOrThrow({ where: { id } })).firstConversationAt;
+    await expect(
+      db.prisma.$transaction(async (tx) => {
+        await allocateTicketNumber(tx, workspaceId);
+        throw new Error("boom");
+      }),
+    ).rejects.toThrow("boom");
+    expect(await first()).toBeNull();
+
+    const chat = await newChat(1);
+    const stamped = await first();
+    expect(stamped).not.toBeNull();
+    await db.prisma.conversation.delete({ where: { id: chat } });
+    await newDeskConversation(2);
+    expect(await first()).toEqual(stamped);
+    expect(await first(otherWorkspaceId)).toBeNull();
+  });
+
   it("never reuses a number after a Conversation is deleted", async () => {
     await newDeskConversation(1);
     const second = await newDeskConversation(2);

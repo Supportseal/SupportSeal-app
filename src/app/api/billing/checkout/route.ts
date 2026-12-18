@@ -99,5 +99,10 @@ export async function POST(request: NextRequest) {
     where: { id: membership.workspaceId },
     data: { stripeCheckoutSessionId: session.id },
   });
+  // Activation funnel (docs/analytics.md): the first checkout only.
+  await prisma.workspace.updateMany({
+    where: { id: membership.workspaceId, checkoutStartedAt: null },
+    data: { checkoutStartedAt: new Date() },
+  });
   return NextResponse.json({ url: session.url });
 }

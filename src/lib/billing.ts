@@ -204,6 +204,7 @@ export async function reconcileWorkspacePlan(
   });
   // A webhook may have synced during the write; never leave a pre-webhook
   // status cached.
+  if (written.count > 0) await stampSubscribed(workspace.id, billing);
   if (epoch !== webhookEpoch || written.count === 0) billingCache.delete(customerId);
   if (written.count === 0) {
     return (await prisma.workspace.findUniqueOrThrow({ where: { id: workspace.id }, select: { plan: true } })).plan;
@@ -311,7 +312,10 @@ async function syncFromStripe(customerId: string): Promise<string | null> {
         where: { id: linked.id, plan: linked.plan, stripeSubscriptionId: linked.stripeSubscriptionId },
         data: state,
       });
-      if (written.count > 0) return linked.id;
+      if (written.count > 0) {
+        await stampSubscribed(linked.id, billing);
+        return linked.id;
+      }
       continue;
     }
     // Only a customer with an entitling subscription is worth linking: a
@@ -322,7 +326,10 @@ async function syncFromStripe(customerId: string): Promise<string | null> {
       where: { id: billing.workspaceId, stripeCustomerId: null },
       data: { ...state, stripeCustomerId: customerId, stripeCheckoutSessionId: null },
     });
-    if (claimed.count > 0) return billing.workspaceId;
+    if (claimed.count > 0) {
+      await stampSubscribed(billing.workspaceId, billing);
+      return billing.workspaceId;
+    }
 
     // Lost a race to link this customer: go around and update the linked row.
     // Otherwise the Workspace is gone or linked to another customer: give up.
@@ -330,6 +337,22 @@ async function syncFromStripe(customerId: string): Promise<string | null> {
     if (!raced) return null;
   }
   throw new Error("Stripe subscription sync contended; retrying via Stripe redelivery");
+}
+
+/**
+ * Activation funnel (docs/analytics.md): the first time a sync wrote a paid
+ * Stripe subscription. A comp has no subscription id, so it never counts.
+ * Called after a plan write; set once, never moved.
+ */
+async function stampSubscribed(
+  workspaceId: string,
+  billing: { plan: Plan; subscriptionId: string | null },
+): Promise<void> {
+  if (billing.plan === "FREE" || !billing.subscriptionId) return;
+  await prisma.workspace.updateMany({
+    where: { id: workspaceId, subscribedAt: null },
+    data: { subscribedAt: new Date() },
+  });
 }
 
 /**

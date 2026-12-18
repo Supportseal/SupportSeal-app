@@ -131,6 +131,40 @@ describe("plan from the subscribed Stripe price", () => {
   });
 });
 
+describe("activation funnel: first paid subscription", () => {
+  const subscribedAt = async (id: string) =>
+    (await prisma.workspace.findUniqueOrThrow({ where: { id } })).subscribedAt;
+
+  it("stamps the first paid subscription once, and keeps it after a cancellation and a new one", async () => {
+    const workspace = await seedWorkspace("FREE", null);
+    stripe.customers.set("cus_new", [{ id: "sub_new", status: "active", workspaceId: workspace.id }]);
+    await syncCustomerBilling("cus_new");
+    const stamped = await subscribedAt(workspace.id);
+    expect(stamped).not.toBeNull();
+
+    stripe.customers.set("cus_new", [{ id: "sub_new", status: "canceled" }]);
+    await syncCustomerBilling("cus_new");
+    stripe.customers.set("cus_new", [{ id: "sub_again", status: "active" }]);
+    await syncCustomerBilling("cus_new");
+    expect(await state(workspace.id)).toMatchObject({ plan: "PRO", stripeSubscriptionId: "sub_again" });
+    expect(await subscribedAt(workspace.id)).toEqual(stamped);
+  });
+
+  it("stamps a subscription found by the lazy re-sync on a billing read", async () => {
+    const workspace = await seedWorkspace("FREE", "cus_1");
+    stripe.customers.set("cus_1", [{ id: "sub_1", status: "active" }]);
+    expect(await reconcileWorkspacePlan(workspace.id, { fresh: true })).toBe("PRO");
+    expect(await subscribedAt(workspace.id)).not.toBeNull();
+  });
+
+  it("does not stamp a sync that leaves the Workspace on Free", async () => {
+    const workspace = await seedWorkspace("PRO", "cus_1", "sub_1");
+    stripe.customers.set("cus_1", [{ id: "sub_1", status: "canceled" }]);
+    await syncCustomerBilling("cus_1");
+    expect(await subscribedAt(workspace.id)).toBeNull();
+  });
+});
+
 describe("lazy subscription re-sync (issue #202)", () => {
   it("re-syncs a workspace stranded on FREE after a missed webhook, keyed by customer", async () => {
     stripe.customers.set("cus_1", [{ id: "sub_1", status: "active" }]);

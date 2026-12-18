@@ -137,6 +137,19 @@ model Workspace {
   /// offers this plan's checkout after the first Conversation. Cleared when
   /// an Admin dismisses the offer or the Workspace is on a paid plan.
   pendingPlanOffer String?
+  /// Activation funnel (issue #65, docs/analytics.md): when each step first
+  /// happened for this Workspace. Set once, never cleared or moved, so one
+  /// query answers the funnel even after Conversations are deleted or the
+  /// plan changes. Dates only: no visitor, host or customer data.
+  /// First widget load from an allowed domain (not the hosted test page).
+  widgetFirstSeenAt DateTime?
+  /// First Conversation created by a customer (widget, form or email).
+  firstConversationAt DateTime?
+  /// First Stripe Checkout Session started from the dashboard.
+  checkoutStartedAt DateTime?
+  /// First time billing sync saw a paid Stripe subscription (a comp alone
+  /// does not count).
+  subscribedAt DateTime?
   availability   WorkspaceAvailability @default(LIVE)
   /// Next Conversation ticket number to hand out (issue #141). Allocated by
   /// incrementing this row inside the Conversation-creating transaction: the
