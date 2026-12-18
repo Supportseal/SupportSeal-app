@@ -1157,7 +1157,7 @@
             "$ref": "#/components/responses/InternalError"
           }
         },
-        "description": "The thread an agent works, in the same Message shape `POST` returns. `delivery.state` is read from the Workspace's delivery ledger: an emailed reply reads `sent` or `failed`, or `queued` while its email has no recorded outcome yet (it reads `failed` once that has lasted 10 minutes: the outcome was never confirmed, so treat the reply as not delivered), and everything else (a chat-only reply, a note, a customer message) reads `not_applicable`. The cursor is bound to this Workspace, this endpoint and this Conversation; `limit` and `cursor` behave exactly as on `GET /api/v1/conversations`.",
+        "description": "The thread an agent works, in the same Message shape `POST` returns. `delivery.state` is read from the Workspace's delivery ledger: an emailed reply reads `sent` or `failed`, or `queued` while its email has no recorded outcome yet (it reads `failed` once that has lasted 10 minutes: the outcome was never confirmed and the customer may still have the email, so check the mail provider's log before sending it again), and everything else (a chat-only reply, a note, a customer message) reads `not_applicable`. The cursor is bound to this Workspace, this endpoint and this Conversation; `limit` and `cursor` behave exactly as on `GET /api/v1/conversations`.",
         "security": [
           {
             "bearerAuth": []
