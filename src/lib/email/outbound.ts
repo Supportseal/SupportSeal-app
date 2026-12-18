@@ -195,15 +195,25 @@ async function recordSentWithRetry(
   input: Parameters<typeof recordDelivery>[0] & { note?: string; message: { to: string } },
   messageId: string | null,
 ): Promise<void> {
+  let lastError: unknown;
   for (const delay of SENT_WRITE_DELAYS_MS) {
     if (delay > 0) await new Promise((resolve) => setTimeout(resolve, delay));
     try {
       await recordDelivery(input, messageId, "SENT", input.note, input.message.to);
       return;
-    } catch {
-      // try again; after the last attempt the row stays PENDING (unconfirmed)
+    } catch (error) {
+      lastError = error;
     }
   }
+  // The row stays PENDING and reads failed after 10 minutes, although the
+  // provider accepted the mail. Log the ids an operator needs to find it in
+  // the provider's log.
+  console.error("[email] reply sent but the SENT ledger write failed after retries", {
+    agentMessageId: input.agentMessageId,
+    conversationId: input.conversationId,
+    providerMessageId: messageId,
+    error: lastError instanceof Error ? lastError.message : String(lastError),
+  });
 }
 
 async function recordDelivery(

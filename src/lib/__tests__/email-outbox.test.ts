@@ -132,6 +132,32 @@ describe("reply delivery outbox (issue #103)", () => {
     expect(rows.map((row) => row.status)).toEqual(["SENT"]);
   });
 
+  it("logs the accepted send when every SENT write fails, leaving the row PENDING", async () => {
+    const { conversationId, messageId } = await emailReply();
+    const { prisma } = await import("@/lib/prisma");
+    const { setTransportForTest } = await import("@/lib/email/outbound");
+    setTransportForTest({
+      sendMail: () => Promise.resolve({ messageId: "<lost@provider>", response: "ok" }),
+    } as never);
+    const upsert = vi.spyOn(prisma.emailDelivery, "upsert").mockRejectedValue(new Error("database down"));
+    const logged = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    try {
+      const result = await deliverAgentReplyIfRouted({ workspaceId: ctx.workspace.id, conversationId, messageId });
+      expect(result.sent).toBe(true);
+      expect(upsert).toHaveBeenCalledTimes(4);
+      expect(logged).toHaveBeenCalledWith(
+        expect.stringContaining("SENT ledger write failed"),
+        expect.objectContaining({ agentMessageId: messageId, providerMessageId: "<lost@provider>", error: "database down" }),
+      );
+    } finally {
+      upsert.mockRestore();
+      logged.mockRestore();
+      setTransportForTest(null);
+    }
+    const rows = await db.prisma.emailDelivery.findMany({ where: { agentMessageId: messageId } });
+    expect(rows.map((row) => row.status)).toEqual(["PENDING"]);
+  }, 15_000);
+
   it("a PENDING row left open reads queued, then failed once stale", async () => {
     const { conversationId, messageId } = await emailReply();
     await recordOutboundPending(outboxRow(conversationId, messageId));
