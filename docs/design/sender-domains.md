@@ -1,6 +1,10 @@
 # Verified custom sending domains — V2 design
 
-Status: proposed V2 design, 2026-10-01. Defaults below are working choices
+Status: proposed V2 design, 2026-10-01. Written when SendGrid was the hosted
+provider; since 2026-12-17 hosted mail goes through Amazon SES
+([email-ses.md](../email-ses.md)) and the SendGrid adapter is gone, so the
+SendGrid-specific steps below need redoing for SES before this is built.
+Defaults below are working choices
 the maintainer can override, not approved product decisions. No V1 behaviour changes.
 Based on `main` at `0048aa8`, [PRD: Later](../PRD.md#later-and-outside-scope),
 and [ADR-0004](../adr/0004-email-boundary.md).
@@ -253,8 +257,8 @@ state before either SendGrid or SMTP submission. Preserve reply-token Reply-To,
 In-Reply-To and References; existing inbound adapters and routing stay unchanged.
 A changed sender must not split an existing conversation or affect billing counts.
 
-The [SendGrid adapter](../../src/lib/email/providers/sendgrid.ts) returns only the
-RFC Message-ID today; it must also retain the provider's own message ID from the send response.
+The SendGrid adapter (since removed) returned only the
+RFC Message-ID; it must also retain the provider's own message ID from the send response.
 Keep these as separate identifiers: threading uses the former; provider events correlate by
 the latter. Extend the transport result without repurposing historical
 `providerMessageId` values. Legacy rows without a provider delivery ID cannot be

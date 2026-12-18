@@ -26,7 +26,9 @@ this file keeps only what they cannot catch.
 - E2E boots its own `next dev` servers (3100 hosted, 3200 self-hosted) on
   throwaway PGlite; needs `npx playwright install chromium` once and free
   ports 3100/3101/3102/3103/3200/1025. Where the pinned Chromium cannot run, set
-  `PLAYWRIGHT_CHROMIUM_EXECUTABLE`.
+  `PLAYWRIGHT_CHROMIUM_EXECUTABLE`. In Claude Code cloud sessions,
+  `.claude/hooks/session-start.sh` installs dependencies, creates `.env` and
+  sets that variable.
 - Schema change: edit `prisma/schema.prisma`, `npx prisma generate`, and add
   a migration (`npx prisma migrate dev` against a real Postgres, or
   hand-write `prisma/migrations/<ts>_name/` and replay with `npm run db:dev`
@@ -67,8 +69,16 @@ this file keeps only what they cannot catch.
 
 ## PRs and deploy
 
+- Open a PR as a draft and mark it ready when the work is done: the OpenCode
+  review runs once, on ready, not on every push
+  (`.github/workflows/opencode-review.yml`). To have later fixes reviewed,
+  convert the PR to draft and mark it ready again.
 - Evaluate every review finding, human or automated, against requirements,
   tests and runtime behaviour; do not blindly apply suggestions.
+- Agent merge policy (set by Pete 2026-12-16, both repos): an agent merges
+  its own PR once all CI checks are green, the OpenCode review has run on
+  the PR's final commit, each finding is fixed or answered on the PR with
+  the reason, and no review threads are unresolved.
 - One coherent idea per PR, under ~600 meaningful changed lines (over 1,000
   needs a reason). Stacked PRs base on the parent, never duplicate its
   changes, and retarget when it merges.

@@ -12,26 +12,33 @@ import {
   type InboundEmail,
 } from "@/lib/email/inbound";
 import {
+  decodeEnvelopeHeader,
+  ENVELOPE_FROM_HEADER,
+  ENVELOPE_TO_HEADER,
   MAX_INBOUND_BYTES,
-  parseSendgridInbound,
-  type SendgridInboundMeta,
-} from "@/lib/email/providers/sendgrid";
+  RAW_MIME_CONTENT_TYPE,
+  UnprocessableMailError,
+  parseRawMimeInbound,
+} from "@/lib/email/providers/raw-mime";
 
 export const dynamic = "force-dynamic";
 
 /**
- * Inbound email webhook (ADR-0004). Accepts SendGrid Inbound Parse
- * multipart posts or the same fields as JSON (self-host bridge). Auth: the
- * shared secret via the x-supportseal-inbound-secret header, the ?secret=
- * query parameter or Basic-Auth userinfo (SendGrid destination URLs can
- * embed the latter two; the route does not verify SendGrid's optional signature yet). Duplicate
- * deliveries are idempotent; rejections never leak Product existence.
+ * Inbound email webhook (ADR-0004). Accepts a raw `message/rfc822`
+ * message with the envelope recipient in x-supportseal-envelope-to (the
+ * Cloudflare Email Worker in workers/inbound-email), or parsed fields as
+ * JSON (self-host bridge). Any other content type is rejected with 415.
+ * Auth: the shared secret via the x-supportseal-inbound-secret header, the
+ * ?secret= query parameter or Basic-Auth userinfo (for bridges that can only
+ * configure a URL). Duplicate deliveries are idempotent; rejections never
+ * leak Product existence.
  *
- * SendGrid retries any non-2xx for up to 72 hours and offers no failure
- * dashboard, so every outcome is logged with enough context to debug
- * (Message-ID, recipients, SPF/DKIM/spam verdicts — never message bodies).
+ * Bridges retry non-2xx answers, so every outcome is logged with enough
+ * context to debug (Message-ID, recipients — never message bodies).
  * Unparseable posts return 400 and unexpected errors 500 so retries can
  * recover once a bug is fixed; accepted mail (even if bounced) returns 200.
+ * A raw message that can never be processed (no usable sender, over the
+ * parser's limits) returns 422 so the bridge bounces it instead.
  */
 export async function POST(request: NextRequest) {
   const basicCandidates = basicAuthSecretCandidates(request.headers.get("authorization"));
@@ -46,10 +53,16 @@ export async function POST(request: NextRequest) {
 
   const contentType = request.headers.get("content-type") ?? "";
   let email: InboundEmail;
-  let meta: SendgridInboundMeta | null = null;
   try {
-    if (contentType.includes("application/json")) {
-      // Same byte cap as multipart: request.json() would buffer the body
+    if (contentType.toLowerCase().startsWith(RAW_MIME_CONTENT_TYPE)) {
+      const bytes = await readBodyCapped(request, MAX_INBOUND_BYTES);
+      if (!bytes) return badRequest(`body larger than ${MAX_INBOUND_BYTES} bytes`);
+      email = await parseRawMimeInbound(bytes, {
+        to: decodeEnvelopeHeader(request.headers.get(ENVELOPE_TO_HEADER)),
+        from: decodeEnvelopeHeader(request.headers.get(ENVELOPE_FROM_HEADER)),
+      });
+    } else if (contentType.includes("application/json")) {
+      // Capped like raw MIME: request.json() would buffer the body
       // unbounded (a chunked post has no trustworthy Content-Length).
       const bytes = await readBodyCapped(request, MAX_INBOUND_BYTES);
       if (!bytes) return badRequest(`body larger than ${MAX_INBOUND_BYTES} bytes`);
@@ -64,11 +77,15 @@ export async function POST(request: NextRequest) {
       }
       email = fromJsonBody(parsed as Record<string, unknown>);
     } else {
-      const bytes = await readBodyCapped(request, MAX_INBOUND_BYTES);
-      if (!bytes) return badRequest(`body larger than ${MAX_INBOUND_BYTES} bytes`);
-      ({ email, meta } = parseSendgridInbound(bytes, contentType));
+      console.error("[inbound-email] unsupported content type:", contentType.split(";")[0] || "(none)");
+      return NextResponse.json({ error: "unsupported_media_type" }, { status: 415 });
     }
   } catch (error) {
+    if (error instanceof UnprocessableMailError) {
+      // 422 is the one answer the Cloudflare Worker turns into a bounce.
+      console.error("[inbound-email] unprocessable mail:", error.message);
+      return NextResponse.json({ error: "unprocessable" }, { status: 422 });
+    }
     return badRequest(error instanceof Error ? error.message : "unparseable payload");
   }
 
@@ -77,7 +94,6 @@ export async function POST(request: NextRequest) {
     to: email.to,
     fromDomain: email.from.email.split("@")[1],
     attachments: email.attachments.length,
-    ...(meta ? { spf: meta.spf, dkim: meta.dkim, spamScore: meta.spamScore, senderIp: meta.senderIp } : {}),
   };
 
   try {

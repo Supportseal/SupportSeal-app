@@ -2,7 +2,13 @@
 
 import { useState } from "react";
 
+import { brand } from "@/lib/brand";
+import type { PlanIntent } from "@/lib/plan-intent";
+
 import { createProductAction } from "../actions";
+
+/** Mirrors SIGNUP_SOURCE_DETAIL_MAX (signup-source.ts is server-only code). */
+const SIGNUP_SOURCE_DETAIL_MAX = 200;
 
 const PRESETS = [
   { name: "Blue", value: "#2563eb" },
@@ -27,8 +33,24 @@ function relativeLuminance(hex: string): number {
   );
 }
 
-export function ProductStepForm({ error }: { error?: string }) {
+type SignupSourceOption = { value: string; label: string };
+
+export function ProductStepForm({
+  error,
+  workspaceNameSuggestion,
+  planIntent,
+  signupSources = null,
+}: {
+  error?: string;
+  /** Set while the account has no Workspace: this step then creates it too. */
+  workspaceNameSuggestion?: string;
+  /** A plan picked on the pricing page by someone already signed in. */
+  planIntent?: PlanIntent | null;
+  /** Hosted, not answered yet: the options of the "How did you find us?" question. */
+  signupSources?: readonly SignupSourceOption[] | null;
+}) {
   const [name, setName] = useState("");
+  const [signupSource, setSignupSource] = useState("");
   const [color, setColor] = useState<string>("#2563eb");
 
   const contrast = (1.05) / (relativeLuminance(color) + 0.05);
@@ -36,6 +58,12 @@ export function ProductStepForm({ error }: { error?: string }) {
 
   return (
     <form action={createProductAction} className="space-y-6">
+      {planIntent ? (
+        <>
+          <input type="hidden" name="plan" value={planIntent.plan} />
+          <input type="hidden" name="interval" value={planIntent.interval} />
+        </>
+      ) : null}
       <div className="grid gap-8 md:grid-cols-2">
         <div className="space-y-5">
           <div>
@@ -108,6 +136,24 @@ export function ProductStepForm({ error }: { error?: string }) {
               </p>
             ) : null}
           </fieldset>
+
+          {workspaceNameSuggestion ? (
+            <div>
+              <label htmlFor="workspaceName" className="text-sm font-medium text-heading">
+                Workspace name
+              </label>
+              <input
+                id="workspaceName"
+                name="workspaceName"
+                defaultValue={workspaceNameSuggestion}
+                required
+                minLength={2}
+                maxLength={80}
+                className="mt-1.5 h-10 w-full rounded-md border border-border-strong bg-surface px-3 text-sm text-heading"
+              />
+              <p className="mt-1 text-xs text-muted">Your team and all your Products live here.</p>
+            </div>
+          ) : null}
         </div>
 
         <div className="min-w-0">
@@ -121,6 +167,42 @@ export function ProductStepForm({ error }: { error?: string }) {
           </div>
         </div>
       </div>
+
+      {signupSources ? (
+        <div className="border-t border-border pt-5" data-signup-source="">
+          <label htmlFor="signupSource" className="text-sm font-medium text-heading">
+            How did you find {brand.name}? <span className="font-normal text-muted">(optional)</span>
+          </label>
+          <div className="mt-1.5 grid gap-3 md:grid-cols-2 md:gap-8">
+            <select
+              id="signupSource"
+              name="signupSource"
+              value={signupSource}
+              onChange={(event) => setSignupSource(event.target.value)}
+              className="h-10 w-full rounded-md border border-border-strong bg-surface px-3 text-sm text-heading"
+            >
+              <option value="">Choose one</option>
+              {signupSources.map((source) => (
+                <option key={source.value} value={source.value}>
+                  {source.label}
+                </option>
+              ))}
+            </select>
+            {signupSource ? (
+              <input
+                name="signupSourceDetail"
+                aria-label="Anything more specific? (optional)"
+                placeholder="Anything more specific? (optional)"
+                maxLength={SIGNUP_SOURCE_DETAIL_MAX}
+                className="h-10 w-full rounded-md border border-border-strong bg-surface px-3 text-sm text-heading"
+              />
+            ) : null}
+          </div>
+          <p className="mt-1 text-xs text-muted">
+            Your answer goes to the developer and helps decide where to spend time.
+          </p>
+        </div>
+      ) : null}
 
       {error ? <p className="text-sm text-danger">{error}</p> : null}
       <button

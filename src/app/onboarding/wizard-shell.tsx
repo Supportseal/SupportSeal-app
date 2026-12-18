@@ -5,7 +5,7 @@ import { Logo } from "@/components/layout/logo";
 
 import { SignOutLink } from "./sign-out-link";
 
-const STEPS = ["Workspace", "Product", "Domain", "Mail", "Install"] as const;
+const STEPS = ["Product", "Domain", "Install"] as const;
 
 /** Focused wizard shell (no sidebar) per docs/design/onboarding.md. */
 export function WizardShell({
@@ -60,18 +60,5 @@ export function WizardShell({
     </div>
   );
 }
-
-function Submit({ label }: { label: string }) {
-  return (
-    <button
-      type="submit"
-      className="h-10 rounded-md bg-primary px-5 text-sm font-medium text-primary-contrast hover:bg-primary-dark"
-    >
-      {label}
-    </button>
-  );
-}
-
-WizardShell.Submit = Submit;
 
 export { Link };

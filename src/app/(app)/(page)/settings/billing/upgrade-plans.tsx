@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
 
 import type { BillingInterval, PaidPlanId, Plan } from "@/config/pricing";
@@ -67,11 +66,8 @@ export function UpgradePlans({
         <div className="rounded-md bg-primary-label px-3 py-2 text-sm text-heading" data-plan-intent="">
           <p className="font-medium">Finish upgrading to {picked.name}</p>
           <p className="mt-0.5 text-muted">
-            Your Workspace is ready. Continue to checkout below, or{" "}
-            <Link href="/onboarding" className="text-primary underline underline-offset-2">
-              set up your first product
-            </Link>{" "}
-            and upgrade later.
+            Continue to checkout below. You can also keep using the Free plan and upgrade from
+            this page later.
           </p>
         </div>
       ) : null}

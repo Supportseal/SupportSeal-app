@@ -19,19 +19,20 @@ onboarding and self-hosted first run. Detailed settings forms live in
 
 ## Principles applied
 
-- **Block only on what's required to test**: Workspace name → Product name
-  and colour → domain. Everything else (email, second Product, teammates)
-  is a checklist item, not a gate (do not force customers
-  through ten settings pages).
+- **Block only on what's required to test**: Product name and colour (with
+  the pre-filled Workspace name on the same form) → domain. Everything else
+  (email, second Product, teammates) is a checklist item, not a gate (do not
+  force customers through ten settings pages).
 - Sensible defaults (preset colour, Workspace name suggestion), copy
   buttons, live preview, test actions, visible success, one clear next step.
 
 ## Flow
 
 ```
-Register ─▶ 1 Workspace ─▶ 2 Product ─▶ 3 Domain ─▶ 4 Install & test ─▶ Inbox
- (auth)      (name)        (name, colour,  (domains,   (snippet, test page,   (checklist
-                            live preview)   localhost)  wait for message)       continues)
+Register ─▶ 1 Product ─▶ 2 Domain ─▶ 3 Install & test ─▶ Inbox
+ (auth)      (name, colour,  (domains,   (snippet, test page,   (checklist
+              live preview,   localhost)  wait for message)       continues)
+              Workspace name)
 ```
 
 ### Register (auth layout)
@@ -40,22 +41,24 @@ Centred card (`app/(auth)/register/page.tsx` structure; simplified
 `app/(auth)/layout.tsx`): name, email, password, a Create account button,
 and a link to sign in. Email/password is local auth (ADR-0002). No plan
 picker: hosted Workspaces start on the default plan (billing is managed
-later under Settings → Billing).
+later under Settings → Billing). A visitor arriving from a paid plan's
+button on the pricing page (`/register?plan=pro`) sees a notice that the
+account starts on Free with no card; the pick is saved on the Workspace
+(`src/lib/plan-offer.ts`) and nothing asks for payment during setup.
 
-### Setup wizard: steps 1–3 (`/onboarding`)
+### Setup wizard: steps 1–2 (`/onboarding`)
 
 A focused full-page layout **without** the sidebar: logo top-left, "Sign
 out" top-right, content `max-w-2xl` centred. Progress uses `FormWizard`
 (`components/ui/form-wizard.tsx`, `variant="numbered"`, `orientation=
-"horizontal"`, `modern`) with 4 steps: Workspace · Product · Domain ·
-Install. Step buttons navigate back only to completed steps; forward
+"horizontal"`, `modern`) with 3 steps: Product · Domain · Install
+(maintainer decision 2026-12-15: the separate Workspace and Mail steps were
+removed to shorten sign-up to first message). Step buttons navigate back only to completed steps; forward
 navigation is via the Continue button. Actions use `WizardNav` (Previous
 secondary label button; primary "Continue").
 
-1. **Workspace**: one field, "Workspace name" (default suggestion: "{First
-   name}'s Workspace"), with hint "Your team and all your Products live
-   here." (FR-ACC-01).
-2. **Product**: two-column layout on `≥ md`:
+1. **Product**: two-column layout on `≥ md`. Submitting this step creates
+   the Workspace (when the account has none) and then the Product:
    - Left: "Product name" (`Input`, e.g. "Acme Analytics"; hint "Customers
      see this name in the chat widget and emails"). "Primary colour" as a
      `RadioGroup` of 8 preset swatches (`components/ui/radio-group.tsx`,
@@ -65,12 +68,17 @@ secondary label button; primary "Continue").
      blue `#2563EB` is preselected. Also a
      "Custom" hex `Input` with a colour preview square. A contrast warning
      appears if the colour is under 3:1 against white ("may be hard to see
-     on light pages"); it is advisory, not blocking.
+     on light pages"); it is advisory, not blocking. While the account has
+     no Workspace, a last field "Workspace name" is pre-filled with
+     "{First name}'s Workspace" (hint "Your team and all your Products live
+     here."; FR-ACC-01), so the default needs no typing. `/onboarding` with
+     no Workspace forwards here. A plan picked on the pricing page is saved
+     on the Workspace when this step creates it.
    - Right: **live widget preview**: the real widget UI in preview mode
      (static, no network) showing launcher and open panel in the chosen
      colour and name, updating as the user types. Below `md` it collapses
      under the fields as a launcher-only preview with an "Show panel" toggle.
-3. **Domain**: `TagInput` (`components/ui/tag-input.tsx`) for "Where will
+2. **Domain**: `TagInput` (`components/ui/tag-input.tsx`) for "Where will
    the widget run?". Entries are normalised to hostnames (paste a full URL →
    `app.example.com`). Hints: "Add each site that embeds the widget, e.g.
    example.com and www.example.com as separate exact entries. Use
@@ -83,7 +91,7 @@ secondary label button; primary "Continue").
    test on localhost" continues without a production domain; the checklist
    keeps "Add your domain" open.
 
-### Step 4: Install & test (still in the wizard)
+### Step 3: Install & test (still in the wizard)
 
 - **Snippet**: code block (`bg-surface-2 rounded-lg font-mono text-sm`,
   horizontally scrollable) with the one-line script tag containing the
@@ -100,9 +108,11 @@ secondary label button; primary "Continue").
   the latter's hostname must be allowed. Hosted snippets use the dashboard
   origin; legacy apex snippets still work. Link directly to **Product settings
   → Widget** for the public key and **→ Email** for the support address.
-- Mail-domain setup is optional: the generated address needs no customer DNS
-  changes. Enter a custom domain before requesting its records; allow for
-  DNS caching during verification. Chat does not wait for mail DNS.
+- Mail is not a wizard step. The step shows the generated support address
+  and says it needs no customer DNS changes; the optional public support
+  address and custom mail domain are set in Product settings → Email, and
+  the checklist's "Set up support email" item tracks it. `/onboarding/mail`
+  redirects to this step for old links. Chat does not wait for mail DNS.
 - Put the integration guide and self-hosting secret instructions in an
   **Advanced** disclosure. Hosted users do not generate server secrets.
   Self-hosters are told what `BETTER_AUTH_SECRET` means, how to generate it,
@@ -132,7 +142,14 @@ secondary label button; primary "Continue").
 - **Success**: the card turns `success` ("First message received from
   Visitor 4F2A") and shows the message text, with a primary button "Open it
   in your inbox". This completes the wizard and marks "Send a test
-  message" done.
+  message" done. Hosted, when a paid plan was picked before sign-up: the
+  card also says the Workspace is on Free until checkout and links
+  "Continue to {plan} checkout" (secondary button). The same offer shows
+  as a dismissible banner above dashboard pages for Admins once a first
+  Conversation exists, except on Settings → Billing, which makes the
+  offer next to the checkout buttons; a usage banner takes its place when
+  both apply. The offer ends when an Admin dismisses it or the Workspace
+  is on a paid plan (FR-USE-03).
 - "Skip for now" (text button) finishes the wizard and goes to the inbox
   with the checklist open.
 
@@ -178,10 +195,9 @@ admin for a new one."
 
 - Fresh install with no Workspace: `/` redirects to `/register`, headed
   "Set up SupportSeal". The first account becomes the Admin, and step 1
-  (Workspace) is part of this first run.
+  (Product, with the Workspace name) is part of this first run.
 - After the Workspace exists, public registration closes: `/register`
   shows "Registration is closed. Ask your administrator for an invitation."
-  and step 1 never appears again.
 - No billing, plan or hosted-service references anywhere in self-hosted
   onboarding. The test page is served by the self-hosted instance itself.
 
@@ -215,8 +231,8 @@ shell).
 | Server error | `Alert` danger above the actions; values preserved |
 | Invalid domain entry | Chip rejected with inline message "Enter a hostname like app.example.com" |
 | Duplicate Product name | Allowed (unrelated Products may share names); no error |
-| Refresh mid-wizard | Resume at the first incomplete step (state comes from the server: Workspace exists? Product exists?) |
-| Waiting timed out | Troubleshooting disclosure (see step 4) |
+| Refresh mid-wizard | Resume at the first incomplete step (state comes from the server: Product exists? Domains exist?) |
+| Waiting timed out | Troubleshooting disclosure (see step 3) |
 | Realtime unavailable | Waiting card falls back to polling silently |
 | Clipboard blocked | CopyButton error label; the snippet text is selectable |
 
@@ -255,7 +271,7 @@ coach marks · required onboarding survey.
 See `docs/open-questions.md`, "Design decisions (2026-09-25)".
 
 - **Test page**: *default:* a signed, single-Product, 30-minute test token
-  (step 4). It still needs security review in the widget PR against
+  (step 3). It still needs security review in the widget PR against
   FR-CHAT-01 and FR-SEC-01. If rejected, fall back to localhost-only
   testing with a downloadable HTML file.
 - **Domains**: *default:* one list, exact hostnames, `*.` wildcard for

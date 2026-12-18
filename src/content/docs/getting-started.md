@@ -2,10 +2,11 @@
 
 About ten minutes from sign-up to your first reply.
 
-## 1. Create your Workspace
+## 1. Create your account and Workspace
 
-Register an account. The first account creates the Workspace and becomes its
-Admin. Invite teammates later from **Settings → Team**.
+Register an account. The first setup step creates your Workspace together
+with your first Product, and the first account becomes its Admin. Invite
+teammates later from **Settings → Team**.
 
 ## 2. Add a Product
 

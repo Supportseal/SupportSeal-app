@@ -41,7 +41,8 @@ export type AnalyticsEvent =
   | "signup_completed"
   | "signup_social_clicked"
   | "login_completed"
-  | "login_failed";
+  | "login_failed"
+  | "plan_offer_clicked";
 
 export type AnalyticsData = Record<string, string | number | boolean>;
 

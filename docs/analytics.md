@@ -55,11 +55,34 @@ script restricts hosts with `data-domains`, that applies only to its own tag.
 | `signup_submitted` | `method` (email), `plan`, `ref` | the form was submitted |
 | `signup_failed` | `method`, `reason` (exists, other) | sign-up rejected |
 | `signup_completed` | `method` (email), `plan`, `ref` | account created |
-| page view `/onboarding`, `/onboarding/product`, `…/domain`, `…/mail`, `…/install` | | each wizard step (social sign-ups land on `/onboarding` too) |
+| page view `/onboarding/product`, `…/domain`, `…/install` | | each wizard step (social sign-ups land on `/onboarding`, which forwards to the first incomplete step) |
 | `login_completed` / `login_failed` | `method` (email) | password sign-in result |
+| `plan_offer_clicked` | `plan` (pro, business) | on the install step, after the first test message: the checkout link for the plan picked at sign-up |
 
 `ref` is the first-touch channel from marketing links (`?ref=hn`); only a
 short lowercase slug is kept, anything else reports as `none`.
+
+## Where a sign-up came from (stored on the account)
+
+Umami counts channels in aggregate; two hosted-only fields on the account
+say where one particular sign-up came from (`src/lib/signup-source.ts`):
+
+- **`ref`**: the register page sends the same `?ref=` slug along with the
+  sign-up (an extra field on email sign-up, OAuth `additionalData` on
+  Google and GitHub), and the server stores it as `User.signupRef` after
+  re-checking that it is a short slug. The owner's "New account" push names
+  it as `Ref link`.
+- **"How did you find us?"**: one optional question on the Product step of
+  the setup wizard, a fixed list plus an optional one-line detail, stored as
+  `User.signupSource` and `User.signupSourceDetail`. It is asked until it is
+  answered once, only of the person who created the Workspace (never a
+  teammate who joined it), and the answer goes to the owner as its own push,
+  because the account push has already gone out by then.
+
+The answer is never sent to Umami (the `ref` slug still is, as event data on
+the sign-up events above), and a self-hosted install neither asks nor stores
+anything. Read them with SQL:
+`SELECT "signupSource", "signupRef", count(*) FROM users GROUP BY 1, 2`.
 
 ## Reading the funnel
 

@@ -16,9 +16,9 @@ import {
 } from "@/lib/attachments";
 
 /**
- * Inbound email (ADR-0004, FR-EMAIL-01/03). The webhook accepts either a
- * SendGrid Inbound Parse multipart post or the same fields as JSON (the
- * documented self-host bridge shape). Everything here treats input as
+ * Inbound email (ADR-0004, FR-EMAIL-01/03). The webhook accepts a raw
+ * message/rfc822 post (the Cloudflare Email Worker in workers/inbound-email)
+ * or parsed fields as JSON (the documented self-host bridge shape). Everything here treats input as
  * untrusted: addresses/headers are parsed defensively, HTML is never used as
  * the message body (plain text only — safe by construction; the raw HTML is
  * kept in the delivery record for later sanitised display), threading relies
@@ -40,9 +40,9 @@ export function secretMatches(candidate: string | null | undefined): boolean {
 }
 
 /**
- * Credential candidates from an `Authorization: Basic …` header. Inbound
- * providers (SendGrid Inbound Parse) cannot set custom headers or sign
- * webhooks; the protection is a secret embedded in the webhook URL, either
+ * Credential candidates from an `Authorization: Basic …` header. Some
+ * inbound bridges cannot set custom headers or sign webhooks; the
+ * protection is a secret embedded in the webhook URL, either
  * as `?secret=` or as Basic-Auth userinfo, so either side of the credential
  * may carry the shared secret. The auth-scheme is matched case-insensitively
  * per RFC 7235.
@@ -159,7 +159,7 @@ export function lowercaseKeys<T>(map: Record<string, T>): Record<string, T> {
 
 /**
  * Threading/auto-response headers from a webhook body. Headers arrive under
- * "headers" as an object, a JSON string or a raw RFC 822 string (SendGrid),
+ * "headers" as an object, a JSON string or a raw RFC 822 string,
  * or as top-level fields (bridges). Names are matched case-insensitively.
  */
 export function headersFromBody(body: Record<string, unknown>): InboundEmail["headers"] {
@@ -285,6 +285,24 @@ async function findProductByRecipient(recipients: string[]) {
     if (mailDomain) return { product: mailDomain.product, matchedAddress: recipient, kind: "product" as const };
   }
   return null;
+}
+
+/**
+ * True when `messageId` is one this instance recorded on any outbound
+ * delivery. SES rewrites our Message-IDs to its own shape, so a returning copy
+ * of SES mail is only recognisable this way. Instance-wide, like the old
+ * Message-ID shape check: mail Product A sent can come back through Product
+ * B's address, and SES ids are globally unique, so there are no false hits.
+ */
+async function isOurOutboundMessageId(messageId: string | null): Promise<boolean> {
+  const bare = messageId?.trim().replace(/^<|>$/gu, "");
+  // Only SES replaces our Message-ID; other transports keep ours, which the stamp check covers.
+  if (!bare || !/@[a-z0-9-]+\.amazonses\.com$/iu.test(bare)) return false;
+  const found = await prisma.emailDelivery.findFirst({
+    where: { direction: "OUTBOUND", providerMessageId: { in: [`<${bare}>`, bare] } },
+    select: { id: true },
+  });
+  return found !== null;
 }
 
 async function findConversationByHeaders(email: InboundEmail, productId: string, workspaceId: string) {
@@ -483,7 +501,12 @@ export async function processInboundEmail(input: {
 
   // Loop / auto-response guard (docs/design/product-settings.md "Support
   // email"). Before the archived bounce: bouncing a loop would feed it.
-  const loopReason = detectInboundLoop({ from: sender.email, headers: email.headers, product });
+  const loopReason = detectInboundLoop({
+    from: sender.email,
+    headers: email.headers,
+    product,
+    sentByUs: await isOurOutboundMessageId(email.headers.messageId),
+  });
   if (loopReason) {
     await recordDelivery("IGNORED", null, loopReason);
     return { outcome: "ignored", reason: loopReason.startsWith("mail loop") ? "mail loop" : "auto-response" };

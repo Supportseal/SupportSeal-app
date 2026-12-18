@@ -16,12 +16,19 @@ import { prisma } from "@/lib/prisma";
 import { invalidateProductLookups } from "@/lib/product-lookup-cache";
 import { isPushoverConfigured, notifyOwnerWorkspaceCreated } from "@/lib/pushover";
 import { getSessionUser, type SessionUser } from "@/lib/session";
+import { sendWelcomeEmail } from "@/lib/welcome-email";
 
 export type MembershipRole = "ADMIN" | "AGENT";
 
 export type WorkspaceContext = {
   user: SessionUser;
-  workspace: { id: string; name: string; plan?: WorkspacePlanValue };
+  workspace: {
+    id: string;
+    name: string;
+    plan?: WorkspacePlanValue;
+    /** Paid plan picked at sign-up, still on offer (src/lib/plan-offer.ts). */
+    pendingPlanOffer?: string | null;
+  };
   role: MembershipRole;
 };
 
@@ -116,6 +123,8 @@ export async function createWorkspace(input: {
   });
 
   await announceWorkspace(input.userId, workspace);
+  // Not awaited: the email must never slow down or fail Workspace creation.
+  void sendWelcomeEmail(input.userId);
   return { ok: true, workspaceId: workspace.id };
 }
 
@@ -155,6 +164,7 @@ export async function requireWorkspace(nextPath = "/inbox"): Promise<WorkspaceCo
       id: membership.workspaceId,
       name: membership.workspace.name,
       plan: membership.workspace.plan,
+      pendingPlanOffer: membership.workspace.pendingPlanOffer,
     },
     role: membership.role,
   };

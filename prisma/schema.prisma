@@ -17,6 +17,11 @@ model User {
   image         String?
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
+  // Hosted only (docs/analytics.md): the `?ref=` slug of the link the
+  // sign-up followed, and the optional "How did you find us?" answer.
+  signupRef          String?
+  signupSource       String?
+  signupSourceDetail String?
 
   memberships Membership[]
   sessions    Session[]
@@ -127,6 +132,11 @@ model Workspace {
   /// The customer's current entitling subscription (issue #202); null when
   /// none. Informational: sync is keyed by stripeCustomerId.
   stripeSubscriptionId String? @unique
+  /// Paid plan picked on the pricing page before sign-up, as "plan.interval"
+  /// (src/lib/plan-offer.ts). The Workspace starts on Free; the dashboard
+  /// offers this plan's checkout after the first Conversation. Cleared when
+  /// an Admin dismisses the offer or the Workspace is on a paid plan.
+  pendingPlanOffer String?
   availability   WorkspaceAvailability @default(LIVE)
   /// Next Conversation ticket number to hand out (issue #141). Allocated by
   /// incrementing this row inside the Conversation-creating transaction: the
@@ -644,6 +654,7 @@ model EmailDelivery {
   product   Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
 
   @@unique([direction, productId, providerMessageId])
+  @@index([direction, providerMessageId])
   @@index([conversationId])
   @@index([productId])
   @@map("email_deliveries")

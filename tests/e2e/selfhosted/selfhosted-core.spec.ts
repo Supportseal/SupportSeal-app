@@ -49,11 +49,11 @@ test.describe.serial("self-hosted mode core flows", () => {
 
   test("onboarding works: register, one Workspace, one Product", async () => {
     await registerAccount(agentPage, account);
-    await expect(agentPage).toHaveURL(/\/onboarding\/?$/u);
-
-    await agentPage.locator("#name").fill(account.workspace);
-    await agentPage.getByRole("button", { name: "Continue" }).click();
     await expect(agentPage).toHaveURL(/\/onboarding\/product/u);
+    // "How did you find us?" is a hosted question; self-hosted never asks.
+    await expect(agentPage.locator("#name")).toBeVisible();
+    await expect(agentPage.locator("[data-signup-source]")).toHaveCount(0);
+    await agentPage.locator("#workspaceName").fill(account.workspace);
 
     await agentPage.locator("#name").fill(product.name);
     await agentPage.getByRole("button", { name: "Continue" }).click();
@@ -65,9 +65,6 @@ test.describe.serial("self-hosted mode core flows", () => {
       agentPage.getByRole("button", { name: `Remove ${product.domain}` }),
     ).toBeVisible();
     await agentPage.getByRole("button", { name: "Continue" }).click();
-    // Optional Mail step: skipping must never block the wizard.
-    await expect(agentPage).toHaveURL(/\/onboarding\/mail/u);
-    await agentPage.getByRole("link", { name: "Skip for now" }).click();
     await expect(agentPage).toHaveURL(/\/onboarding\/install/u);
 
     const snippet = (await agentPage.locator("pre").first().textContent()) ?? "";

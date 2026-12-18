@@ -48,18 +48,22 @@ const PLAN_LABELS: Record<PlanIntent["plan"], string> = { pro: "Pro", business: 
 
 function rememberPlanIntent(planIntent: PlanIntent | null) {
   if (!planIntent) return;
-  // Picked up when the Workspace is created, which then opens checkout.
+  // Picked up when the Workspace is created, which saves it as the plan to
+  // offer after the first test message (src/lib/plan-offer.ts).
   document.cookie = `${PLAN_INTENT_COOKIE}=${serializePlanIntent(planIntent)}; Path=/; Max-Age=${PLAN_INTENT_MAX_AGE_SECONDS}; SameSite=Lax`;
 }
 
 export function RegisterForm({
   legalLinks = [],
   planIntent = null,
+  freePlanNote = null,
   providers = [],
   socialError = null,
 }: {
   legalLinks?: LegalLink[];
   planIntent?: PlanIntent | null;
+  /** Hosted only: what the Free plan includes, shown above the form. */
+  freePlanNote?: string | null;
   providers?: SocialProvider[];
   socialError?: { code: string; provider: SocialProvider } | null;
 }) {
@@ -84,8 +88,9 @@ export function RegisterForm({
   function signUpWith(provider: SocialProvider) {
     track("signup_social_clicked", { ...funnelData(), method: provider });
     rememberPlanIntent(planIntent);
-    // Back to /register: it sends a signed-in visitor on to checkout (or
-    // onboarding) for the picked plan, and to /inbox otherwise.
+    // Back to /register: it sends a signed-in visitor who has a Workspace on
+    // to checkout for the picked plan (or into onboarding, keeping the
+    // pick), and to /inbox otherwise.
     const params = new URLSearchParams();
     if (planIntent) {
       params.set("plan", planIntent.plan);
@@ -99,6 +104,8 @@ export function RegisterForm({
       callbackURL: here,
       newUserCallbackURL: "/onboarding",
       errorCallbackURL: `/register?${params.toString()}`,
+      // Stored on the new account (src/lib/signup-source.ts).
+      additionalData: { ref: funnelData().ref },
     });
   }
 
@@ -111,7 +118,14 @@ export function RegisterForm({
     const email = String(formData.get("email") ?? "");
     const password = String(formData.get("password") ?? "");
     track("signup_submitted", { ...funnelData(), method: "email" });
-    const result = await authClient.signUp.email({ name, email, password });
+    // `ref` rides along as an extra field and is stored on the new account
+    // (src/lib/signup-source.ts); better-auth ignores unknown sign-up fields.
+    const result = await authClient.signUp.email({
+      name,
+      email,
+      password,
+      ref: funnelData().ref,
+    } as Parameters<typeof authClient.signUp.email>[0]);
     if (result.error) {
       // The old kebab-case "user-already-exists" check never matched, so a
       // returning visitor saw the generic error instead of "Sign in".
@@ -138,14 +152,19 @@ export function RegisterForm({
   return (
     <Card>
       <CardContent className="p-8">
-        <h4 className="text-[1.375rem] font-medium text-heading">Create your account</h4>
+        <h1 className="text-[1.375rem] font-medium text-heading">Create your account</h1>
         <p className="mt-1 mb-6 text-muted">
           One account, one Workspace, every product you build
         </p>
         {planIntent ? (
           <p className="-mt-3 mb-6 rounded-md bg-primary-label px-3 py-2 text-sm text-heading" data-plan-intent="">
             You picked {PLAN_LABELS[planIntent.plan]} ({planIntent.interval === "year" ? "annual" : "monthly"}).
-            Create your account and Workspace, then finish checkout.
+            Your account starts on the Free plan, with no card needed. We offer the{" "}
+            {PLAN_LABELS[planIntent.plan]} checkout after your first test message.
+          </p>
+        ) : freePlanNote ? (
+          <p className="-mt-3 mb-6 text-sm font-medium text-heading" data-free-plan-note="">
+            {freePlanNote}
           </p>
         ) : null}
         {socialError ? (

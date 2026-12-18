@@ -1,14 +1,44 @@
 # SupportSeal
 
-Open-source customer support platform for people building several independent
-products: one unified inbox, a chat widget, and first-class support email per
-Product — with genuine self-hosting from the same source as the managed
-hosted tier. **Early build.** The product promise lives in
-[docs/PRD.md](docs/PRD.md).
+One support inbox for everything you build. Give each product its own chat
+widget and support email address, and answer all of them from one shared
+inbox, with the account details your app sends beside each message.
+Open source under AGPLv3: use the hosted service or run it yourself from
+this repository.
 
-| Inbox · light | Inbox · dark | Chat widget |
-| --- | --- | --- |
-| ![Inbox list, light theme](docs/design/review/shots-light-inbox-list.png) | ![Inbox list, dark theme](docs/design/review/shots-dark-inbox-list.png) | ![Chat widget tab](docs/design/review/shots-light-widget-tab.png) |
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/inbox-dark.png">
+  <img src="docs/readme/inbox-light.png" alt="SupportSeal inbox: conversations from three products in one list, a chat thread, and the customer's app context beside it">
+</picture>
+
+Screenshot of the running app with fictional demo data.
+
+## Get started
+
+- **Hosted:** [create a free account](https://dashboard.supportseal.app/register)
+  at dashboard.supportseal.app. The Free plan covers 100 new conversations a
+  month and needs no card. Plans and prices: [supportseal.app/pricing](https://supportseal.app/pricing).
+- **Self-hosted:** `docker compose up`, free with no licence fee. See
+  [Self-hosting](#self-hosting) below.
+- **Website and docs:** [supportseal.app](https://supportseal.app).
+
+## What it does
+
+- A chat widget per product, installed with one script tag. Customers chat
+  without creating an account.
+- Support email per product in the same inbox. A chat can continue by email
+  when the customer leaves.
+- Your app's context beside the conversation: send the customer's account,
+  plan or version with `identify()` and `context()`
+  ([widget integration](docs/widget-integration.md)).
+- Statuses, internal notes, tags, saved replies, attachments, contacts with
+  earlier conversations, business hours and email alerts for your team.
+- An API and webhooks, built for scripts
+  and AI agents ([API quickstart](docs/api-quickstart.md)).
+- Unlimited products on every plan. Hosted plans are priced by monthly
+  conversations, with no per-seat or per-product charge.
+
+Why it exists and what is in scope: [docs/PRD.md](docs/PRD.md).
 
 ## Quickstart
 

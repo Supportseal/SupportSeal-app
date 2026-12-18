@@ -31,6 +31,7 @@ function pendingInvite(): NonNullable<Invite> {
       stripeCustomerId: null,
       stripeCheckoutSessionId: null,
       stripeSubscriptionId: null,
+    pendingPlanOffer: null,
       availability: "LIVE",
       nextTicketNumber: 1,
     },

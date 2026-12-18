@@ -30,4 +30,4 @@ ignores auto-responses and its own messages. Ignored mail is listed in the deliv
 ## Self-hosted installs
 
 Self-hosters must first configure an inbound webhook and an outbound provider
-(SendGrid or SMTP). See [Self-hosting](/docs/self-hosting#support-email).
+(SMTP). See [Self-hosting](/docs/self-hosting#support-email).

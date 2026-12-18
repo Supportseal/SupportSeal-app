@@ -4,9 +4,10 @@ Status: working defaults, the maintainer can override. Builds on FR-EMAIL-01,
 [onboarding.md](onboarding.md) ("everything else is a checklist item, not a
 gate") and [open-questions.md](../open-questions.md) D13.
 
-- **Optional, recommended.** A Mail step sits between Domain and Install; the
-  wizard offers **Skip for now** until the domain is verified. The generated
-  `product_xxx@…` address keeps working without any setup.
+- **Optional, recommended.** Set up in Product settings → Email, not in the
+  onboarding wizard (the Mail step was removed 2026-12-15; the Install step
+  shows the generated address). The generated `product_xxx@…` address works
+  without any setup.
 - **Records.** MX on the customer's (sub)domain → the instance mail host
   (`INBOUND_MX_HOSTS`, else live MX of `INBOUND_EMAIL_DOMAIN`; hosted: the
   `supportseal.app` apex), plus TXT `_inbound-verify.<domain>` =
@@ -26,5 +27,6 @@ gate") and [open-questions.md](../open-questions.md) D13.
   allocation and only a verified `inboundEmail` routes (issue #169); domain
   status lives in `ProductMailDomain`. One domain per Product; Admin only;
   Workspace-scoped.
-- **Not automated:** registering the hostname with the hosted inbound provider
-  (SendGrid Inbound Parse); DNS proof only covers the customer's side.
+- **Not automated:** making the inbound provider accept the domain (hosted:
+  Cloudflare Email Routing, which only accepts its own zones); DNS proof only
+  covers the customer's side.

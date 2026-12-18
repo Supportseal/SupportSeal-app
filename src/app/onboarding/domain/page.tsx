@@ -23,7 +23,7 @@ export default async function DomainStepPage({
   if (!product) redirect("/onboarding/product");
 
   return (
-    <WizardShell step={3} heading="Where will the widget run?">
+    <WizardShell step={2} heading="Where will the widget run?">
       <DomainStepForm
         existingDomains={product.domains.map((d) => d.domain)}
         error={error === "invalid" ? "Enter a hostname like app.example.com." : error}

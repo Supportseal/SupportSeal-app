@@ -85,6 +85,8 @@ async function main() {
     const seed = spawnSync("npx", ["tsx", "tests/e2e/seed.ts"], {
       env: { ...appEnv, E2E_FIXTURES_FILE: FIXTURES_FILE },
       stdio: "inherit",
+      // `npx` is a .cmd shim on Windows, which spawn only finds through a shell.
+      shell: process.platform === "win32",
     });
     if (seed.status !== 0) {
       console.error(`[e2e-bootstrap] seed failed (exit ${seed.status})`);

@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 
 import { publicLegalLinks } from "@/config/legal";
+import { formatCount, PLANS } from "@/config/pricing";
 import { siteConfig } from "@/config/site";
 import { isHostedMode } from "@/lib/hosting";
 import { parsePlanIntent, planCheckoutPath, planOnboardingPath } from "@/lib/plan-intent";
@@ -28,8 +29,9 @@ export default async function RegisterPage({
   const params = (await searchParams) ?? {};
   const planIntent = isHostedMode() ? parsePlanIntent(params.plan, params.interval) : null;
   // Sign-up CTAs on the marketing site link here unconditionally; a visitor
-  // who is already signed in goes to the dashboard, as on /login, or
-  // straight to checkout for the plan they picked.
+  // who is already signed in goes to the dashboard, as on /login, or, with
+  // a Workspace, straight to checkout for the plan they picked: someone
+  // already using the product who picks a plan is upgrading.
   const user = await getSessionUser();
   if (user) {
     if (!planIntent) redirect("/inbox");
@@ -50,7 +52,7 @@ export default async function RegisterPage({
     if (workspaceCount > 0) {
       return (
         <div className="text-center">
-          <h4 className="text-[1.375rem] font-medium text-heading">Registration is closed</h4>
+          <h1 className="text-[1.375rem] font-medium text-heading">Registration is closed</h1>
           <p className="mt-2 text-sm text-muted">
             This {siteConfig.name} installation already has a Workspace. Ask your administrator for an
             invitation.
@@ -60,10 +62,20 @@ export default async function RegisterPage({
     }
     return <RegisterForm providers={providers} socialError={socialError} />;
   }
+  // Hosted sign-up starts on Free and never asks for a card; say so where
+  // the visitor decides. A picked paid plan has its own notice instead: it
+  // also starts on Free, and its checkout is offered after the first test
+  // message.
+  const freeConversations = PLANS.free.monthlyConversations;
+  const freePlanNote =
+    planIntent || freeConversations === null
+      ? null
+      : `Free for ${formatCount(freeConversations)} conversations a month. No card needed.`;
   return (
     <RegisterForm
       legalLinks={publicLegalLinks()}
       planIntent={planIntent}
+      freePlanNote={freePlanNote}
       providers={providers}
       socialError={socialError}
     />

@@ -9,8 +9,9 @@ import { inboundDomain, managedSender } from "@/lib/email/addresses";
  *
  * - outbound: never send to a Product's own addresses (`isOwnAddress`);
  * - inbound: drop mail that is automatic, that we sent ourselves (stamp
- *   header or our Message-ID shape) or that comes from the Product's own
- *   addresses (`detectInboundLoop`).
+ *   header, our Message-ID shape, or a Message-ID we recorded on an outbound
+ *   delivery) or that comes from the Product's own addresses
+ *   (`detectInboundLoop`).
  *
  * Pure functions only; callers do the I/O.
  */
@@ -53,8 +54,10 @@ export function outboundBlockReason(to: string | null | undefined, product: Prod
     : null;
 }
 
-// Our Message-IDs are `<uuid@mail-domain>` (set in the SendGrid adapter;
-// nodemailer's default has the same shape). The strict shape keeps ordinary
+// SMTP (nodemailer) sends carry `<uuid@mail-domain>` Message-IDs. SES
+// replaces the Message-ID with `<id@region.amazonses.com>`, a shape every SES
+// customer shares, so for SES mail the caller checks the id against our
+// outbound deliveries instead (`sentByUs`). The strict shape keeps ordinary
 // mail from the same domain (e.g. staff on Exchange) from being mistaken for ours.
 const UUID_LOCAL = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-(?:[0-9a-f]{4}-)?[0-9a-f]{12}$/iu;
 
@@ -92,6 +95,8 @@ export function detectInboundLoop(input: {
     xSupportSeal?: string | null;
   };
   product: ProductAddresses;
+  /** The Message-ID matches one recorded on an outbound delivery of ours. */
+  sentByUs?: boolean;
 }): string | null {
   const { headers } = input;
   // The stamp's value is the sending instance's mail domain: only OUR stamp is
@@ -99,7 +104,7 @@ export function detectInboundLoop(input: {
   if (headers.xSupportSeal?.trim().toLowerCase() === inboundDomain().toLowerCase()) {
     return `mail loop: carries our ${LOOP_HEADER} stamp (sent by this ${brand.name} instance)`;
   }
-  if (isOurMessageId(headers.messageId)) return `mail loop: Message-ID was issued by this ${brand.name} instance`;
+  if (input.sentByUs || isOurMessageId(headers.messageId)) return `mail loop: Message-ID was issued by this ${brand.name} instance`;
   if (isAutomaticMail(headers)) return "auto-response (Auto-Submitted/Precedence/X-Autoreply)";
   if (isOwnAddress(input.from, input.product)) {
     return "mail loop: sender is this Product's own support/forwarding address";

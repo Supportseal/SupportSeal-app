@@ -19,7 +19,6 @@ export type MailSetupState = {
 
 function refresh(productId: string) {
   revalidatePath(`/settings/products/${productId}`);
-  revalidatePath("/onboarding/mail");
 }
 
 export async function saveMailDomainAction(

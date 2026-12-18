@@ -19,8 +19,16 @@ vi.mock("next/navigation", () => ({
     throw new Error(`REDIRECT:${url}`);
   },
 }));
+// The onboarding action also reads the session and the plan-intent cookie.
+vi.mock("next/headers", () => ({
+  cookies: async () => ({ get: () => undefined, delete: vi.fn() }),
+}));
+vi.mock("@/lib/session", () => ({
+  getSessionUser: async () => ({ id: "u", name: "Admin", email: "admin@example.com" }),
+}));
 vi.mock("@/lib/workspace", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/workspace")>()),
+  getPrimaryMembership: async () => ({ workspaceId: current.workspaceId }),
   requireWorkspace: async () => ({
     user: { id: "u", name: "Admin", email: "admin@example.com" },
     workspace: { id: current.workspaceId, name: "Acme" },
