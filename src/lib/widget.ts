@@ -241,13 +241,6 @@ export function resolveEmbeddingHostname(headers: Headers, hostParam?: string | 
 }
 
 /**
- * Widget origin gate (FR-CHAT-01). The declared embedding host (sent by the
- * loader, which runs on the customer's page) must be allowlisted; when a
- * Referer is present it must agree or belong to the service itself. The
- * hardening spike (docs/design/chat-widget.md "Isolation approach") may
- * replace the declared-host trust with signed origin binding.
- */
-/**
  * True when the request comes from the SupportSeal-hosted test page with a
  * valid signed test token for this Product. The token is bound to the
  * service origin: the Referer must be present and be the service itself. A
@@ -270,6 +263,13 @@ export function isWidgetTestPageRequest(input: {
   return refererIsService && verifyWidgetTestToken(input.testToken, input.productId);
 }
 
+/**
+ * Widget origin gate (FR-CHAT-01). The declared embedding host (sent by the
+ * loader, which runs on the customer's page) must be allowlisted; when a
+ * Referer is present it must agree or belong to the service itself. The
+ * hardening spike (docs/design/chat-widget.md "Isolation approach") may
+ * replace the declared-host trust with signed origin binding.
+ */
 export function isWidgetOriginAllowed(input: {
   productDomains: string[];
   hostParam: string | null | undefined;
