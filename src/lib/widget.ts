@@ -247,6 +247,29 @@ export function resolveEmbeddingHostname(headers: Headers, hostParam?: string | 
  * hardening spike (docs/design/chat-widget.md "Isolation approach") may
  * replace the declared-host trust with signed origin binding.
  */
+/**
+ * True when the request comes from the SupportSeal-hosted test page with a
+ * valid signed test token for this Product. The token is bound to the
+ * service origin: the Referer must be present and be the service itself. A
+ * missing or cross-site Referer is rejected, so a leaked token cannot be
+ * replayed from an arbitrary host.
+ */
+export function isWidgetTestPageRequest(input: {
+  testToken?: string | null;
+  productId: string;
+  referer: string | null;
+  serviceOrigin: string;
+}): boolean {
+  if (!input.testToken || !input.referer) return false;
+  let refererIsService = false;
+  try {
+    refererIsService = new URL(input.referer).origin === input.serviceOrigin;
+  } catch {
+    refererIsService = false;
+  }
+  return refererIsService && verifyWidgetTestToken(input.testToken, input.productId);
+}
+
 export function isWidgetOriginAllowed(input: {
   productDomains: string[];
   hostParam: string | null | undefined;
@@ -260,23 +283,7 @@ export function isWidgetOriginAllowed(input: {
   // this Product's widget for 30 minutes without an allowlist entry. The
   // referer must still be the service origin, and the token grants nothing
   // beyond a normal visitor session.
-  if (input.testToken && input.productId) {
-    // The token is bound to the service origin: the Referer must be present
-    // and be the service itself (the hosted test page). A missing or
-    // cross-site Referer is rejected, so a leaked token cannot be replayed
-    // from an arbitrary host.
-    let refererIsService = false;
-    if (input.referer) {
-      try {
-        refererIsService = new URL(input.referer).origin === input.serviceOrigin;
-      } catch {
-        refererIsService = false;
-      }
-    }
-    if (refererIsService && verifyWidgetTestToken(input.testToken, input.productId)) {
-      return true;
-    }
-  }
+  if (input.productId && isWidgetTestPageRequest({ ...input, productId: input.productId })) return true;
   let declaredHostname: string | null = null;
   if (input.hostParam) {
     try {
@@ -553,6 +560,9 @@ export async function visitorSendMessage(input: {
   attachmentIds?: string[];
   diagnostics?: unknown;
   userAgent?: string;
+  /** Sent from the hosted test page (onboarding): not a customer, so a new
+   * Conversation does not count as the Workspace's first (docs/analytics.md). */
+  fromTestPage?: boolean;
 }): Promise<
   | { ok: true; conversationId: string; diagnostics?: CustomerMessageDiagnosticsOutcome }
   | { ok: false; error: string; paused?: true; dropped?: true }
@@ -639,7 +649,9 @@ export async function visitorSendMessage(input: {
       tx.conversation.create({
         data: {
           workspaceId: input.product.workspaceId,
-          ticketNumber: await allocateTicketNumber(tx, input.product.workspaceId),
+          ticketNumber: await allocateTicketNumber(tx, input.product.workspaceId, {
+            firstConversation: !input.fromTestPage,
+          }),
           productId: input.product.id,
           contactId: contact.id,
           channel: "CHAT",

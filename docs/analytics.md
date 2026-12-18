@@ -96,16 +96,23 @@ deleted or a plan is cancelled:
 | signed up | `users."createdAt"` (Workspace creator) | account created |
 | Workspace created | `workspaces."createdAt"` | setup wizard's first step |
 | widget first seen | `workspaces."widgetFirstSeenAt"` | first widget load from an allowed domain (`src/lib/install-signals.ts`); the dashboard's test page does not count |
-| first conversation | `workspaces."firstConversationAt"` | first Conversation from the widget, contact form or email (`allocateTicketNumber` in `src/lib/ticket.ts`, same transaction) |
+| first conversation | `workspaces."firstConversationAt"` | first Conversation from a customer through the widget, contact form or email (`allocateTicketNumber` in `src/lib/ticket.ts`, same transaction); the Admin's message from the onboarding test page does not count |
 | checkout started | `workspaces."checkoutStartedAt"` | first Stripe Checkout Session created from the dashboard |
 | subscribed | `workspaces."subscribedAt"` | first billing sync that writes a paid Stripe subscription; a comp has none, so it never counts |
 
 They are dates only, with no visitor, host or customer data, and never sent
 anywhere. Self-hosted installs record them too (they never reach checkout);
 nothing reads them except a query like the one below. Workspaces that
-existed before the columns were added were backfilled from their earliest
-stored Conversation and oldest loaded-host signal (both can be later than
-the real first event); checkout and subscription dates start empty for them.
+existed before the columns were added (migration
+`20261218090000_workspace_activation_funnel`) were backfilled from their
+earliest stored Conversation and oldest loaded-host signal. Both can be later
+than the real first event, and the Conversation backfill can be an old
+onboarding test message, which was not marked. Checkout and subscription
+dates start empty for them, and a Workspace that was already paying gets
+`subscribedAt` only at its next subscription change (an upgrade, or a
+resubscribe after cancelling), so time-to-step figures are only exact for
+Workspaces created after that migration: add
+`WHERE w."createdAt" >= '2026-12-18'` when measuring them.
 
 Funnel by sign-up channel, Workspace creators only:
 

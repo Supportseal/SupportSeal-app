@@ -5,6 +5,7 @@ import { rateLimitWidgetPreflight, rateLimitWidgetRequest } from "@/lib/widget-r
 import {
   isWidgetKeyShape,
   isWidgetOriginAllowed,
+  isWidgetTestPageRequest,
   loadWidgetProduct,
   resolveVisitorSession,
   serviceOriginFrom,
@@ -50,7 +51,9 @@ function preflightLimit(request: NextRequest) {
  * literal unions get optional-prop normalisation ({ product?: undefined }),
  * which leaks `undefined` into the handlers' return types.
  */
-type GuardResult = { error: NextResponse } | { product: WidgetProduct; visitor: VisitorSession };
+type GuardResult =
+  | { error: NextResponse }
+  | { product: WidgetProduct; visitor: VisitorSession; fromTestPage: boolean };
 
 /**
  * Resolves the Product from `key`, checks the embedding origin, and loads the
@@ -63,14 +66,17 @@ async function guard(request: NextRequest): Promise<GuardResult> {
   const product = await loadWidgetProduct(key);
   if (!product) return { error: NextResponse.json({ error: "not_found" }, { status: 404 }) };
 
-  const allowed = isWidgetOriginAllowed({
-    productDomains: product.domains,
-    hostParam,
+  const origin = {
     referer: request.headers.get("referer"),
     serviceOrigin: serviceOriginFrom(request.headers, request.nextUrl.origin),
-    serviceIsProduction: process.env.NODE_ENV === "production",
     testToken: request.nextUrl.searchParams.get("testToken"),
     productId: product.id,
+  };
+  const allowed = isWidgetOriginAllowed({
+    ...origin,
+    productDomains: product.domains,
+    hostParam,
+    serviceIsProduction: process.env.NODE_ENV === "production",
   });
   if (!allowed) return { error: NextResponse.json({ error: "origin_not_allowed" }, { status: 403 }) };
 
@@ -81,7 +87,7 @@ async function guard(request: NextRequest): Promise<GuardResult> {
   }
   if (!visitor) return { error: NextResponse.json({ error: "no_session" }, { status: 401 }) };
 
-  return { product, visitor };
+  return { product, visitor, fromTestPage: isWidgetTestPageRequest(origin) };
 }
 
 export async function POST(request: NextRequest) {
@@ -92,7 +98,7 @@ export async function POST(request: NextRequest) {
   if (limited) return limited;
   const guarded = await guard(request);
   if ("error" in guarded) return guarded.error;
-  const { product, visitor } = guarded;
+  const { product, visitor, fromTestPage } = guarded;
   if (!rateLimitWidgetRequest(request, "write", product.id)) {
     return NextResponse.json({ error: "rate_limited" }, { status: 429 });
   }
@@ -125,6 +131,7 @@ export async function POST(request: NextRequest) {
     // validated and bounded server-side; never rejects the message.
     diagnostics: payload.diagnostics,
     userAgent: request.headers.get("user-agent") ?? "",
+    fromTestPage,
   });
   if (!result.ok && result.dropped) {
     // Blocked visitor (spam control): a normal-looking 200 with the thread
