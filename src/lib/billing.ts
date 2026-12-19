@@ -27,7 +27,13 @@ import {
  */
 
 type Plan = WorkspacePlanValue;
-type CustomerBilling = { plan: Plan; subscriptionId: string | null; workspaceId: string | null };
+type CustomerBilling = {
+  plan: Plan;
+  subscriptionId: string | null;
+  workspaceId: string | null;
+  /** Set by withComp when the plan comes from a comp, not from Stripe. */
+  comped?: boolean;
+};
 
 const RESYNC_CACHE_TTL_MS = 5 * 60 * 1000;
 const billingCache = new Map<string, { fetchedAt: number; billing: CustomerBilling }>();
@@ -101,7 +107,7 @@ function deriveBilling(
 
 /** A comped Workspace (src/lib/comped.ts) never drops below Pro. */
 function withComp(workspaceId: string, billing: CustomerBilling): CustomerBilling {
-  return billing.plan === "FREE" && isCompedWorkspace(workspaceId) ? { ...billing, plan: "PRO" } : billing;
+  return billing.plan === "FREE" && isCompedWorkspace(workspaceId) ? { ...billing, plan: "PRO", comped: true } : billing;
 }
 
 function matchesRow(
@@ -341,14 +347,17 @@ async function syncFromStripe(customerId: string): Promise<string | null> {
 
 /**
  * Activation funnel (docs/analytics.md): the first time a sync wrote a paid
- * Stripe subscription. A comp has no subscription id, so it never counts.
+ * Stripe subscription. A plan that only a comp grants never counts, even
+ * when a refunded subscription id is still attached.
  * Called after a plan write; set once, never moved.
  */
 async function stampSubscribed(
   workspaceId: string,
-  billing: { plan: Plan; subscriptionId: string | null },
+  billing: CustomerBilling,
 ): Promise<void> {
-  if (billing.plan === "FREE" || !billing.subscriptionId) return;
+  // A comp can sit on a refunded subscription that still has an id: only a
+  // plan Stripe itself grants counts.
+  if (billing.plan === "FREE" || billing.comped || !billing.subscriptionId) return;
   await prisma.workspace.updateMany({
     where: { id: workspaceId, subscribedAt: null },
     data: { subscribedAt: new Date() },

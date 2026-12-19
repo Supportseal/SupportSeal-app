@@ -157,6 +157,20 @@ describe("activation funnel: first paid subscription", () => {
     expect(await subscribedAt(workspace.id)).not.toBeNull();
   });
 
+  it("does not stamp a comped Workspace whose refunded subscription still has an id", async () => {
+    const workspace = await seedWorkspace("PRO", "cus_comp", "sub_old");
+    process.env.HOSTED_COMPED_PRO_WORKSPACE_IDS = workspace.id;
+    try {
+      stripe.customers.set("cus_comp", [{ id: "sub_new", status: "active" }]);
+      stripe.charges.set("cus_comp", [{ id: "ch_refund", refunded: true }]);
+      await syncCustomerBilling("cus_comp");
+      expect(await state(workspace.id)).toMatchObject({ plan: "PRO", stripeSubscriptionId: "sub_new" });
+      expect(await subscribedAt(workspace.id)).toBeNull();
+    } finally {
+      delete process.env.HOSTED_COMPED_PRO_WORKSPACE_IDS;
+    }
+  });
+
   it("does not stamp a sync that leaves the Workspace on Free", async () => {
     const workspace = await seedWorkspace("PRO", "cus_1", "sub_1");
     stripe.customers.set("cus_1", [{ id: "sub_1", status: "canceled" }]);

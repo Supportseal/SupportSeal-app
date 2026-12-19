@@ -98,7 +98,7 @@ deleted or a plan is cancelled:
 | widget first seen | `workspaces."widgetFirstSeenAt"` | first widget load from an allowed domain (`src/lib/install-signals.ts`); the dashboard's test page does not count |
 | first conversation | `workspaces."firstConversationAt"` | first Conversation from a customer through the widget, contact form or email (`allocateTicketNumber` in `src/lib/ticket.ts`, same transaction); the Admin's message from the onboarding test page does not count |
 | checkout started | `workspaces."checkoutStartedAt"` | first Stripe Checkout Session created from the dashboard |
-| subscribed | `workspaces."subscribedAt"` | first billing sync that writes a paid Stripe subscription; a comp has none, so it never counts |
+| subscribed | `workspaces."subscribedAt"` | first billing sync that writes a paid Stripe subscription; a plan that only a comp grants never counts |
 
 They are dates only, with no visitor, host or customer data, and never sent
 anywhere. Self-hosted installs record them too (they never reach checkout);
@@ -111,8 +111,12 @@ onboarding test message, which was not marked. Checkout and subscription
 dates start empty for them, and a Workspace that was already paying gets
 `subscribedAt` only at its next subscription change (an upgrade, or a
 resubscribe after cancelling), so time-to-step figures are only exact for
-Workspaces created after that migration: add
-`WHERE w."createdAt" >= '2026-12-19'` when measuring them.
+Workspaces created after that migration ran. To measure only those, add:
+
+```sql
+WHERE w."createdAt" >= (SELECT finished_at FROM _prisma_migrations
+                        WHERE migration_name = '20261219090000_workspace_activation_funnel')
+```
 
 Funnel by sign-up channel, Workspace creators only:
 

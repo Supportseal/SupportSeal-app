@@ -72,12 +72,18 @@ async function guard(request: NextRequest): Promise<GuardResult> {
     testToken: request.nextUrl.searchParams.get("testToken"),
     productId: product.id,
   };
-  const allowed = isWidgetOriginAllowed({
-    ...origin,
-    productDomains: product.domains,
-    hostParam,
-    serviceIsProduction: process.env.NODE_ENV === "production",
-  });
+  // One verdict for both the gate and the funnel, so a token that expires
+  // mid-request cannot admit a test message and then count it as a customer's.
+  const fromTestPage = isWidgetTestPageRequest(origin);
+  const allowed =
+    fromTestPage ||
+    isWidgetOriginAllowed({
+      productDomains: product.domains,
+      hostParam,
+      referer: origin.referer,
+      serviceOrigin: origin.serviceOrigin,
+      serviceIsProduction: process.env.NODE_ENV === "production",
+    });
   if (!allowed) return { error: NextResponse.json({ error: "origin_not_allowed" }, { status: 403 }) };
 
   const token = visitorTokenFromRequest(request, product.id);
@@ -87,7 +93,7 @@ async function guard(request: NextRequest): Promise<GuardResult> {
   }
   if (!visitor) return { error: NextResponse.json({ error: "no_session" }, { status: 401 }) };
 
-  return { product, visitor, fromTestPage: isWidgetTestPageRequest(origin) };
+  return { product, visitor, fromTestPage };
 }
 
 export async function POST(request: NextRequest) {

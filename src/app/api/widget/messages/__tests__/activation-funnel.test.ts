@@ -1,8 +1,10 @@
 import { NextRequest } from "next/server";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
+import { GET as configGET } from "@/app/api/widget/config/route";
 import { POST as messagesPOST } from "@/app/api/widget/messages/route";
 import { POST as sessionPOST } from "@/app/api/widget/session/route";
+import { recordHostSignal } from "@/lib/install-signals";
 import { issueWidgetTestToken } from "@/lib/onboarding";
 import { createProduct } from "@/lib/products";
 import { startTestDb, stopTestDb, type TestDb } from "@/test/integration-db";
@@ -32,6 +34,7 @@ afterAll(async () => {
 });
 
 beforeEach(async () => {
+  await db.prisma.widgetHostSignal.deleteMany();
   await db.prisma.chatVisitor.deleteMany();
   await db.prisma.message.deleteMany();
   await db.prisma.conversation.deleteMany();
@@ -103,5 +106,28 @@ describe("first Conversation stamp from the widget", () => {
       "Hello",
     );
     expect(await firstConversationAt()).not.toBeNull();
+  });
+});
+
+describe("widget first seen from the test page", () => {
+  it("records no install signal for the test page, even when the Product covers the service host", async () => {
+    await db.prisma.productDomain.create({ data: { productId, domain: "localhost" } });
+    const { token: testToken } = issueWidgetTestToken(productId);
+    const url = new URL(`${SERVICE}/api/widget/config?key=${key}&host=${encodeURIComponent(SERVICE)}`);
+    url.searchParams.set("testToken", testToken);
+    const response = await configGET(
+      new NextRequest(url, {
+        headers: { "x-forwarded-for": freshIp(), referer: `${SERVICE}/widget-preview`, host: "localhost:3000" },
+      }),
+    );
+    expect(response.status).toBe(200);
+    // The signal write runs after the response; give it a moment, then
+    // prove the pipeline itself works with a real host.
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    expect(await db.prisma.widgetHostSignal.count({ where: { productId } })).toBe(0);
+    expect(
+      (await db.prisma.workspace.findUniqueOrThrow({ where: { id: workspaceId } })).widgetFirstSeenAt,
+    ).toBeNull();
+    expect(await recordHostSignal(productId, { host: "app.pmtoolkit.dev", outcome: "LOADED" })).toBe("written");
   });
 });
