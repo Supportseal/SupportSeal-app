@@ -103,6 +103,10 @@ describe("POST /api/billing/checkout double-subscribe guard", () => {
     // the session is persisted so a lost webhook can still be resolved
     const workspace = await db.prisma.workspace.findFirstOrThrow();
     expect(workspace.stripeCheckoutSessionId).toBe("cs_1");
+    // activation funnel: the first checkout is stamped, a second keeps it
+    expect(workspace.checkoutStartedAt).not.toBeNull();
+    expect((await checkout()).status).toBe(200);
+    expect((await db.prisma.workspace.findFirstOrThrow()).checkoutStartedAt).toEqual(workspace.checkoutStartedAt);
   });
 
   it("blocks a second purchase when the first checkout paid but its webhook was lost", async () => {

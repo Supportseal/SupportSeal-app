@@ -50,11 +50,19 @@ export function isTicketNumberCollision(error: unknown): boolean {
 export async function allocateTicketNumber(
   tx: Pick<Prisma.TransactionClient, "workspace">,
   workspaceId: string,
+  options: { firstConversation?: boolean } = {},
 ): Promise<number> {
-  const { nextTicketNumber } = await tx.workspace.update({
+  const { nextTicketNumber, firstConversationAt } = await tx.workspace.update({
     where: { id: workspaceId },
     data: { nextTicketNumber: { increment: 1 } },
-    select: { nextTicketNumber: true },
+    select: { nextTicketNumber: true, firstConversationAt: true },
   });
+  // Activation funnel (docs/analytics.md): every Conversation is created
+  // through here, so the first customer one stamps the Workspace (callers
+  // pass firstConversation: false for the hosted test page). Same
+  // transaction and row lock, so it rolls back with the Conversation.
+  if (!firstConversationAt && options.firstConversation !== false) {
+    await tx.workspace.update({ where: { id: workspaceId }, data: { firstConversationAt: new Date() } });
+  }
   return nextTicketNumber - 1;
 }

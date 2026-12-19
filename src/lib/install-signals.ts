@@ -205,6 +205,14 @@ export async function recordHostSignal(
       await tx.widgetHostSignal.create({ data: { ...key, lastSeenAt: now } });
     }
     if (signal.outcome === WidgetHostOutcome.LOADED) {
+      // Activation funnel (docs/analytics.md): the first load from an allowed
+      // host. The test page never gets here (classifyConfigRequest).
+      await tx.$executeRaw`
+        UPDATE workspaces SET "widgetFirstSeenAt" = ${now}
+        WHERE id = (SELECT "workspaceId" FROM products WHERE id = ${productId})
+          AND "widgetFirstSeenAt" IS NULL`;
+    }
+    if (signal.outcome === WidgetHostOutcome.LOADED) {
       // The host is evidently allowed now; an old refusal is stale.
       await tx.widgetHostSignal.deleteMany({
         where: { productId, host: signal.host, outcome: WidgetHostOutcome.REJECTED },

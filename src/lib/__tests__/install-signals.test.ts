@@ -168,6 +168,26 @@ const rows = (productId = productA.id) =>
   db.prisma.widgetHostSignal.findMany({ where: { productId }, orderBy: { host: "asc" } });
 
 describe("recordHostSignal", () => {
+  it("stamps the Workspace's first widget load once, never for a refusal (activation funnel)", async () => {
+    const first = async () =>
+      (await db.prisma.workspace.findUniqueOrThrow({ where: { id: ctxA.workspace.id } })).widgetFirstSeenAt;
+    const t0 = new Date("2026-10-21T10:00:00Z");
+    await recordHostSignal(productA.id, { host: "evil.example.net", outcome: REJECTED }, t0);
+    expect(await first()).toBeNull();
+
+    const t1 = new Date(t0.getTime() + 60_000);
+    await recordHostSignal(productA.id, { host: "shop.example.com", outcome: LOADED }, t1);
+    expect((await first())?.getTime()).toBe(t1.getTime());
+
+    const later = new Date(t1.getTime() + HOST_SIGNAL_WRITE_INTERVAL_MS + 1);
+    await recordHostSignal(productA.id, { host: "shop.example.com", outcome: LOADED }, later);
+    expect((await first())?.getTime()).toBe(t1.getTime());
+    // Another Workspace is untouched.
+    expect(
+      (await db.prisma.workspace.findUniqueOrThrow({ where: { id: ctxB.workspace.id } })).widgetFirstSeenAt,
+    ).toBeNull();
+  });
+
   it("upserts idempotently: repeats inside the hour do not write", async () => {
     const t0 = new Date("2026-10-21T10:00:00Z");
     expect(await recordHostSignal(productA.id, { host: "shop.example.com", outcome: LOADED }, t0)).toBe("written");

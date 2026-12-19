@@ -2,7 +2,13 @@ import { NextResponse, type NextRequest } from "next/server";
 
 import { noteWidgetConfigRequest } from "@/lib/install-signals";
 import { isServicePaused } from "@/lib/service-pause";
-import { getAvailabilityForProduct, isWidgetOriginAllowed, loadWidgetProduct, serviceOriginFrom } from "@/lib/widget";
+import {
+  getAvailabilityForProduct,
+  isWidgetOriginAllowed,
+  isWidgetTestPageRequest,
+  loadWidgetProduct,
+  serviceOriginFrom,
+} from "@/lib/widget";
 
 export const dynamic = "force-dynamic";
 
@@ -23,18 +29,22 @@ export async function GET(request: NextRequest) {
   const referer = request.headers.get("referer");
   const serviceOrigin = serviceOriginFrom(request.headers, request.nextUrl.origin);
   const serviceIsProduction = process.env.NODE_ENV === "production";
-  const allowed = isWidgetOriginAllowed({
-    productDomains: product.domains,
-    hostParam,
-    referer,
-    serviceOrigin,
-    serviceIsProduction,
-    testToken: request.nextUrl.searchParams.get("testToken"),
-    productId: product.id,
-  });
+  const testToken = request.nextUrl.searchParams.get("testToken");
+  const fromTestPage = isWidgetTestPageRequest({ testToken, productId: product.id, referer, serviceOrigin });
+  const allowed =
+    fromTestPage ||
+    isWidgetOriginAllowed({
+      productDomains: product.domains,
+      hostParam,
+      referer,
+      serviceOrigin,
+      serviceIsProduction,
+    });
   // Installation panel (issue #192). Only reached for a real, unarchived
   // key; synchronous and DB-free here, the write runs after the response.
-  noteWidgetConfigRequest({
+  // The hosted test page is not an install, even when the Product's domains
+  // happen to cover the service host (e.g. the dashboard's own widget).
+  if (!fromTestPage) noteWidgetConfigRequest({
     productId: product.id,
     productDomains: product.domains,
     hostParam,
