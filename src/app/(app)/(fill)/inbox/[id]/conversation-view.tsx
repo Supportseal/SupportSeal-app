@@ -686,8 +686,9 @@ export function ConversationView({
         ) : null}
         {failedDeliveryCount > 0 ? (
           <p className="border-b border-border bg-danger-label px-4 py-2 text-sm text-danger">
-            {failedDeliveryCount} email {failedDeliveryCount === 1 ? "reply" : "replies"} could not be
-            delivered — the thread is still here; retry from your mail provider or reply again.
+            {failedDeliveryCount} email {failedDeliveryCount === 1 ? "reply" : "replies"} failed or could
+            not be confirmed as delivered. Check your mail provider&apos;s log before you reply again, so the
+            customer does not get it twice.
           </p>
         ) : null}
         <div

@@ -4,6 +4,7 @@ import { invalidCursor, MAX_CURSOR_LENGTH, parseQuery } from "@/lib/api/query";
 import { NOT_FOUND_MESSAGE, v1Route } from "@/lib/api/v1-route";
 import { ATTACHMENT_UNAVAILABLE_MESSAGE, addAgentMessage } from "@/lib/conversations";
 import { messageBody, messageListQuery, serializeMessage, type DeliveryState } from "@/lib/conversation-api";
+import { outboundDeliveryState } from "@/lib/email/delivery";
 import { deliverAgentReplyIfRouted } from "@/lib/email/routing";
 import { parseBody } from "@/lib/product-api";
 import { SERVICE_PAUSED_CODE } from "@/lib/service-pause";
@@ -77,14 +78,15 @@ export const GET = v1Route<{ conversationId: string }>(
     const replies = page.filter((row) => row.kind === "AGENT").map((row) => row.id);
     const ledger =
       replies.length > 0
-        ? await db.emailDelivery.findMany({ where: { agentMessageId: { in: replies } }, select: { agentMessageId: true, status: true } })
+        ? await db.emailDelivery.findMany({ where: { agentMessageId: { in: replies } }, select: { agentMessageId: true, status: true, createdAt: true } })
         : [];
+    const now = new Date();
     const states = new Map(
       ledger.flatMap((row): [string, DeliveryState][] => {
         if (row.agentMessageId === null) return [];
         // An agentMessageId row is outbound: SENT reached the customer, FAILED
-        // did not; the inbound statuses cannot appear on one.
-        return [[row.agentMessageId, row.status === "SENT" ? "sent" : row.status === "FAILED" ? "failed" : "not_applicable"]];
+        // did not, PENDING is still undecided (`queued`) until it goes stale.
+        return [[row.agentMessageId, outboundDeliveryState(row, now)]];
       }),
     );
 

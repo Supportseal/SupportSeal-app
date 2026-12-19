@@ -9,6 +9,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import { armAgentAlertTimer, sweepAgentAlertsLazily } from "@/lib/agent-alerts";
 import { armEscalationTimer, sweepEscalationsLazily } from "@/lib/escalation";
 import { MAX_TAG_NAME_LENGTH } from "@/lib/conversation-api";
+import { failedOutboundWhere } from "@/lib/email/delivery";
 import { prisma } from "@/lib/prisma";
 import { allocateTicketNumber, formatTicketRef, parseTicketSearch } from "@/lib/ticket";
 import { isServicePaused, REPLIES_PAUSED_MESSAGE } from "@/lib/service-pause";
@@ -827,7 +828,7 @@ export async function getConversationDetail(input: {
 /** Failed outbound deliveries for a conversation (FR-EMAIL-03 visibility). */
 export async function countFailedOutboundDeliveries(conversationId: string): Promise<number> {
   return prisma.emailDelivery.count({
-    where: { conversationId, direction: "OUTBOUND", status: "FAILED" },
+    where: { conversationId, ...failedOutboundWhere() },
   });
 }
 

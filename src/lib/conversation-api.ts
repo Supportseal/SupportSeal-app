@@ -35,7 +35,10 @@ export const conversationPatchBody = z
     message: "Send at least one of: status, addTags (non-empty), removeTags (non-empty).",
   });
 
-/** How a reply reached the customer; `queued` is reserved for asynchronous delivery. */
+/**
+ * How a reply reached the customer. `queued`: an emailed reply with no recorded
+ * outcome yet; it reads as `failed` once 10 minutes pass without one.
+ */
 export type DeliveryState = "queued" | "sent" | "failed" | "not_applicable";
 
 type MessageRow = {

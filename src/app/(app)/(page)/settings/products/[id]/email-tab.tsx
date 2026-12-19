@@ -200,8 +200,8 @@ export function EmailTab({
 
       {failedReplies > 0 ? (
         <p className="rounded-md border border-danger bg-danger-label px-3 py-2 text-sm text-body">
-          {failedReplies} {failedReplies === 1 ? "reply" : "replies"} failed to
-          deliver in the last 30 days.{" "}
+          {failedReplies} {failedReplies === 1 ? "reply" : "replies"} failed or
+          could not be confirmed as delivered in the last 30 days.{" "}
           <Link href="/inbox" className="font-medium underline">
             Check the inbox
           </Link>{" "}
