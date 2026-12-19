@@ -550,7 +550,10 @@ Each Message is the same shape the `POST` in step 6 returns: `kind` is
 (`customer`, `user` for a dashboard agent, `token` for something written
 through this API). `delivery.state` comes from the Workspace's delivery
 ledger: an emailed reply reads `sent`, or `failed` when the email could not
-be sent; everything else — a chat-only reply, a note, a customer message —
+be sent. While an emailed reply has no recorded outcome yet it reads
+`queued`; after 10 minutes without one it reads `failed`, because the outcome
+was never confirmed. The customer may still have that email, so check your
+mail provider's log before sending the reply again. Everything else — a chat-only reply, a note, a customer message —
 reads `not_applicable`.
 
 A thread cursor works only for that Conversation: it is signed over the

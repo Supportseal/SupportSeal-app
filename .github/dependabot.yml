@@ -11,6 +11,11 @@ updates:
     ignore:
       - dependency-name: "typescript"
         versions: [">=7.0.0"]
+      # PGlite 0.6 is PostgreSQL 19 and cannot open the PostgreSQL 18 data
+      # directories that `npm run db:dev` keeps in .dev-data/. Upgrade it
+      # by hand with a plan for existing local databases.
+      - dependency-name: "@electric-sql/pglite"
+        versions: [">=0.6.0"]
   - package-ecosystem: "docker"
     directory: "/"
     schedule:

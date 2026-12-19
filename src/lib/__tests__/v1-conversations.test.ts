@@ -936,6 +936,21 @@ describe("GET /api/v1/conversations/{id}/messages", () => {
     expect(body.nextCursor).toBeNull();
   });
 
+  it("reads an emailed reply with no recorded outcome as queued, then failed once stale (issue #103)", async () => {
+    const replyId = (await db.prisma.message.findFirstOrThrow({ where: { conversationId: threadId, kind: "AGENT" }, orderBy: { createdAt: "desc" } })).id;
+    const original = await db.prisma.emailDelivery.findUniqueOrThrow({ where: { agentMessageId: replyId } });
+    const stateOf = async () =>
+      (await (await messages(readOnly, threadId)).json()).items.find((m: { id: string }) => m.id === replyId).delivery.state;
+    try {
+      await db.prisma.emailDelivery.update({ where: { id: original.id }, data: { status: "PENDING", createdAt: new Date() } });
+      expect(await stateOf()).toBe("queued");
+      await db.prisma.emailDelivery.update({ where: { id: original.id }, data: { createdAt: new Date(Date.now() - 11 * 60 * 1000) } });
+      expect(await stateOf()).toBe("failed");
+    } finally {
+      await db.prisma.emailDelivery.update({ where: { id: original.id }, data: { status: original.status, createdAt: original.createdAt } });
+    }
+  });
+
   it("pages with cursors bound to this Conversation and ends on a null nextCursor", async () => {
     let cursor: string | null = null;
     const seen: string[] = [];
