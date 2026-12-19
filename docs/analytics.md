@@ -104,7 +104,7 @@ They are dates only, with no visitor, host or customer data, and never sent
 anywhere. Self-hosted installs record them too (they never reach checkout);
 nothing reads them except a query like the one below. Workspaces that
 existed before the columns were added (migration
-`20261218090000_workspace_activation_funnel`) were backfilled from their
+`20261219090000_workspace_activation_funnel`) were backfilled from their
 earliest stored Conversation and oldest loaded-host signal. Both can be later
 than the real first event, and the Conversation backfill can be an old
 onboarding test message, which was not marked. Checkout and subscription
@@ -112,7 +112,7 @@ dates start empty for them, and a Workspace that was already paying gets
 `subscribedAt` only at its next subscription change (an upgrade, or a
 resubscribe after cancelling), so time-to-step figures are only exact for
 Workspaces created after that migration: add
-`WHERE w."createdAt" >= '2026-12-18'` when measuring them.
+`WHERE w."createdAt" >= '2026-12-19'` when measuring them.
 
 Funnel by sign-up channel, Workspace creators only:
 
