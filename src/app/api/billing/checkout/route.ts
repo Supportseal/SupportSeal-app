@@ -99,5 +99,18 @@ export async function POST(request: NextRequest) {
     where: { id: membership.workspaceId },
     data: { stripeCheckoutSessionId: session.id },
   });
+  // Activation funnel (docs/analytics.md): the first checkout only.
+  // Best-effort: a failed analytics write must not withhold the checkout URL.
+  try {
+    await prisma.workspace.updateMany({
+      where: { id: membership.workspaceId, checkoutStartedAt: null },
+      data: { checkoutStartedAt: new Date() },
+    });
+  } catch (error) {
+    console.error("[billing] checkout milestone not recorded", {
+      workspaceId: membership.workspaceId,
+      error: error instanceof Error ? error.message : "unknown error",
+    });
+  }
   return NextResponse.json({ url: session.url });
 }

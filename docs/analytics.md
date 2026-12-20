@@ -84,6 +84,61 @@ the sign-up events above), and a self-hosted install neither asks nor stores
 anything. Read them with SQL:
 `SELECT "signupSource", "signupRef", count(*) FROM users GROUP BY 1, 2`.
 
+## Activation funnel (stored on the Workspace)
+
+Umami stops at the setup wizard. The later steps the issue asked for are
+dates on the Workspace, each set the first time it happens and never moved
+or cleared, so one query answers the funnel even after Conversations are
+deleted or a plan is cancelled:
+
+| Step | Column | Set when |
+| --- | --- | --- |
+| signed up | `users."createdAt"` (Workspace creator) | account created |
+| Workspace created | `workspaces."createdAt"` | setup wizard's first step |
+| widget first seen | `workspaces."widgetFirstSeenAt"` | first widget load from an allowed domain (`src/lib/install-signals.ts`); the dashboard's test page does not count |
+| first conversation | `workspaces."firstConversationAt"` | first Conversation from a customer through the widget, contact form or email (`allocateTicketNumber` in `src/lib/ticket.ts`, same transaction); the Admin's message from the onboarding test page does not count |
+| checkout started | `workspaces."checkoutStartedAt"` | first Stripe Checkout Session created from the dashboard |
+| subscribed | `workspaces."subscribedAt"` | first billing sync that writes a paid Stripe subscription; a plan that only a comp grants never counts |
+
+They are dates only, with no visitor, host or customer data, and never sent
+anywhere. Self-hosted installs record them too (they never reach checkout);
+nothing reads them except a query like the one below. Workspaces that
+existed before the columns were added (migration
+`20261219090000_workspace_activation_funnel`) were backfilled from their
+earliest stored Conversation and oldest loaded-host signal. Both can be later
+than the real first event, and the Conversation backfill can be an old
+onboarding test message, which was not marked. Checkout and subscription
+dates start empty for them, and a Workspace that was already paying gets
+`subscribedAt` only at its next subscription change (an upgrade, or a
+resubscribe after cancelling), so time-to-step figures are only exact for
+Workspaces created after that migration ran. To measure only those, add:
+
+```sql
+WHERE w."createdAt" >= (SELECT finished_at FROM _prisma_migrations
+                        WHERE migration_name = '20261219090000_workspace_activation_funnel')
+```
+
+Funnel by sign-up channel, Workspace creators only:
+
+```sql
+SELECT coalesce(u."signupRef", '(none)') AS ref,
+       count(*)                           AS workspaces,
+       count(w."widgetFirstSeenAt")       AS widget_seen,
+       count(w."firstConversationAt")     AS first_conversation,
+       count(w."checkoutStartedAt")       AS checkout_started,
+       count(w."subscribedAt")            AS subscribed
+FROM workspaces w
+JOIN LATERAL (
+  SELECT m."userId" FROM memberships m
+  WHERE m."workspaceId" = w.id ORDER BY m."createdAt" LIMIT 1
+) owner ON true
+JOIN users u ON u.id = owner."userId"
+GROUP BY 1 ORDER BY 2 DESC;
+```
+
+Swap the `count`s for `percentile_cont(0.5) WITHIN GROUP (ORDER BY
+w."firstConversationAt" - w."createdAt")` and the like for time to each step.
+
 ## Reading the funnel
 
 In Umami, build a funnel on the website: `/register` →
@@ -94,7 +149,7 @@ sight; started but not submitted means the form puts people off; submitted
 but not completed means sign-up errors (see `signup_failed` reasons).
 
 The database stays the source of truth for completed sign-ups (`User.createdAt`)
-and for anything past onboarding.
+and for anything past onboarding (see the activation funnel above).
 
 ## Adding an event
 

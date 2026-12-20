@@ -27,7 +27,13 @@ import {
  */
 
 type Plan = WorkspacePlanValue;
-type CustomerBilling = { plan: Plan; subscriptionId: string | null; workspaceId: string | null };
+type CustomerBilling = {
+  plan: Plan;
+  subscriptionId: string | null;
+  workspaceId: string | null;
+  /** Set by withComp when the plan comes from a comp, not from Stripe. */
+  comped?: boolean;
+};
 
 const RESYNC_CACHE_TTL_MS = 5 * 60 * 1000;
 const billingCache = new Map<string, { fetchedAt: number; billing: CustomerBilling }>();
@@ -101,7 +107,7 @@ function deriveBilling(
 
 /** A comped Workspace (src/lib/comped.ts) never drops below Pro. */
 function withComp(workspaceId: string, billing: CustomerBilling): CustomerBilling {
-  return billing.plan === "FREE" && isCompedWorkspace(workspaceId) ? { ...billing, plan: "PRO" } : billing;
+  return billing.plan === "FREE" && isCompedWorkspace(workspaceId) ? { ...billing, plan: "PRO", comped: true } : billing;
 }
 
 function matchesRow(
@@ -204,6 +210,7 @@ export async function reconcileWorkspacePlan(
   });
   // A webhook may have synced during the write; never leave a pre-webhook
   // status cached.
+  if (written.count > 0) await stampSubscribed(workspace.id, billing);
   if (epoch !== webhookEpoch || written.count === 0) billingCache.delete(customerId);
   if (written.count === 0) {
     return (await prisma.workspace.findUniqueOrThrow({ where: { id: workspace.id }, select: { plan: true } })).plan;
@@ -311,7 +318,10 @@ async function syncFromStripe(customerId: string): Promise<string | null> {
         where: { id: linked.id, plan: linked.plan, stripeSubscriptionId: linked.stripeSubscriptionId },
         data: state,
       });
-      if (written.count > 0) return linked.id;
+      if (written.count > 0) {
+        await stampSubscribed(linked.id, billing);
+        return linked.id;
+      }
       continue;
     }
     // Only a customer with an entitling subscription is worth linking: a
@@ -322,7 +332,10 @@ async function syncFromStripe(customerId: string): Promise<string | null> {
       where: { id: billing.workspaceId, stripeCustomerId: null },
       data: { ...state, stripeCustomerId: customerId, stripeCheckoutSessionId: null },
     });
-    if (claimed.count > 0) return billing.workspaceId;
+    if (claimed.count > 0) {
+      await stampSubscribed(billing.workspaceId, billing);
+      return billing.workspaceId;
+    }
 
     // Lost a race to link this customer: go around and update the linked row.
     // Otherwise the Workspace is gone or linked to another customer: give up.
@@ -330,6 +343,25 @@ async function syncFromStripe(customerId: string): Promise<string | null> {
     if (!raced) return null;
   }
   throw new Error("Stripe subscription sync contended; retrying via Stripe redelivery");
+}
+
+/**
+ * Activation funnel (docs/analytics.md): the first time a sync wrote a paid
+ * Stripe subscription. A plan that only a comp grants never counts, even
+ * when a refunded subscription id is still attached.
+ * Called after a plan write; set once, never moved.
+ */
+async function stampSubscribed(
+  workspaceId: string,
+  billing: CustomerBilling,
+): Promise<void> {
+  // A comp can sit on a refunded subscription that still has an id: only a
+  // plan Stripe itself grants counts.
+  if (billing.plan === "FREE" || billing.comped || !billing.subscriptionId) return;
+  await prisma.workspace.updateMany({
+    where: { id: workspaceId, subscribedAt: null },
+    data: { subscribedAt: new Date() },
+  });
 }
 
 /**
