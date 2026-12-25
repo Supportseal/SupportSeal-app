@@ -100,6 +100,57 @@ describe("UI copy says what things do (no reassurance about what stays or is lef
   });
 });
 
+describe("design rules a check can see", () => {
+  const isTsx = (file: string) => file.endsWith(".tsx") && !/__tests__|\.test\.tsx$/.test(file);
+
+  /** Every string and JSX text in the file, comments excluded. */
+  function literals(file: string): { value: string; line: number }[] {
+    const source = ts.createSourceFile(file, fs.readFileSync(file, "utf8"), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+    const found: { value: string; line: number }[] = [];
+    const visit = (node: ts.Node) => {
+      if (ts.isStringLiteralLike(node) || ts.isJsxText(node) || ts.isTemplateLiteralToken(node)) {
+        found.push({
+          value: node.getText(source),
+          line: source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1,
+        });
+      }
+      ts.forEachChild(node, visit);
+    };
+    visit(source);
+    return found;
+  }
+
+  const RULES: { rule: string; pattern: RegExp }[] = [
+    { rule: "no all caps labels", pattern: /(^|[\s"'`])uppercase(?=[\s"'`]|$)/ },
+    { rule: "no words joined with a middle dot", pattern: /(^|\s)·(\s|$)|&middot;/ },
+    { rule: "no colored left border as an accent", pattern: /\bborder-[sl]-(2|4|8|\[)/ },
+    { rule: "no gradients", pattern: /\bbg-(linear|radial|gradient)-|\b(linear|radial)-gradient\(/ },
+    { rule: "no sparkles icon", pattern: /IconSparkles/ },
+  ];
+
+  it.each(RULES)("$rule", ({ pattern }) => {
+    const offenders = walk(path.join(ROOT, "src"), isTsx).flatMap((file) =>
+      literals(file)
+        .filter(({ value }) => pattern.test(value))
+        .map(({ line }) => `${rel(file)}:${line}`),
+    );
+    expect(offenders).toEqual([]);
+  });
+
+  it("every shared component is used", () => {
+    // Mirrored on the marketing site, which has not dropped it yet.
+    const ALLOWED = new Set(["src/components/ui/timeline.tsx"]);
+    const sources = walk(path.join(ROOT, "src"), (f) => /\.tsx?$/.test(f) && !/__tests__|\.test\./.test(f)).map(
+      (file) => ({ file, text: fs.readFileSync(file, "utf8") }),
+    );
+    const unused = walk(path.join(ROOT, "src/components"), isTsx).filter((component) => {
+      const name = path.basename(component, ".tsx");
+      return !sources.some(({ file, text }) => file !== component && new RegExp(`/${name}["']`).test(text));
+    });
+    expect(unused.map(rel).filter((file) => !ALLOWED.has(file)), "Delete it, or use it").toEqual([]);
+  });
+});
+
 describe("no marketing pages in the app (AGENTS.md: marketing lives in supportseal-marketing)", () => {
   const MARKETING_SEGMENTS = new Set([
     "pricing", "features", "open-source", "privacy", "terms", "legal", "blog",

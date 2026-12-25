@@ -43,12 +43,3 @@ export function menuSections(
   });
   return sections;
 }
-
-export const searchablePages = [
-  { label: "Inbox", href: "/inbox" },
-  { label: "Contacts", href: "/contacts" },
-  { label: "Saved replies", href: "/saved-replies" },
-  { label: "Products", href: "/settings/products" },
-  { label: "Team", href: "/settings/team" },
-  { label: "Docs", href: "/docs" },
-];

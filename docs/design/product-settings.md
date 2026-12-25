@@ -19,8 +19,7 @@ create form (`onboarding.md`).
 ## Layout
 
 Settings pages use the shell's `page` mode: document scroll, content
-`max-w-5xl`, `PageHeader` (`components/ui/page-header.tsx`) with a
-breadcrumb.
+`max-w-4xl`.
 
 ### Products list (`/settings/products`)
 
@@ -39,7 +38,7 @@ sidebar and the setup checklist link. On create, go to the product.
 ### Product detail (`/settings/products/<id>`)
 
 Header: `ProductMark` (md), name, "Archived" badge if relevant, and
-breadcrumb Settings / Products / {name}. Below, tabs (`components/ui/tabs.tsx`
+breadcrumb Settings / Products / {name}. Below, tabs (`page.tsx`
 with the `underline` variant added for the inbox; keep Radix semantics) that
 sync to the URL (`?tab=`):
 
@@ -81,7 +80,7 @@ layouts/sticky/page.tsx`). Leaving with unsaved changes prompts a confirm
   plus `CopyButton`. The note "This key is public. It only works on your
   allowed domains." (FR-CHAT-01).
 - **Public key**: read-only mono text with `CopyButton`.
-- **Allowed domains**: `TagInput` (`components/ui/tag-input.tsx`).
+- **Allowed domains**: a domain field with a removable chip per domain.
   This single list is both FR-PROD-01's "domains" and its "domain
   allowlist" (*default*). Entries normalise to hostnames; invalid entries
   are rejected inline. Matching is by exact hostname: `example.com` does
@@ -161,12 +160,7 @@ layouts/sticky/page.tsx`). Leaving with unsaved changes prompts a confirm
 
 | Need | Source | Notes |
 | --- | --- | --- |
-| Page header | `components/ui/page-header.tsx`, `components/ui/breadcrumb.tsx` | |
 | List card and danger zone | `components/ui/card.tsx` | `outline` + `danger` variant for danger zone |
-| Tabs | `components/ui/tabs.tsx` | `underline` variant |
-| Fields | `components/ui/input.tsx`, `components/ui/label.tsx`, `components/ui/form-field.tsx` | |
-| Colour swatches | `components/ui/radio-group.tsx` | Custom swatch items |
-| Domains | `components/ui/tag-input.tsx` | Hostname normalisation; remove-button aria-labels |
 | Localhost toggle | `components/ui/switch.tsx` | |
 | Confirmations | `components/ui/dialog.tsx` | Archive, delete (typed name), unsaved changes |
 | Status | `components/ui/badge.tsx`, `components/ui/alert.tsx` | |

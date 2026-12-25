@@ -154,10 +154,6 @@ admin for a new one."
 
 | Need | Source | Notes |
 | --- | --- | --- |
-| Step progress | `components/ui/form-wizard.tsx` (`FormWizard`, `WizardNav`) | Numbered, horizontal, `modern` |
-| Fields | `components/ui/input.tsx`, `components/ui/label.tsx`, `components/ui/form-field.tsx` (`Field`, `FieldHint`) | |
-| Colour swatches | `components/ui/radio-group.tsx` | Custom swatch rendering |
-| Domains | `components/ui/tag-input.tsx` | Add remove-button aria-labels; hostname normalisation |
 | Localhost toggle | `components/ui/switch.tsx` | |
 | Checklist | `components/ui/card.tsx`, `components/ui/progress.tsx`, `components/ui/button.tsx` | |
 | Success / errors | `components/ui/alert.tsx` | |

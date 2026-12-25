@@ -106,9 +106,7 @@ and pane frame are in `support-inbox.md`.
   and the button "Add note". This visual switch is the main protection
   against leaking notes, so keep it prominent.
 - **Text input**: plain `Textarea` (`components/ui/input.tsx` `Textarea`)
-  that auto-grows from 3 to ~12 lines, then scrolls. **Do not use
-  `components/ui/rich-editor.tsx`**: it relies on the deprecated
-  `document.execCommand` and `dangerouslySetInnerHTML`. V1 replies are plain
+  that auto-grows from 3 to ~12 lines, then scrolls. V1 replies are plain
   text with preserved line breaks; outbound email renders them as simple
   HTML server-side.
 - **Delivery line**: states where a reply goes, e.g. "Sends via chat" or
@@ -227,10 +225,8 @@ date is a tooltip on the ticket number, so there is no Details section.
 | Status badge / tags | `components/ui/badge.tsx` | `light` variant |
 | Status + overflow menus, split send | `components/ui/dropdown-menu.tsx`, `components/ui/button.tsx` | |
 | Composer | `components/ui/input.tsx` (`Textarea`) | Auto-grow; not `RichEditor` |
-| Mode toggle | `components/ui/tabs.tsx` | `underline` `sm` variant |
 | Saved replies palette | `saved-reply-palette.tsx` (shared filter + key handling) + Radix `Popover` for the Saved button | `cmdk` is not used: the `/` entry point keeps focus in the textarea, which cmdk cannot drive |
 | Upload progress | `components/ui/progress.tsx` | |
-| Tags | `components/ui/tag-input.tsx` | Add aria-labels |
 | Avatar | `components/ui/avatar.tsx` | |
 | Collapsible sections | `@radix-ui/react-collapsible` (see `components/forms/layout-blocks.tsx`) | |
 | Confirm delete | `components/ui/dialog.tsx` | |

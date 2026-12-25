@@ -141,7 +141,7 @@ Notes:
    `color-mix(in srgb, var(--vx-primary) 35%, transparent)` (or the matching
    status token). Grep for `115,103,240` and `#7367f0`; neither may remain.
 3. **Control borders**: `input.tsx`, `select.tsx`, `checkbox.tsx`,
-   `radio-group.tsx`, `tag-input.tsx`, `switch.tsx` (off track) use
+   `switch.tsx` (off track) use
    `border-border-strong`.
 4. **Fallbacks**: `lib/theme.ts` `FALLBACK` values mirror the new light
    tokens.

@@ -8,7 +8,7 @@ Status: design direction for the build thread. Grounded in [PRD](../PRD.md),
 - UI kit source: `src/components`, `src/styles/tokens.css`, `src/lib` and the
   `globals.css` token mapping. Paths below are relative to `src/`.
 - Stack it assumes: Next.js App Router, React 19, Tailwind v4 (CSS-first),
-  Radix primitives, Tabler icons, Plus Jakarta Sans, `next-themes`, `cmdk`, `sonner`.
+  Radix primitives, Tabler icons, Plus Jakarta Sans, `next-themes`, `sonner`.
 - Colour: only through `--vx-*` tokens (`styles/tokens.css`, dark values on
   `.dark`). Product colours are data, never tokens (see "Product identity").
 - Brand: SupportSeal, wax-seal red (mint green until 2026-12-06). `brand.md` defines the palette, the
@@ -31,7 +31,7 @@ sidebar (see `product-switcher.md`).
 
 ```
 ┌──────────────┬───────────────────────────────────────────────────┐
-│ Logo         │ Header: [menu] [Search… Ctrl K] [Live▾] [theme] [me]│
+│ Logo         │ Header: [menu]                   [Live▾] [theme] [me]│
 │ Product list │───────────────────────────────────────────────────│
 │ (switcher)   │ Banner slot (usage / connection / setup)          │
 │──────────────│───────────────────────────────────────────────────│
@@ -69,11 +69,9 @@ sidebar (see `product-switcher.md`).
   Add: availability control (below).
 - **Main** has two modes, chosen per route:
   - `page` (settings, onboarding checklist pages): scrolls with the
-    document, `px-4 lg:px-6 py-6`, content `max-w-5xl`, uses
-    `components/ui/page-header.tsx`.
+    document, `px-4 lg:px-6 py-6`, content `max-w-4xl`.
   - `fill` (inbox, conversation): `h-[calc(100dvh-var(--vx-header-height))]`
     with `overflow-hidden`; each pane scrolls independently. No footer.
-- Remove `components/layout/footer.tsx` from the authenticated shell.
 - Default route: `/` redirects to `/inbox`. There is no dashboard/analytics
   home page (no "giant empty dashboards").
 
@@ -102,14 +100,9 @@ plus the label "Live" (success) or "Away" (warning).
   and opens the hours page; Agents see "Live (auto)" or "Away (auto)".
 - There are no per-Product overrides.
 
-### Global search (Ctrl/Cmd+K)
+### Search
 
-Reuse `components/layout/search-command.tsx` (Radix `Dialog` + `cmdk`),
-extended with three groups: **Conversations** (server search, debounced
-~200ms, Workspace-scoped per FR-INBOX-01; each result shows the Product
-chip, contact label and matched snippet), **Products** (sets the inbox
-scope) and **Pages** (settings routes filtered by role). The header trigger
-text becomes "Search conversations…" with a `Ctrl K` / `⌘K` hint.
+The top bar has no search; conversations are searched from the inbox list.
 
 ### Banner slot
 
@@ -159,7 +152,6 @@ blocked).
 | Shell frame | `components/layout/app-shell.tsx`, `layout-provider.tsx` | Add `mode: "page" \| "fill"`; drop footer |
 | Sidebar | `components/layout/sidebar.tsx`, `config/menu.ts` | Replace menu; mobile drawer change below |
 | Header | `components/layout/header.tsx` | Flush variant; strip demo menus |
-| Search | `components/layout/search-command.tsx` | Add Conversations/Products groups |
 | Logo | `components/layout/logo.tsx` | SupportSeal mark; name from `siteConfig` |
 | Menus | `components/ui/dropdown-menu.tsx` | Availability, account |
 | Avatar | `components/ui/avatar.tsx` | Account menu (initials) |
@@ -213,7 +205,7 @@ line, primary action), `Kbd`, `ProductMark`, `ProductChip`.
 - Honour `prefers-reduced-motion`: disable sidebar width and drawer
   transitions.
 - Document keyboard shortcuts in a `?` help dialog. V1 shortcuts:
-  `Ctrl/⌘K` search, `/` focus inbox search, plus inbox/conversation keys
+  `/` focus inbox search, plus inbox/conversation keys
   from those docs.
 - Full WCAG AA hardening is V2. V1 must not ship primitives
   that are knowingly inaccessible.

@@ -84,8 +84,7 @@ INBOX
 
 The inbox list-pane title is a button: "All Products ▾" or the selected
 `ProductChip ▾`. It opens a `Popover` (new wrapper over
-`@radix-ui/react-popover`, already a theme dependency) containing a `cmdk`
-list styled like `components/layout/search-command.tsx`:
+`@radix-ui/react-popover`, already a theme dependency) containing a list:
 
 - A filter input "Find a Product" (auto-focused; shown when there are more
   than 5 Products).
@@ -96,12 +95,6 @@ list styled like `components/layout/search-command.tsx`:
 - Next to the title, a clear (×) button whenever a Product is selected:
   one click back to All Products.
 - On `< sm` the Popover renders as a bottom `Sheet` for thumb reach.
-
-### 3. Global search (Ctrl/⌘K)
-
-The command palette (`components/layout/search-command.tsx`) includes a
-**Products** group. Selecting a Product sets the inbox scope. Typing a
-Product name therefore gives a keyboard-only switch from anywhere.
 
 ### Keyboard
 
@@ -130,7 +123,6 @@ Product name therefore gives a keyboard-only switch from anywhere.
 | --- | --- | --- |
 | Sidebar slot and link styling | `components/layout/sidebar.tsx` (`NavLink` classes) | Softer active style (label, not solid) |
 | Collapsed tooltips | `components/ui/tooltip.tsx` | |
-| Dropdown list | `cmdk` (as in `components/layout/search-command.tsx`) + new `Popover` | |
 | Mobile sheet | new `Sheet` (Radix Dialog) | `< sm` |
 | Archived badge | `components/ui/badge.tsx` | |
 | Icons | `@tabler/icons-react` `IconStack2`, `IconPlus`, `IconX`, `IconChevronDown` | |
@@ -161,7 +153,7 @@ Product name therefore gives a keyboard-only switch from anywhere.
   has `aria-current="page"`. Each link's name includes the count: "Acme
   Analytics, 12 open".
 - The dropdown trigger has `aria-haspopup="listbox"` and
-  `aria-expanded`; cmdk provides combobox/listbox roles. Esc closes it and
+  `aria-expanded`. Esc closes it and
   returns focus to the trigger.
 - The clear (×) button: `aria-label="Show all Products"`.
 - `ProductMark` is `aria-hidden` wherever the name is also rendered; in

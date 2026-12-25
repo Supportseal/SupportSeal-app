@@ -130,9 +130,7 @@ export function DeveloperTab({ product }: { product: DeveloperProduct }) {
           {product.diagnosticsEnabled && product.diagnosticsEnabledBy ? (
             <p className="text-xs text-muted">
               Enabled by {product.diagnosticsEnabledBy.name} on{" "}
-              {format(product.diagnosticsEnabledBy.at, "d MMM yyyy")} · Values that look like
-              secrets, emails or tokens are removed before anything is stored, and snapshots are
-              kept for 30 days.
+              {format(product.diagnosticsEnabledBy.at, "d MMM yyyy")}.
             </p>
           ) : null}
 
@@ -165,7 +163,7 @@ export function DeveloperTab({ product }: { product: DeveloperProduct }) {
                 target="_blank"
                 rel="noopener"
               >
-                What&apos;s collected · What&apos;s never collected · Your disclosure duties
+                What diagnostics collects
               </a>
             )}
           </div>
