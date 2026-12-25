@@ -33,8 +33,8 @@ export function SavedRepliesTable({
           {replies.map((reply) => (
             <tr
               key={reply.id}
-              className={`relative border-b border-border align-top last:border-0 max-sm:block max-sm:space-y-1 max-sm:p-4 max-sm:pe-20 ${
-                isAdmin ? "hover:bg-hover" : ""
+              className={`relative border-b border-border align-top last:border-0 max-sm:block max-sm:space-y-1 max-sm:p-4 ${
+                isAdmin ? "hover:bg-hover max-sm:pe-20" : ""
               }`}
             >
               <td className="px-4 py-3 font-medium text-heading max-sm:block max-sm:p-0">
