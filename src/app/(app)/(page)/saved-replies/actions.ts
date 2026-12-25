@@ -25,13 +25,13 @@ export type SavedReplyInput = {
  */
 export async function saveSavedReplyAction(input: SavedReplyInput): Promise<{ error?: string }> {
   const ctx = await requireWorkspace("/saved-replies");
-  const id = input.id ? String(input.id) : null;
+  const id = input.id === undefined ? null : String(input.id);
   const fields = {
     name: String(input.name ?? ""),
     body: String(input.body ?? ""),
     productIds: Array.isArray(input.productIds) ? input.productIds.map(String) : [],
   };
-  const result = id
+  const result = id !== null
     ? await updateSavedReply({ ...fields, ctx, id })
     : await createSavedReply({ ...fields, ctx });
   revalidatePath("/saved-replies");

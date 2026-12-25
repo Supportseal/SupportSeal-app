@@ -96,6 +96,7 @@ function SavedReplyFields({
             id="name"
             name="name"
             defaultValue={reply?.name}
+            readOnly={saving}
             placeholder="Refund policy"
             required
             maxLength={SAVED_REPLY_NAME_MAX}
@@ -110,6 +111,7 @@ function SavedReplyFields({
             )}
             selected={productIds}
             onChange={setProductIds}
+            disabled={saving}
           />
         </div>
         <div>
@@ -119,6 +121,7 @@ function SavedReplyFields({
             name="body"
             rows={8}
             defaultValue={reply?.body}
+            readOnly={saving}
             required
             maxLength={SAVED_REPLY_BODY_MAX}
             className="w-full resize-none rounded-md border border-border-strong bg-surface p-2.5 text-sm text-heading placeholder:text-muted focus-visible:outline-2 focus-visible:outline-primary"

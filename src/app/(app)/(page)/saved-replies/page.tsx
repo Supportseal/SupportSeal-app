@@ -95,7 +95,7 @@ export default async function SavedRepliesPage({
           ) : null}
           {visible.length === 0 ? (
             <p className="rounded-lg border border-dashed border-border p-6 text-center text-sm text-muted">
-              No saved replies for this product.
+              {activeScope === "workspace" ? "No saved reply is in every product." : "No saved replies for this product."}
             </p>
           ) : (
             <SavedRepliesTable

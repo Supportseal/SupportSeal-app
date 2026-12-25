@@ -71,6 +71,11 @@ describe("saved reply actions", () => {
     expect(await db.prisma.savedReply.count({ where: { name: "Mine" } })).toBe(0);
   });
 
+  it("rejects an empty id instead of creating a reply", async () => {
+    expect((await saveSavedReplyAction({ ...fields, id: "" })).error).toBe("Saved reply not found.");
+    expect(await db.prisma.savedReply.count({ where: { name: "Mine" } })).toBe(0);
+  });
+
   it("treats an object id as text, never as a filter", async () => {
     await saveSavedReplyAction(fields);
     await saveSavedReplyAction({ ...fields, name: "Second" });
