@@ -21,7 +21,7 @@ lives in [AGENTS.md](AGENTS.md).
 ## Before you send a PR
 
 - `npm run verify:fast` must pass (lint + typecheck + tests); `npm run
-  verify` adds the build.
+  verify` swaps the typecheck for the build, which includes it.
 - Keep PRs small and described in terms of user-visible behavior.
 - Anything that changes direction or adds a dependency: open an issue
   first. Check [docs/adr/](docs/adr) and
