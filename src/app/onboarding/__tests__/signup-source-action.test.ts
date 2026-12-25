@@ -1,11 +1,11 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createTestUser, startTestDb, stopTestDb, type TestDb } from "@/test/integration-db";
-import { createProductAction } from "../actions";
+import { saveDomainsAction } from "../actions";
 
 /**
- * The Product step's form posts the "How did you find us?" answer along
- * with the first Product (src/lib/signup-source.ts). This pins the wiring:
+ * The Domain step's form posts the "How did you find us?" answer along
+ * with the domains (src/lib/signup-source.ts). This pins the wiring:
  * the field names the action reads are the ones the form sends.
  */
 
@@ -32,7 +32,6 @@ vi.mock("@/lib/workspace", async (importOriginal) => ({
 
 function form(fields: Record<string, string>): FormData {
   const data = new FormData();
-  data.set("primaryColor", "#2563eb");
   for (const [key, value] of Object.entries(fields)) data.set(key, value);
   return data;
 }
@@ -61,32 +60,36 @@ afterEach(() => {
 
 const storedUser = () => db.prisma.user.findUniqueOrThrow({ where: { id: current.userId } });
 
-describe("Product step action and the sign-up source", () => {
-  it("stores the answer and its detail, then creates the Product", async () => {
+describe("Domain step action and the sign-up source", () => {
+  beforeEach(async () => {
+    await db.prisma.product.create({
+      data: { workspaceId: current.workspaceId, name: "Acme Analytics", primaryColor: "#2563eb", widgetPublicKey: "pk_signup_source" },
+    });
+  });
+
+  it("stores the answer and its detail along with the domains", async () => {
     await expect(
-      createProductAction(
-        form({ name: "Acme Analytics", signupSource: "reddit", signupSourceDetail: "a thread on r/selfhosted" }),
+      saveDomainsAction(
+        form({ domains: "acme.io", signupSource: "reddit", signupSourceDetail: "a thread on r/selfhosted" }),
       ),
-    ).rejects.toThrow("REDIRECT:/onboarding/domain");
+    ).rejects.toThrow("REDIRECT:/onboarding/install");
     const user = await storedUser();
     expect(user.signupSource).toBe("reddit");
     expect(user.signupSourceDetail).toBe("a thread on r/selfhosted");
-    expect(await db.prisma.product.count({ where: { workspaceId: current.workspaceId } })).toBe(1);
+    expect(await db.prisma.productDomain.count()).toBe(1);
   });
 
-  it("creates the Product when the question is skipped", async () => {
-    await expect(createProductAction(form({ name: "Acme Analytics", signupSource: "" }))).rejects.toThrow(
-      "REDIRECT:/onboarding/domain",
+  it("continues when the question is skipped", async () => {
+    await expect(saveDomainsAction(form({ domains: "acme.io", signupSource: "" }))).rejects.toThrow(
+      "REDIRECT:/onboarding/install",
     );
     expect((await storedUser()).signupSource).toBeNull();
-    expect(await db.prisma.product.count({ where: { workspaceId: current.workspaceId } })).toBe(1);
   });
 
-  it("keeps the answer when the Product name is rejected", async () => {
-    await expect(createProductAction(form({ name: "", signupSource: "hn" }))).rejects.toThrow(
-      /REDIRECT:\/onboarding\/product\?error=/u,
+  it("keeps the answer when the domains are rejected", async () => {
+    await expect(saveDomainsAction(form({ domains: "not a host", signupSource: "hn" }))).rejects.toThrow(
+      "REDIRECT:/onboarding/domain?error=invalid",
     );
     expect((await storedUser()).signupSource).toBe("hn");
-    expect(await db.prisma.product.count({ where: { workspaceId: current.workspaceId } })).toBe(0);
   });
 });

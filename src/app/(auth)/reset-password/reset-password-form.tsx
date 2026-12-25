@@ -107,7 +107,6 @@ export function ResetPasswordForm() {
                 minLength={8}
                 required
               />
-              <p className="mt-1 text-xs text-muted">At least 8 characters.</p>
             </div>
             <div>
               <Label htmlFor="confirm">Confirm new password</Label>

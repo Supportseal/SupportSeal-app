@@ -1,6 +1,4 @@
-import Link from "next/link";
 import { UmamiScript } from "@/components/analytics/umami-script";
-import { brand } from "@/lib/brand";
 import { Logo } from "@/components/layout/logo";
 
 import { SignOutLink } from "./sign-out-link";
@@ -42,7 +40,7 @@ export function WizardShell({
                 >
                   {state === "done" ? "✓" : number}
                 </span>
-                <span className={`text-sm ${state === "current" ? "font-medium text-heading" : "sr-only text-muted sm:not-sr-only"}`}>
+                <span className={`text-sm ${state === "current" ? "text-heading" : "sr-only text-muted sm:not-sr-only"}`}>
                   {label}
                 </span>
                 {number < STEPS.length ? <span className="mx-1 hidden h-px w-6 bg-border sm:block" aria-hidden /> : null}
@@ -50,15 +48,10 @@ export function WizardShell({
             );
           })}
         </ol>
-        <h1 className="mb-1 text-2xl font-semibold text-heading">{heading}</h1>
-        <p className="mb-6 text-sm text-muted">
-          A few quick steps to your first {brand.name} conversation.
-        </p>
+        <h1 className="mb-6 text-2xl font-semibold text-heading">{heading}</h1>
         {children}
       </main>
       <UmamiScript />
     </div>
   );
 }
-
-export { Link };

@@ -49,15 +49,6 @@ export async function createProductAction(formData: FormData): Promise<void> {
     // Resume setup instead of adding a Product to that Workspace.
     redirect("/onboarding");
   }
-  // Optional "How did you find us?" answer (hosted only). Saved first so a
-  // rejected Product name does not lose it, and never in the way of setup.
-  await recordSignupSource({
-    userId: user.id,
-    source: formData.get("signupSource"),
-    detail: formData.get("signupSourceDetail"),
-  }).catch((error: unknown) => {
-    console.error(`failed to store the sign-up source for user ${user.id}:`, error);
-  });
   if (!membership) {
     // Check the Product fields first, so a refused Product leaves no
     // Workspace behind.
@@ -97,6 +88,16 @@ export async function saveDomainsAction(formData: FormData): Promise<void> {
   });
   if (!product) redirect("/onboarding/product");
 
+  // Optional "How did you find us?" answer (hosted only), never in the way of
+  // setup.
+  await recordSignupSource({
+    userId: ctx.user.id,
+    source: formData.get("signupSource"),
+    detail: formData.get("signupSourceDetail"),
+  }).catch((error: unknown) => {
+    console.error(`failed to store the sign-up source for user ${ctx.user.id}:`, error);
+  });
+
   const raw = String(formData.get("domains") ?? "");
   const allowLocalhost = String(formData.get("allowLocalhost") ?? "") === "on";
   const entries = raw
@@ -119,9 +120,5 @@ export async function saveDomainsAction(formData: FormData): Promise<void> {
   if (added === 0 && entries.length > 0) {
     redirect(`/onboarding/domain?error=invalid`);
   }
-  redirect("/onboarding/install");
-}
-
-export async function skipDomainsAction(): Promise<void> {
   redirect("/onboarding/install");
 }

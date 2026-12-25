@@ -42,7 +42,7 @@ test.describe.serial("product support email", () => {
     await expect(agentPage).toHaveURL(/\/onboarding\/product/u);
     await agentPage.locator("#workspaceName").fill(account.workspace);
     await agentPage.locator("#name").fill("Loop Desk");
-    await agentPage.getByRole("button", { name: "Continue" }).click();
+    await agentPage.getByRole("button", { name: "Create product" }).click();
     await expect(agentPage).toHaveURL(/\/onboarding\/domain/u);
     await agentPage.locator("#domain").fill("loop.desk.test");
     await agentPage.getByRole("button", { name: "Add", exact: true }).click();

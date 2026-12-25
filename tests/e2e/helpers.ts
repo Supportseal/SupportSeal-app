@@ -235,7 +235,7 @@ export async function onboardWorkspaceWithProduct(
   await page.locator("#workspaceName").fill(account.workspace);
 
   await page.locator("#name").fill(product.name);
-  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByRole("button", { name: "Create product" }).click();
   await expect(page).toHaveURL(/\/onboarding\/domain/u);
 
   await page.locator("#domain").fill(product.domain);

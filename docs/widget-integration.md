@@ -93,8 +93,7 @@ keep it mounted across route changes. `next/script` deduplicates the loader by
 re-mounts are harmless.
 
 Replace `WIDGET_SERVER_URL` with the origin from your install snippet (no
-trailing slash) and `WIDGET_KEY` with your Product's widget key. This is the
-same example shown in onboarding, where those values are filled in.
+trailing slash) and `WIDGET_KEY` with your Product's widget key.
 
 ```jsx
 "use client";

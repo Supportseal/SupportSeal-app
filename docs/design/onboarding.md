@@ -49,109 +49,59 @@ account starts on Free with no card; the pick is saved on the Workspace
 ### Setup wizard: steps 1–2 (`/onboarding`)
 
 A focused full-page layout **without** the sidebar: logo top-left, "Sign
-out" top-right, content `max-w-2xl` centred. Progress uses `FormWizard`
-(`components/ui/form-wizard.tsx`, `variant="numbered"`, `orientation=
-"horizontal"`, `modern`) with 3 steps: Product · Domain · Install
+out" top-right, content `max-w-2xl` centred. `WizardShell` shows 3 numbered steps: Product, Domain, Install
 (maintainer decision 2026-12-15: the separate Workspace and Mail steps were
-removed to shorten sign-up to first message). Step buttons navigate back only to completed steps; forward
-navigation is via the Continue button. Actions use `WizardNav` (Previous
-secondary label button; primary "Continue").
+removed to shorten sign-up to first message). Each step has one filled
+button.
 
-1. **Product**: two-column layout on `≥ md`. Submitting this step creates
-   the Workspace (when the account has none) and then the Product:
-   - Left: "Product name" (`Input`, e.g. "Acme Analytics"; hint "Customers
-     see this name in the chat widget and emails"). "Primary colour" as a
-     `RadioGroup` of 8 preset swatches (`components/ui/radio-group.tsx`,
-     custom swatch items, each with an accessible colour name). The presets
-     are the ones in `brand.md` (blue, violet, pink, green, teal, amber,
-     cyan, slate), chosen to stay clear of SupportSeal's own red;
-     blue `#2563EB` is preselected. Also a
-     "Custom" hex `Input` with a colour preview square. A contrast warning
-     appears if the colour is under 3:1 against white ("may be hard to see
-     on light pages"); it is advisory, not blocking. While the account has
-     no Workspace, a last field "Workspace name" is pre-filled with
-     "{First name}'s Workspace" (hint "Your team and all your Products live
-     here."; FR-ACC-01), so the default needs no typing. `/onboarding` with
-     no Workspace forwards here. A plan picked on the pricing page is saved
-     on the Workspace when this step creates it.
-   - Right: **live widget preview**: the real widget UI in preview mode
-     (static, no network) showing launcher and open panel in the chosen
-     colour and name, updating as the user types. Below `md` it collapses
-     under the fields as a launcher-only preview with an "Show panel" toggle.
-2. **Domain**: `TagInput` (`components/ui/tag-input.tsx`) for "Where will
-   the widget run?". Entries are normalised to hostnames (paste a full URL →
-   `app.example.com`). Hints: "Add each site that embeds the widget, e.g.
-   example.com and www.example.com as separate exact entries. Use
-   *.example.com for subdomains, but add example.com separately for the
-   root (apex). Saving allowed domains requires no DNS changes." (*Default:* one allowed-domains list, exact hostname
-   matches, with an explicit `*.` wildcard for subdomains that doesn't
-   cover the apex; see `product-settings.md`.) A `Switch` (`components/ui/switch.tsx`)
-   "Allow localhost for development" is on by default in onboarding
-   (FR-CHAT-01 explicit localhost path). A secondary "Skip for now, I'll
-   test on localhost" continues without a production domain; the checklist
-   keeps "Add your domain" open.
+1. **Product** ("Create your first product"): two columns on `≥ md`.
+   Submitting creates the workspace (when the account has none) and then the
+   product.
+   - Left: "Product name"; "Primary colour" as eight swatches and a custom
+     colour input in one row (names are tooltips and accessible labels; the
+     presets are the ones in `brand.md`, blue `#2563EB` preselected). A
+     colour under 3:1 against white shows a warning that does not block.
+     While the account has no workspace, "Workspace name" is pre-filled with
+     "{First name}'s workspace" (FR-ACC-01). `/onboarding` with no workspace
+     forwards here. A plan picked on the pricing page is saved on the
+     workspace when this step creates it.
+   - Right: a preview of the real widget (static, no network) that follows
+     the name and colour.
+   - Button: "Create product".
+2. **Domain** ("Where will the widget run?"): one "Allowed domains" field.
+   Entries are normalised to hostnames (a pasted URL becomes
+   `app.example.com`). The matching rule is in a tooltip: exact hostnames,
+   and `*.` covers subdomains but not the apex (see `product-settings.md`).
+   "Allow localhost for development" is ticked by default (FR-CHAT-01). The
+   list may be left empty; the Install step then warns. Hosted accounts also
+   get the optional "How did you find us?" question here
+   (`src/lib/signup-source.ts`).
 
-### Step 3: Install & test (still in the wizard)
+### Step 3: Install (still in the wizard)
 
-- **Snippet**: code block (`bg-surface-2 rounded-lg font-mono text-sm`,
-  horizontally scrollable) with the one-line script tag containing the
-  public key plus a `CopyButton` (idle "Copy" → "Copied"
-  2.5s; "Copy failed, select the text manually" on clipboard error;
-  healthprovider `SupportEmailCopyButton` pattern). Note under it: "This key
-  is public. It only works on the domains you allowed."
-- A collapsed **Next.js / React** disclosure shows the client-component
-  example from [the integration guide](../widget-integration.md), with the
-  installation URL and Product key filled in. It injects the script once and
-  queues optional identity before load; `user` must come from the integrating
-  app's signed-in user. Anonymous chat needs no user object or secret.
-- State the script server URL separately from the embedding site's origin:
-  the latter's hostname must be allowed. Hosted snippets use the dashboard
-  origin; legacy apex snippets still work. Link directly to **Product settings
-  → Widget** for the public key and **→ Email** for the support address.
-- Mail is not a wizard step. The step shows the generated support address
-  and says it needs no customer DNS changes; the optional public support
-  address and custom mail domain are set in Product settings → Email, and
-  the checklist's "Set up support email" item tracks it. `/onboarding/mail`
-  redirects to this step for old links. Chat does not wait for mail DNS.
-- Put the integration guide and self-hosting secret instructions in an
-  **Advanced** disclosure. Hosted users do not generate server secrets.
-  Self-hosters are told what `BETTER_AUTH_SECRET` means, how to generate it,
-  and where to configure it. Unavailable test-page copy directs users to test
-  from an allowed site without requiring knowledge of environment variables.
-- A collapsed "Have a contact form instead of a chat widget?" disclosure:
-  explains that the site's server can post submissions to
-  `POST /api/widget/form` with the Product's `fk_…` form key (no widget
-  needed) and links to Product settings → Developer → Contact-form
-  endpoint, where the key and a copyable `curl` example live (issue #154).
-- **Test it**, two options:
-  - "Open test page" (new tab): a SupportSeal-hosted page that embeds this
-    Product's widget, so users can test before deploying. *Default*
-    security model: the button requests a **signed, single-Product test
-    token** (Admin only, expires after 30 minutes). The page passes it to
-    the widget, and the service accepts the SupportSeal origin for that
-    Product **only** with a valid token. No allowlist entry is added, and the
-    token grants nothing beyond a normal visitor session. Test Conversations
-    are ordinary Conversations with an automatic "test" tag, and they count
-    for usage like any other.
-  - "I've added it to my site": a hint to open the site and send a chat.
-- **Waiting state**: a live card "Waiting for your first message…" with a
-  subtle pulsing dot, listening on the realtime stream for the first
-  Conversation of this Product (polling fallback every 5s). If no message
-  arrives within ~2 minutes, add a troubleshooting disclosure: domain not
-  allowed, localhost disabled, ad blockers, script placement.
-- **Success**: the card turns `success` ("First message received from
-  Visitor 4F2A") and shows the message text, with a primary button "Open it
-  in your inbox". This completes the wizard and marks "Send a test
-  message" done. Hosted, when a paid plan was picked before sign-up: the
-  card also says the Workspace is on Free until checkout and links
-  "Continue to {plan} checkout" (secondary button). The same offer shows
-  as a dismissible banner above dashboard pages for Admins once a first
-  Conversation exists, except on Settings → Billing, which makes the
-  offer next to the checkout buttons; a usage banner takes its place when
-  both apply. The offer ends when an Admin dismisses it or the Workspace
-  is on a paid plan (FR-USE-03).
-- "Skip for now" (text button) finishes the wizard and goes to the inbox
-  with the checklist open.
+- **Snippet**: the script tag with the widget key and a `CopyButton`, plus
+  one link to [the integration guide](../widget-integration.md) for
+  frameworks, script origins, contact forms and verified identity.
+- **No allowed domain yet**: `DomainAllowlistWarning` above the snippet.
+- **Waiting**: "Waiting for your first message." with "Open test page" (new
+  tab), the one filled button. The page polls for the product's first
+  conversation. The test page is a SupportSeal-hosted page that embeds the
+  widget. *Default* security model: the link carries a **signed,
+  single-product test token** (admin only, expires after 30 minutes), and
+  the service accepts its own origin for that product **only** with a valid
+  token. No allowlist entry is added. Test conversations are ordinary
+  conversations and count for usage. A server with no signing secret hides
+  the button.
+- **Received**: "First message received", the start of the message and "Open
+  inbox". This completes the wizard. Hosted, when a paid plan was picked
+  before sign-up, the step also links "Continue to {plan} checkout". The
+  same offer shows as a dismissible banner above dashboard pages for admins
+  once a first conversation exists, except on Settings → Billing, which
+  makes the offer next to the checkout buttons; a usage banner takes its
+  place when both apply. The offer ends when an admin dismisses it or the
+  workspace is on a paid plan (FR-USE-03).
+- Mail is not a wizard step: the checklist tracks "Set up support email",
+  and `/onboarding/mail` redirects here for old links.
 
 ### Setup checklist (persistent, after the wizard)
 

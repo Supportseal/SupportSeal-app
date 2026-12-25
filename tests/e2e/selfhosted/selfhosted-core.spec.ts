@@ -56,7 +56,7 @@ test.describe.serial("self-hosted mode core flows", () => {
     await agentPage.locator("#workspaceName").fill(account.workspace);
 
     await agentPage.locator("#name").fill(product.name);
-    await agentPage.getByRole("button", { name: "Continue" }).click();
+    await agentPage.getByRole("button", { name: "Create product" }).click();
     await expect(agentPage).toHaveURL(/\/onboarding\/domain/u);
 
     await agentPage.locator("#domain").fill(product.domain);

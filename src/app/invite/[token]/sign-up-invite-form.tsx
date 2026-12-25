@@ -89,7 +89,6 @@ export function InviteSignUpForm({ token, email }: { token: string; email: strin
           minLength={8}
           required
         />
-        <p className="mt-1 text-xs text-muted">At least 8 characters.</p>
       </div>
       {error ? <p className="text-sm text-danger">{error}</p> : null}
       <Button className="w-full" type="submit" disabled={pending}>

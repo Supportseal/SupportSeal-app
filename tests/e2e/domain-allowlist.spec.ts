@@ -1,23 +1,21 @@
 import { expect, test } from "@playwright/test";
 import { registerAccount, uniqueAccount } from "./helpers";
 
-test("onboarding captures domains and skipped setup warns beside both install snippets", async ({ page, browser }) => {
+test("onboarding captures domains and an empty list warns beside both install snippets", async ({ page, browser }) => {
   const account = uniqueAccount();
   await registerAccount(page, account);
   await expect(page).toHaveURL(/\/onboarding\/product/u);
   await page.locator("#workspaceName").fill(account.workspace);
   await page.locator("#name").fill("Domain setup probe");
-  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByRole("button", { name: "Create product" }).click();
   await expect(page).toHaveURL(/\/onboarding\/domain/u);
-  await expect(page.getByRole("status").filter({ hasText: "The widget only loads" })).toContainText(
-    "The widget only loads on listed domains",
-  );
-  await page.getByRole("button", { name: "Skip for now" }).click();
+  await page.getByLabel("Allow localhost for development").uncheck();
+  await page.getByRole("button", { name: "Continue" }).click();
   await expect(page).toHaveURL(/\/onboarding\/install/u);
   await expect(page.getByRole("alert").filter({ hasText: "No allowed domains yet" })).toContainText("No allowed domains yet");
   const snippet = await page.locator("pre").first().innerText();
   const key = snippet.match(/data-key="([^"]+)"/u)![1];
-  const settingsLink = page.getByRole("link", { name: "Add a domain in Product settings" });
+  const settingsLink = page.getByRole("link", { name: "Add a domain" });
   const settings = (await settingsLink.getAttribute("href"))!.split("#")[0];
   await settingsLink.click();
   await expect(page.locator("#domains")).toBeVisible();

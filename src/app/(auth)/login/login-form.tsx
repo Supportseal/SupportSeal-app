@@ -9,7 +9,6 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { track } from "@/lib/analytics";
-import { Logo } from "@/components/layout/logo";
 import { authClient } from "@/lib/auth-client";
 import { brand } from "@/lib/brand";
 import { parseSocialProvider, type SocialProvider } from "@/lib/social-auth";
@@ -78,11 +77,7 @@ export function LoginForm({ providers = [] }: { providers?: SocialProvider[] }) 
   return (
     <Card>
       <CardContent className="p-8">
-        <div className="mb-6 lg:hidden">
-          <Logo />
-        </div>
-        <h1 className="text-[1.375rem] font-medium text-heading">Welcome to {brand.name}</h1>
-        <p className="mt-1 mb-6 text-muted">Sign in to your Workspace</p>
+        <h1 className="mb-6 text-[1.375rem] font-medium text-heading">Sign in to {brand.name}</h1>
         {socialError ? (
           <p className="mb-4 text-sm text-danger" data-social-error={socialError}>
             {socialErrorMessage(socialError, "login", errorProvider)}

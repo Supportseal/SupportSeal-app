@@ -49,8 +49,8 @@ test.describe("plan picked on the pricing page", () => {
 
     await sendTestMessage(page, key, "Does the offer appear after this?");
     await expect(page.getByText("First message received")).toBeVisible({ timeout: 20_000 });
-    await expect(page.getByText("You picked Business when you signed up.")).toBeVisible();
-    await expect(page.getByRole("link", { name: "Open it in your inbox" })).toBeVisible();
+    await expect(page.locator("[data-plan-offer]")).toContainText("until you check out for Business");
+    await expect(page.getByRole("link", { name: "Open inbox" })).toBeVisible();
 
     // The dashboard keeps offering it until it is used or dismissed.
     await page.goto("/inbox");
@@ -118,7 +118,7 @@ test.describe("plan picked on the pricing page", () => {
       { alreadyRegistered: true },
     );
     await sendTestMessage(page, key, "Picked Pro while signed in.");
-    await expect(page.getByText("You picked Pro when you signed up.")).toBeVisible({ timeout: 20_000 });
+    await expect(page.locator("[data-plan-offer]")).toContainText("until you check out for Pro", { timeout: 20_000 });
     await expect(page.getByRole("link", { name: "Continue to Pro checkout" })).toHaveAttribute(
       "href",
       "/settings/billing?plan=pro&interval=year",

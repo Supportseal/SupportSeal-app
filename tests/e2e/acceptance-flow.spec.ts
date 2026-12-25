@@ -68,7 +68,7 @@ test.describe.serial("V1 acceptance flow", () => {
     await agentPage.locator("#workspaceName").fill(account.workspace);
 
     await agentPage.locator("#name").fill(productA.name);
-    await agentPage.getByRole("button", { name: "Continue" }).click();
+    await agentPage.getByRole("button", { name: "Create product" }).click();
     await expect(agentPage).toHaveURL(/\/onboarding\/domain/u);
   });
 
@@ -90,7 +90,7 @@ test.describe.serial("V1 acceptance flow", () => {
     await expect(agentPage.getByRole("button", { name: "Copied" })).toBeVisible();
     expect(await agentPage.evaluate(() => navigator.clipboard.readText())).toBe(snippet);
 
-    await expect(agentPage.getByRole("link", { name: "Open test page (new tab)" })).toBeVisible();
+    await expect(agentPage.getByRole("link", { name: "Open test page" })).toBeVisible();
   });
 
   test("Product A appears in settings with its widget key", async () => {
@@ -125,7 +125,7 @@ test.describe.serial("V1 acceptance flow", () => {
     await expect(frame.locator("#thread")).toContainText("export button is broken");
 
     await expect(agentPage.getByText("First message received")).toBeVisible({ timeout: 20_000 });
-    await agentPage.getByRole("link", { name: "Open it in your inbox" }).click();
+    await agentPage.getByRole("link", { name: "Open inbox" }).click();
     await expect(agentPage).toHaveURL(/\/inbox\/?$/u);
 
     const firstRow = agentPage.locator('ul[aria-label="Conversations"] li a').first();

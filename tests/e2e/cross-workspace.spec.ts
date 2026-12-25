@@ -84,7 +84,7 @@ test.describe.serial("cross-Workspace isolation", () => {
     // The Product step creates the Workspace.
     await attackerPage.locator("#workspaceName").fill(attacker.workspace);
     await attackerPage.locator("#name").fill("Attacker Desk");
-    await attackerPage.getByRole("button", { name: "Continue" }).click();
+    await attackerPage.getByRole("button", { name: "Create product" }).click();
     await expect(attackerPage).toHaveURL(/\/onboarding\/domain/u);
   });
 

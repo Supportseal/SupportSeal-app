@@ -25,13 +25,12 @@ export function DomainAllowlistWarning({
       icon={<IconAlertTriangle className="size-5" aria-hidden />}
       title={status === "none" ? "No allowed domains yet" : "Only localhost is allowed"}
     >
-      The widget only loads on domains you allow, so it will not appear on your live site until you
-      add its hostname (for example app.example.com).{" "}
+      The widget only loads on domains you allow.{" "}
       <Link
         href={`/settings/products/${productId}#domains`}
         className="font-medium underline"
       >
-        Add a domain in Product settings
+        Add a domain
       </Link>
     </Alert>
   );
