@@ -27,7 +27,9 @@ export default defineConfig({
       ? { launchOptions: { executablePath: chromiumExecutable } }
       : { channel: "chromium" }),
     baseURL: "http://localhost:3100",
-    trace: "retain-on-failure",
+    // Recording a trace for every test costs about 15% of the run's CPU, passing
+    // or not. To debug a failure, rerun that test with `--trace on`.
+    trace: "off",
     screenshot: "only-on-failure",
   },
   webServer: [
