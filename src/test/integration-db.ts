@@ -1,4 +1,6 @@
+import { createHash, randomUUID } from "node:crypto";
 import fs from "node:fs/promises";
+import { createRequire } from "node:module";
 import path from "node:path";
 
 import { PGlite } from "@electric-sql/pglite";
@@ -12,22 +14,65 @@ export type TestDb = {
   prisma: PrismaClient;
 };
 
-/** Boot an in-memory PGlite, replay prisma/migrations, share the client via globalThis. */
-export async function startTestDb(): Promise<TestDb> {
-  const pglite = new PGlite("memory://");
-  await pglite.waitReady;
+const MIGRATIONS_DIR = path.join(process.cwd(), "prisma", "migrations");
+const SNAPSHOT_DIR = path.join(process.cwd(), "node_modules", ".cache", "supportseal-test-db");
 
-  const migrationsDir = path.join(process.cwd(), "prisma", "migrations");
+async function readMigrations(): Promise<string[]> {
   let entries: string[] = [];
   try {
-    entries = await fs.readdir(migrationsDir);
+    entries = await fs.readdir(MIGRATIONS_DIR);
   } catch {
     entries = [];
   }
-  for (const entry of entries.filter((e) => /^\d+_/u.test(e)).sort()) {
-    const sql = await fs.readFile(path.join(migrationsDir, entry, "migration.sql"), "utf8");
-    await pglite.exec(sql);
+  return Promise.all(
+    entries
+      .filter((e) => /^\d+_/u.test(e))
+      .sort()
+      .map((e) => fs.readFile(path.join(MIGRATIONS_DIR, e, "migration.sql"), "utf8")),
+  );
+}
+
+/**
+ * Creating a database (initdb plus every migration) costs about 3 s of CPU and
+ * 70+ test files need one, so the migrated data directory is saved once and
+ * loaded by the rest. The file name hashes the PGlite version and all
+ * migration SQL: any change to either builds a new snapshot.
+ */
+async function openMigratedDb(): Promise<PGlite> {
+  const migrations = await readMigrations();
+  const pgliteEntry = createRequire(import.meta.url).resolve("@electric-sql/pglite");
+  const hash = createHash("sha256").update(await fs.readFile(path.join(path.dirname(pgliteEntry), "..", "package.json")));
+  for (const sql of migrations) hash.update("\0").update(sql);
+  const name = `${hash.digest("hex").slice(0, 32)}.tar`;
+  const file = path.join(SNAPSHOT_DIR, name);
+
+  const saved = await fs.readFile(file).catch(() => null);
+  if (saved) {
+    const pglite = new PGlite({ dataDir: "memory://", loadDataDir: new Blob([saved]) });
+    await pglite.waitReady;
+    return pglite;
   }
+
+  const pglite = new PGlite("memory://");
+  await pglite.waitReady;
+  for (const sql of migrations) await pglite.exec(sql);
+
+  const dump = Buffer.from(await (await pglite.dumpDataDir("none")).arrayBuffer());
+  await fs.mkdir(SNAPSHOT_DIR, { recursive: true });
+  // Snapshots of older migrations are 40 MB each; keep only the current one.
+  for (const old of await fs.readdir(SNAPSHOT_DIR)) {
+    if (old.endsWith(".tar") && old !== name) await fs.rm(path.join(SNAPSHOT_DIR, old), { force: true });
+  }
+  // Rename is atomic, so a parallel worker never loads a half-written file.
+  const partial = `${file}.${process.pid}.${randomUUID()}`;
+  await fs.writeFile(partial, dump);
+  await fs.rename(partial, file);
+  return pglite;
+}
+
+/** Open an in-memory PGlite with prisma/migrations applied, share the client via globalThis. */
+export async function startTestDb(): Promise<TestDb> {
+  const pglite = await openMigratedDb();
 
   const prisma = new PrismaClient({ adapter: new PrismaPGlite(pglite) });
   (globalThis as Record<string, unknown>)[PRISMA_TEST_CLIENT_GLOBAL_KEY] = prisma;
