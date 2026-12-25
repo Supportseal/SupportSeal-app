@@ -20,7 +20,7 @@ test.describe.serial("widget greeting", () => {
     agentPage = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
     productKey = await onboardWorkspaceWithProduct(agentPage, account, { name: "Greet Desk", domain: "greet.desk.test" });
     await agentPage.goto("/settings/products");
-    const row = agentPage.getByRole("table").getByRole("link", { name: /Greet Desk/u });
+    const row = agentPage.getByRole("main").getByRole("link", { name: /Greet Desk/u });
     productId = (await row.getAttribute("href"))?.match(/\/settings\/products\/([^/?]+)/u)?.[1] ?? "";
     expect(productId).not.toBe("");
   });

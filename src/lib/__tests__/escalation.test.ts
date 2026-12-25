@@ -117,7 +117,7 @@ describe("unanswered-request escalation sweep", () => {
     expect(sent[0].subject).toBe("[Widgetly] My invoice PDF is blank");
     expect(sent[0].text).toContain("no reply for 20 min");
     expect(sent[0].text).toContain("My invoice PDF is blank");
-    expect(sent[0].text).toContain("Cass · cust@example.com");
+    expect(sent[0].text).toContain("Cass <cust@example.com>");
     expect(sent[0].text).toContain(`/inbox/${c.id}`);
     expect(await escalatedAt(c.id)).not.toBeNull();
 
@@ -317,7 +317,7 @@ describe("unanswered-request escalation sweep", () => {
     expect(mail.text.split("\n")).toEqual([
       "A new live chat request for Widgetly has had no reply for 20 min.",
       "",
-      "From: Cass · cust@example.com",
+      "From: Cass <cust@example.com>",
       `Received: ${T0.toUTCString()}`,
       "",
       "[10:00 UTC]",

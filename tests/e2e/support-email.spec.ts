@@ -58,10 +58,10 @@ test.describe.serial("product support email", () => {
 
   test("Product settings → Email takes it and refuses the forwarding address", async () => {
     await agentPage.goto("/settings/products");
-    // Scope to the table: a same-named sidebar link (workspace switcher) also
+    // Scope to main: a same-named sidebar link (workspace switcher) also
     // matches. Read the href instead of the URL: the detail route cold-compiles
     // on first hit, so the click's navigation may not have landed yet.
-    const row = agentPage.getByRole("table").getByRole("link", { name: /Loop Desk/u });
+    const row = agentPage.getByRole("main").getByRole("link", { name: /Loop Desk/u });
     await expect(row).toBeVisible();
     productId = (await row.getAttribute("href"))?.match(/\/settings\/products\/([^/?]+)/u)?.[1] ?? "";
     expect(productId).not.toBe("");
