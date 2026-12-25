@@ -25,6 +25,15 @@ async function openSavedPalette(page: Page) {
   }).toPass({ timeout: 15_000 });
 }
 
+/** Open the create dialog; retries until the page has hydrated. */
+async function openCreateSavedReply(page: Page) {
+  await expect(async () => {
+    if (await page.getByRole("dialog").isVisible()) return;
+    await page.getByRole("button", { name: "Create saved reply" }).click();
+    await expect(page.getByRole("dialog")).toBeVisible({ timeout: 3_000 });
+  }).toPass({ timeout: 15_000 });
+}
+
 test.describe.serial("V1 acceptance flow", () => {
   const account = uniqueAccount();
   const productA = { name: "Alpha Chat", domain: "app.alpha.test" };
@@ -284,9 +293,10 @@ test.describe.serial("V1 acceptance flow", () => {
 
   test("saved reply can be created and inserted into the composer", async () => {
     await agentPage.goto("/saved-replies");
+    await openCreateSavedReply(agentPage);
     await agentPage.locator("#name").fill("Safari export fix");
     await agentPage.locator("#body").fill("The Safari export fix ships in 2.2 — please update.");
-    await agentPage.getByRole("button", { name: "Save reply" }).click();
+    await agentPage.getByRole("dialog").getByRole("button", { name: "Create saved reply" }).click();
     await expect(agentPage.getByRole("cell", { name: "Safari export fix", exact: true })).toBeVisible();
 
     await agentPage.goto(`/inbox/${conversationAId}`);
@@ -304,6 +314,28 @@ test.describe.serial("V1 acceptance flow", () => {
     ).toBeVisible();
   });
 
+  test("a saved reply can be edited and deleted after confirming", async () => {
+    await agentPage.goto("/saved-replies");
+    await openCreateSavedReply(agentPage);
+    await agentPage.locator("#name").fill("Temporary");
+    await agentPage.locator("#body").fill("First wording.");
+    const dialog = agentPage.getByRole("dialog");
+    await dialog.getByRole("button", { name: "Create saved reply" }).click();
+    await agentPage.getByRole("button", { name: "Temporary", exact: true }).click();
+    await expect(dialog.locator("#body")).toHaveValue("First wording.");
+    await dialog.locator("#body").fill("Second wording.");
+    await dialog.getByRole("button", { name: "Save changes" }).click();
+    const row = agentPage.getByRole("row", { name: /Temporary/u });
+    await expect(row.getByText("Second wording.")).toBeVisible();
+
+    await row.getByRole("button", { name: "Delete Temporary" }).click();
+    // Still listed behind the confirmation (hidden from assistive tech there).
+    await expect(agentPage.getByText("Second wording.")).toBeVisible();
+    await dialog.getByRole("button", { name: "Delete saved reply" }).click();
+    await expect(agentPage.getByText("Temporary deleted")).toBeVisible();
+    await expect(agentPage.getByRole("row", { name: /Temporary/u })).toHaveCount(0);
+  });
+
   test("saved replies are scoped to one or several Products and insert from both entry points (issues #139, #200)", async () => {
     const alphaOnly = { name: "Alpha only", body: "Alpha-only: update the Alpha Chat widget snippet." };
     const beaconOnly = { name: "Beacon only", body: "Beacon-only: re-publish the form after editing." };
@@ -317,12 +349,13 @@ test.describe.serial("V1 acceptance flow", () => {
       // Multi-select (issue #200): several Products in one reply.
       [bothProducts, [productA.name, productB.name]],
     ] as const) {
+      await openCreateSavedReply(agentPage);
       await agentPage.locator("#name").fill(reply.name);
       await agentPage.locator("#body").fill(reply.body);
       for (const product of products) {
         await availability.getByRole("checkbox", { name: product }).check();
       }
-      await agentPage.getByRole("button", { name: "Save reply" }).click();
+      await agentPage.getByRole("dialog").getByRole("button", { name: "Create saved reply" }).click();
       await expect(agentPage.getByRole("cell", { name: reply.name, exact: true })).toBeVisible();
     }
 
@@ -335,15 +368,14 @@ test.describe.serial("V1 acceptance flow", () => {
       row(/Alpha only/u).getByText(productA.name, { exact: true }),
     ).toBeVisible();
     const bothRow = row(/Both products/u);
-    await expect(bothRow.getByText(productA.name, { exact: true })).toBeVisible();
-    await expect(bothRow.getByText(productB.name, { exact: true })).toBeVisible();
-    const filters = agentPage.getByRole("navigation", { name: "Filter by scope" });
+    await expect(bothRow.getByText(`${productA.name}, ${productB.name}`, { exact: true })).toBeVisible();
+    const filters = agentPage.getByRole("navigation", { name: "Filter by product" });
     await filters.getByRole("link", { name: productB.name }).click();
     await expect(cell(beaconOnly.name)).toBeVisible();
     await expect(cell(bothProducts.name)).toBeVisible();
     await expect(cell(alphaOnly.name)).toHaveCount(0);
     await expect(cell("Safari export fix")).toHaveCount(0);
-    await filters.getByRole("link", { name: "Workspace-wide" }).click();
+    await filters.getByRole("link", { name: "In every product" }).click();
     await expect(cell("Safari export fix")).toBeVisible();
     await expect(cell(alphaOnly.name)).toHaveCount(0);
     await expect(cell(beaconOnly.name)).toHaveCount(0);

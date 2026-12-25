@@ -1,11 +1,12 @@
 import Link from "next/link";
 
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
 import { listProducts } from "@/lib/products";
 import { listSavedReplies, savedReplyProductNames } from "@/lib/saved-replies";
 import { requireWorkspace } from "@/lib/workspace";
-import { SavedReplyForm } from "./saved-reply-form";
 import { SavedRepliesTable } from "./saved-replies-table";
+import { SavedReplyDialog } from "./saved-reply-dialog";
 
 export const metadata = { title: "Saved replies" };
 
@@ -36,7 +37,7 @@ export default async function SavedRepliesPage({
 
   const filters = [
     { id: "all", label: "All", href: "/saved-replies" },
-    { id: "workspace", label: "Workspace-wide", href: "/saved-replies?scope=workspace" },
+    { id: "workspace", label: "In every product", href: "/saved-replies?scope=workspace" },
     ...products.map((product) => ({
       id: product.id,
       label: product.name,
@@ -44,27 +45,37 @@ export default async function SavedRepliesPage({
     })),
   ];
 
+  const isAdmin = ctx.role === "ADMIN";
+  const dialogProducts = products.map((product) => ({
+    id: product.id,
+    name: product.name,
+    archived: product.archivedAt !== null,
+  }));
+  const createButton = isAdmin ? (
+    <SavedReplyDialog products={dialogProducts}>
+      <Button>Create saved reply</Button>
+    </SavedReplyDialog>
+  ) : null;
+
   return (
-    <div className="mx-auto w-full max-w-4xl space-y-8">
-      <header>
+    <div className="mx-auto w-full max-w-4xl space-y-6">
+      <header className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold text-heading">Saved replies</h1>
-        <p className="mt-1 text-muted">
-          Reusable answers the whole team inserts while replying — everywhere, or in specific
-          Products&apos; conversations. Admins manage them here.
-        </p>
+        {replies.length > 0 ? createButton : null}
       </header>
 
       {replies.length === 0 ? (
         <div className="rounded-lg border border-dashed border-border p-8 text-center">
           <p className="font-medium text-heading">No saved replies yet</p>
           <p className="mt-1 text-sm text-muted">
-            Add your first one below — good candidates: refund policy, billing cycle, API status.
+            Save an answer once and insert it while replying to a customer.
           </p>
+          {createButton ? <div className="mt-4">{createButton}</div> : null}
         </div>
       ) : (
         <div className="space-y-3">
           {products.length > 0 ? (
-            <nav aria-label="Filter by scope" className="flex flex-wrap gap-1.5">
+            <nav aria-label="Filter by product" className="flex flex-wrap gap-1.5">
               {filters.map((filter) => (
                 <Link
                   key={filter.id}
@@ -73,7 +84,7 @@ export default async function SavedRepliesPage({
                   className={cn(
                     "rounded-full border px-3 py-1 text-sm",
                     filter.id === activeScope
-                      ? "border-primary bg-primary-label font-medium text-primary"
+                      ? "border-primary bg-primary-label text-primary"
                       : "border-border text-body hover:bg-hover",
                   )}
                 >
@@ -84,7 +95,7 @@ export default async function SavedRepliesPage({
           ) : null}
           {visible.length === 0 ? (
             <p className="rounded-lg border border-dashed border-border p-6 text-center text-sm text-muted">
-              No saved replies in this scope yet.
+              {activeScope === "workspace" ? "No saved reply is in every product." : "No saved replies for this product."}
             </p>
           ) : (
             <SavedRepliesTable
@@ -92,21 +103,15 @@ export default async function SavedRepliesPage({
                 id: reply.id,
                 name: reply.name,
                 body: reply.body,
+                productIds: reply.products.map((entry) => entry.productId),
                 productNames: savedReplyProductNames(reply),
               }))}
-              isAdmin={ctx.role === "ADMIN"}
+              products={dialogProducts}
+              isAdmin={isAdmin}
             />
           )}
         </div>
       )}
-
-      {ctx.role === "ADMIN" ? (
-        <SavedReplyForm
-          products={products
-            .filter((product) => product.archivedAt === null)
-            .map((product) => ({ id: product.id, name: product.name }))}
-        />
-      ) : null}
     </div>
   );
 }
