@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
 
 import { SavedReplyAvailabilityField } from "@/components/saved-reply-availability";
 import { Button } from "@/components/ui/button";
@@ -33,12 +33,20 @@ export function SavedReplyDialog({
   children: React.ReactNode;
 }) {
   const [open, setOpen] = useState(false);
+  // Held open while saving, so a finished save never closes a later opening.
+  const [saving, setSaving] = useState(false);
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={(next) => !saving && setOpen(next)}>
       <DialogTrigger asChild>{children}</DialogTrigger>
       {/* Mounted per open, so the fields always start from the saved values. */}
       <DialogContent aria-describedby={undefined}>
-        <SavedReplyFields products={products} reply={reply} onDone={() => setOpen(false)} />
+        <SavedReplyFields
+          products={products}
+          reply={reply}
+          saving={saving}
+          onSavingChange={setSaving}
+          onDone={() => setOpen(false)}
+        />
       </DialogContent>
     </Dialog>
   );
@@ -47,30 +55,33 @@ export function SavedReplyDialog({
 function SavedReplyFields({
   products,
   reply,
+  saving,
+  onSavingChange,
   onDone,
 }: {
   products: SavedReplyProduct[];
   reply?: EditableSavedReply;
+  saving: boolean;
+  onSavingChange: (saving: boolean) => void;
   onDone: () => void;
 }) {
   const [productIds, setProductIds] = useState<string[]>(reply?.productIds ?? []);
   const [error, setError] = useState<string | null>(null);
-  const [pending, startTransition] = useTransition();
 
-  function onSubmit(event: React.FormEvent<HTMLFormElement>) {
+  async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
     setError(null);
-    startTransition(async () => {
-      const result = await saveSavedReplyAction({
-        id: reply?.id,
-        name: String(data.get("name") ?? ""),
-        body: String(data.get("body") ?? ""),
-        productIds,
-      }).catch(() => CONNECTION_ERROR);
-      if (result.error) setError(result.error);
-      else onDone();
-    });
+    onSavingChange(true);
+    const result = await saveSavedReplyAction({
+      id: reply?.id,
+      name: String(data.get("name") ?? ""),
+      body: String(data.get("body") ?? ""),
+      productIds,
+    }).catch(() => CONNECTION_ERROR);
+    onSavingChange(false);
+    if (result.error) setError(result.error);
+    else onDone();
   }
 
   return (
@@ -120,11 +131,11 @@ function SavedReplyFields({
         ) : null}
       </div>
       <DialogFooter>
-        <Button type="button" variant="text" color="secondary" onClick={onDone}>
+        <Button type="button" variant="text" color="secondary" onClick={onDone} disabled={saving}>
           Cancel
         </Button>
-        <Button type="submit" disabled={pending}>
-          {pending ? "Saving…" : reply ? "Save changes" : "Create saved reply"}
+        <Button type="submit" disabled={saving}>
+          {saving ? "Saving…" : reply ? "Save changes" : "Create saved reply"}
         </Button>
       </DialogFooter>
     </form>

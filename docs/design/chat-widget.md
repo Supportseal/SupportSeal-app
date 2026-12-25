@@ -91,7 +91,7 @@ preview mode used by onboarding and Product settings.
 
 - **Header**: Product name (V1 branding = name plus colour only), background in the Product colour with auto-contrast text. Status
   line: live → success dot plus "Online"; away → muted dot
-  plus "Away. We'll reply by email.". On localhost, add a small "Test mode" pill so developers know
+  plus "Away. We'll reply by email." On localhost, add a small "Test mode" pill so developers know
   they're on the development path (FR-CHAT-01).
 
 ## Modes

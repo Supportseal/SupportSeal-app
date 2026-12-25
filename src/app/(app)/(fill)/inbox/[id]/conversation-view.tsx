@@ -233,6 +233,8 @@ export function ConversationView({
     }
   }
   const [contextOpen, setContextOpen] = useState(false);
+  // Lives here so a typed tag is still there when the panel is reopened.
+  const [tagName, setTagName] = useState("");
   // Set while the closed thread animates out ahead of the next one opening.
   const [leavingId, setLeavingId] = useState<string | null>(null);
   // The exit state belongs to one conversation: once the view shows another,
@@ -979,6 +981,8 @@ export function ConversationView({
           conversation={conversation}
           contactLabel={contactLabel}
           availableTags={availableTags}
+          tagName={tagName}
+          setTagName={setTagName}
           devContext={devContext}
           diagnostics={diagnostics}
           onOpenSnapshot={setOpenSnapshot}
@@ -1000,6 +1004,8 @@ export function ConversationView({
               conversation={conversation}
               contactLabel={contactLabel}
               availableTags={availableTags}
+              tagName={tagName}
+              setTagName={setTagName}
               devContext={devContext}
               diagnostics={diagnostics}
               onOpenSnapshot={(snapshot) => {
@@ -1203,6 +1209,8 @@ function ContextPanel({
   availableTags,
   devContext,
   diagnostics,
+  tagName,
+  setTagName,
   onOpenSnapshot,
 }: {
   conversation: ConversationViewData;
@@ -1210,10 +1218,11 @@ function ContextPanel({
   availableTags: { id: string; name: string }[];
   devContext: DevContextProp;
   diagnostics: DiagnosticsProp;
+  tagName: string;
+  setTagName: (name: string) => void;
   onOpenSnapshot: (snapshot: DiagSnapshotView) => void;
 }) {
   const router = useRouter();
-  const [tagName, setTagName] = useState("");
 
   async function addTag() {
     const name = tagName.trim();

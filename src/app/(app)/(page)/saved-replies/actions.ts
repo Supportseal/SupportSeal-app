@@ -18,18 +18,29 @@ export type SavedReplyInput = {
   productIds: string[];
 };
 
-export async function saveSavedReplyAction({ id, ...fields }: SavedReplyInput): Promise<{ error?: string }> {
+/**
+ * The argument comes from the browser and its type is not checked at run
+ * time: copy the known fields, as strings, so it can neither replace `ctx`
+ * (the authorization) nor pass a database filter as an id.
+ */
+export async function saveSavedReplyAction(input: SavedReplyInput): Promise<{ error?: string }> {
   const ctx = await requireWorkspace("/saved-replies");
+  const id = input.id ? String(input.id) : null;
+  const fields = {
+    name: String(input.name ?? ""),
+    body: String(input.body ?? ""),
+    productIds: Array.isArray(input.productIds) ? input.productIds.map(String) : [],
+  };
   const result = id
-    ? await updateSavedReply({ ctx, id, ...fields })
-    : await createSavedReply({ ctx, ...fields });
+    ? await updateSavedReply({ ...fields, ctx, id })
+    : await createSavedReply({ ...fields, ctx });
   revalidatePath("/saved-replies");
   return result.ok ? {} : { error: result.error };
 }
 
 export async function deleteSavedReplyAction(id: string): Promise<{ error?: string }> {
   const ctx = await requireWorkspace("/saved-replies");
-  const result = await deleteSavedReply({ ctx, id });
+  const result = await deleteSavedReply({ ctx, id: String(id) });
   revalidatePath("/saved-replies");
   return result.ok ? {} : { error: result.error };
 }
