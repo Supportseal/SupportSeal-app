@@ -116,8 +116,8 @@ export default function SupportWidget({ user }) {
         <DomainAllowlistWarning productId={product.id} domains={product.domains.map((d) => d.domain)} />
         <section className="space-y-2">
           <h3 className="text-sm font-medium text-heading">Paste this before &lt;/body&gt;</h3>
-          <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-surface-2 p-3">
-            <pre className="min-w-0 flex-1 overflow-x-auto font-mono text-xs leading-relaxed">
+          <div className="flex flex-col items-start gap-3 rounded-lg border border-border bg-surface-2 p-3 sm:flex-row sm:items-center">
+            <pre className="w-full min-w-0 flex-1 overflow-x-auto font-mono text-xs leading-relaxed">
               <code>{snippet}</code>
             </pre>
             <CopyButton value={snippet} failedLabel="Copy failed, select the text manually" />

@@ -1002,7 +1002,11 @@ export function ConversationView({
               availableTags={availableTags}
               devContext={devContext}
               diagnostics={diagnostics}
-              onOpenSnapshot={setOpenSnapshot}
+              onOpenSnapshot={(snapshot) => {
+                // One panel at a time: the report replaces the customer panel.
+                setContextOpen(false);
+                setOpenSnapshot(snapshot);
+              }}
             />
           </div>
         </div>

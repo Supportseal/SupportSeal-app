@@ -81,7 +81,7 @@ preview mode used by onboarding and Product settings.
 ```
 ┌───────────────────────────────┐
 │ Acme Analytics            ✕   │  header: Product colour, name, status
-│ ● Online · Chat with us       │
+│ ● Online                      │
 ├───────────────────────────────┤
 │  (messages / away form)       │  scrolls
 ├───────────────────────────────┤
@@ -90,8 +90,8 @@ preview mode used by onboarding and Product settings.
 ```
 
 - **Header**: Product name (V1 branding = name plus colour only), background in the Product colour with auto-contrast text. Status
-  line: live → success dot plus "Online · Chat with us"; away → muted dot
-  plus "Away · Send us a message, we'll reply by email". On localhost, add a small "Test mode" pill so developers know
+  line: live → success dot plus "Online"; away → muted dot
+  plus "Away. We'll reply by email.". On localhost, add a small "Test mode" pill so developers know
   they're on the development path (FR-CHAT-01).
 
 ## Modes

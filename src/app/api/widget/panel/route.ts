@@ -120,7 +120,7 @@ const PANEL_HTML = `<!doctype html>
   .status { display: flex; align-items: center; gap: 6px; font-size: 12.5px; opacity: .92; }
   .dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: #5ad17a; box-shadow: 0 0 0 2px var(--on-accent-soft); }
   .dot.away { background: #c9cdd0; }
-  .pill { font-size: 11px; font-weight: 600; padding: 0 8px; border-radius: 999px; background: var(--on-accent-soft); }
+  .pill { flex: none; white-space: nowrap; font-size: 11px; font-weight: 600; padding: 0 8px; border-radius: 999px; background: var(--on-accent-soft); }
   .iconbtn { flex: none; width: 34px; height: 34px; border: 0; border-radius: 10px; background: none; display: grid; place-items: center; transition: background-color .15s; }
   .iconbtn:hover { background: var(--on-accent-soft); }
   .banner { display: none; align-items: center; gap: 8px; padding: 8px 16px; font-size: 12.5px; background: var(--danger-bg); color: var(--danger); }
@@ -653,8 +653,8 @@ ${WIDGET_SOUND_JS}
     document.getElementById('statusline').textContent = paused
       ? 'Chat unavailable right now'
       : away
-        ? 'Away · Send us a message, we\\u2019ll reply by email'
-        : 'Online · Chat with us';
+        ? 'Away. We\\u2019ll reply by email.'
+        : 'Online';
   }
 
   // A send refused with service_paused: switch to the notice without a reload.
