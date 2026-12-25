@@ -46,28 +46,57 @@ async function openMigratedDb(): Promise<PGlite> {
   const name = `${hash.digest("hex").slice(0, 32)}.tar`;
   const file = path.join(SNAPSHOT_DIR, name);
 
-  const saved = await fs.readFile(file).catch(() => null);
-  if (saved) {
-    const pglite = new PGlite({ dataDir: "memory://", loadDataDir: new Blob([saved]) });
-    await pglite.waitReady;
-    return pglite;
-  }
+  const saved = await loadSnapshot(file);
+  if (saved) return saved;
 
   const pglite = new PGlite("memory://");
   await pglite.waitReady;
   for (const sql of migrations) await pglite.exec(sql);
+  await saveSnapshot(pglite, name);
+  return pglite;
+}
 
-  const dump = Buffer.from(await (await pglite.dumpDataDir("none")).arrayBuffer());
-  await fs.mkdir(SNAPSHOT_DIR, { recursive: true });
-  // Snapshots of older migrations are 40 MB each; keep only the current one.
-  for (const old of await fs.readdir(SNAPSHOT_DIR)) {
-    if (old.endsWith(".tar") && old !== name) await fs.rm(path.join(SNAPSHOT_DIR, old), { force: true });
+/** The saved database, or null when there is none or it cannot be loaded. */
+async function loadSnapshot(file: string): Promise<PGlite | null> {
+  const saved = await fs.readFile(file).catch(() => null);
+  if (!saved) return null;
+  try {
+    const pglite = new PGlite({ dataDir: "memory://", loadDataDir: new Blob([saved]) });
+    await pglite.waitReady;
+    return pglite;
+  } catch (error) {
+    console.warn(`Rebuilding the test database: ${file} could not be loaded.`, error);
+    return null;
   }
+}
+
+/** Saving only speeds up later files, so a full or read-only disk fails no test. */
+async function saveSnapshot(pglite: PGlite, name: string): Promise<void> {
+  const file = path.join(SNAPSHOT_DIR, name);
   // Rename is atomic, so a parallel worker never loads a half-written file.
   const partial = `${file}.${process.pid}.${randomUUID()}`;
-  await fs.writeFile(partial, dump);
-  await fs.rename(partial, file);
-  return pglite;
+  try {
+    const dump = Buffer.from(await (await pglite.dumpDataDir("none")).arrayBuffer());
+    await fs.mkdir(SNAPSHOT_DIR, { recursive: true });
+    // Snapshots of older migrations are 40 MB each; keep only the current one,
+    // and drop partial files that a killed run left behind.
+    for (const old of await fs.readdir(SNAPSHOT_DIR)) {
+      const oldPath = path.join(SNAPSHOT_DIR, old);
+      if (old === name || (/\.tar\../u.test(old) && !(await isStale(oldPath)))) continue;
+      await fs.rm(oldPath, { force: true });
+    }
+    await fs.writeFile(partial, dump);
+    await fs.rename(partial, file);
+  } catch (error) {
+    await fs.rm(partial, { force: true }).catch(() => undefined);
+    console.warn("Could not save the test database snapshot.", error);
+  }
+}
+
+/** A recent partial file may belong to a worker that is still writing it. */
+async function isStale(file: string): Promise<boolean> {
+  const stat = await fs.stat(file).catch(() => null);
+  return stat !== null && Date.now() - stat.mtimeMs > 10 * 60 * 1000;
 }
 
 /** Open an in-memory PGlite with prisma/migrations applied, share the client via globalThis. */
