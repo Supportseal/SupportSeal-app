@@ -1,9 +1,8 @@
 "use client";
 
 import { useActionState } from "react";
-import { IconCheck, IconCopy } from "@tabler/icons-react";
-import { useState } from "react";
 
+import { CopyButton } from "@/components/copy-button";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -14,14 +13,6 @@ const initialState: InviteActionResult = {};
 
 export function InviteForm() {
   const [state, formAction, pending] = useActionState(createInviteAction, initialState);
-  const [copied, setCopied] = useState(false);
-
-  async function copyInviteUrl() {
-    if (!state.inviteUrl) return;
-    await navigator.clipboard.writeText(state.inviteUrl);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-  }
 
   return (
     <div className="space-y-4">
@@ -48,18 +39,13 @@ export function InviteForm() {
       </form>
       {state.error ? <p className="text-sm text-danger">{state.error}</p> : null}
       {state.inviteUrl ? (
-        <div className="flex flex-col gap-2 rounded-md border border-border bg-surface-2 p-3 sm:flex-row sm:items-center">
-          <code className="min-w-0 flex-1 break-all text-sm sm:truncate sm:break-normal">{state.inviteUrl}</code>
-          <Button type="button" variant="outline" size="sm" className="shrink-0" onClick={copyInviteUrl}>
-            {copied ? <IconCheck className="size-4" /> : <IconCopy className="size-4" />}
-            {copied ? "Copied" : "Copy"}
-          </Button>
+        <div className="space-y-2">
+          <p className="text-sm text-heading">Send this link to your teammate:</p>
+          <div className="flex flex-col gap-2 rounded-md bg-surface-2 p-3 sm:flex-row sm:items-center">
+            <code className="min-w-0 flex-1 break-all text-sm sm:truncate sm:break-normal">{state.inviteUrl}</code>
+            <CopyButton value={state.inviteUrl} label="Copy" />
+          </div>
         </div>
-      ) : null}
-      {state.inviteUrl ? (
-        <p className="text-xs text-muted">
-          Email delivery arrives with the email slice — share this link directly for now.
-        </p>
       ) : null}
     </div>
   );

@@ -1,4 +1,5 @@
 import { appConfig } from "@/lib/config";
+import { formatSender } from "@/lib/contact-label";
 import { isOutboundEmailConfigured, sendSystemEmail } from "@/lib/email/outbound";
 import { prisma } from "@/lib/prisma";
 
@@ -97,14 +98,14 @@ export function renderCustomerThread(messages: Escalation["messages"]): string[]
     shown += 1;
   }
   const omitted = bodies.length - shown;
-  if (omitted > 0) blocks.push(`(+${omitted} more message${omitted === 1 ? "" : "s"} in the Conversation.)`, ``);
+  if (omitted > 0) blocks.push(`(+${omitted} more message${omitted === 1 ? "" : "s"} in the conversation.)`, ``);
   return blocks;
 }
 
 export function escalationEmail(input: Escalation, now: Date): { subject: string; text: string } {
   const channel = input.channel === "CHAT" ? "live chat" : "email";
   const headline = oneLine(input.subject ?? input.messages[0]?.body ?? "", 80);
-  const who = [input.contact.name, input.contact.email].filter(Boolean).join(" · ") || "Anonymous visitor";
+  const who = formatSender(input.contact);
   const waited = waitingLabel(now.getTime() - input.createdAt.getTime());
   return {
     subject: `[${oneLine(input.productName, 40)}] ${headline}`,
@@ -117,7 +118,7 @@ export function escalationEmail(input: Escalation, now: Date): { subject: string
       ...renderCustomerThread(input.messages),
       `Reply in the dashboard: ${appConfig.url}/inbox/${input.id}`,
       ``,
-      `You are receiving this because you are an admin of this Workspace. Change the wait time, or turn these alerts off, in the Product's Email settings.`,
+      `You are receiving this because you are an admin of this workspace. Change the wait time, or turn these alerts off, in the product's Email settings.`,
     ].join("\n"),
   };
 }

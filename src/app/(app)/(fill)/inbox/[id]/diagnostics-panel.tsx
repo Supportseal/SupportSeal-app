@@ -94,12 +94,12 @@ function relativeToMessage(eventLastSeen: number, messageAt: string): string {
 
 export function snapshotToText(snapshot: DiagSnapshotView): string {
   const lines = [
-    `Diagnostics snapshot — captured with message at ${snapshot.createdAt}`,
-    `Browser: ${snapshot.environment.browser} · OS: ${snapshot.environment.os}`,
+    `Diagnostics snapshot, captured with the message at ${snapshot.createdAt}`,
+    `Browser: ${snapshot.environment.browser}, OS: ${snapshot.environment.os}`,
     `Viewport: ${snapshot.environment.viewportWidth} × ${snapshot.environment.viewportHeight} @${snapshot.environment.devicePixelRatio}x`,
     `App version: ${snapshot.environment.appVersion}`,
     `Page: ${snapshot.environment.pageUrl}`,
-    `${snapshot.errorCount} errors · ${snapshot.warningCount} warnings · ${snapshot.networkFailureCount} failed requests` +
+    `${snapshot.errorCount} errors, ${snapshot.warningCount} warnings, ${snapshot.networkFailureCount} failed requests` +
       (snapshot.droppedCount > 0 ? ` (${snapshot.droppedCount} more events not included)` : ""),
     "",
   ];

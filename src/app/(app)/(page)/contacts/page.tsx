@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { format } from "date-fns";
-import { IconBan } from "@tabler/icons-react";
+import { IconBan, IconChevronRight } from "@tabler/icons-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -40,10 +40,6 @@ export default async function ContactsPage({
     <div className="mx-auto w-full max-w-4xl space-y-6">
       <header>
         <h1 className="text-2xl font-semibold text-heading">Contacts</h1>
-        <p className="mt-1 text-muted">
-          Everyone who has reached you by chat, email or contact form, newest first. Open a contact to
-          see all of their conversations across your Products.
-        </p>
       </header>
 
       <form action="/contacts" role="search" className="flex gap-2">
@@ -97,13 +93,6 @@ export default async function ContactsPage({
               <p className="font-medium text-heading">
                 {q ? "No contacts match" : blocked ? "No blocked contacts" : "No contacts yet"}
               </p>
-              <p className="mt-1 text-sm text-muted">
-                {q
-                  ? "Try part of a name or an email address."
-                  : blocked
-                    ? "Block a sender from the ⋯ menu of a conversation or from their contact page."
-                    : "A contact appears here once a customer leaves a name or email in chat, sends an email or uses your contact form."}
-              </p>
             </>
           )}
         </div>
@@ -114,15 +103,15 @@ export default async function ContactsPage({
               <tr className="border-b border-border text-left text-muted">
                 <th className="px-4 py-3 font-medium">Name</th>
                 <th className="px-4 py-3 font-medium">Email</th>
-                <th className="px-4 py-3 text-right font-medium">Conversations</th>
                 <th className="px-4 py-3 text-right font-medium">Last activity</th>
+                <th aria-hidden />
               </tr>
             </thead>
             <tbody className="max-sm:block">
               {items.map((contact) => (
                 <tr
                   key={contact.id}
-                  className="relative border-b border-border last:border-0 hover:bg-hover max-sm:block max-sm:space-y-0.5 max-sm:px-4 max-sm:py-3"
+                  className="relative border-b border-border last:border-0 hover:bg-hover max-sm:block max-sm:space-y-0.5 max-sm:py-3 max-sm:ps-4 max-sm:pe-10"
                 >
                   <td className="px-4 py-3 font-medium text-heading max-sm:block max-sm:p-0">
                     {/* The stretched link makes the whole row the target. */}
@@ -148,13 +137,12 @@ export default async function ContactsPage({
                   <td className="px-4 py-3 text-body max-sm:block max-sm:p-0 [overflow-wrap:anywhere]">
                     {contact.email ?? <span className="text-muted">No email</span>}
                   </td>
-                  <td className="px-4 py-3 text-right tabular-nums text-body max-sm:inline max-sm:p-0 max-sm:text-xs max-sm:text-muted">
-                    <span className="sm:hidden">Conversations: </span>
-                    {contact.conversationCount}
-                  </td>
                   <td className="px-4 py-3 text-right text-body max-sm:inline max-sm:p-0 max-sm:text-xs max-sm:text-muted">
-                    <span className="sm:hidden"> · Last activity: </span>
-                    {contact.lastMessageAt ? format(new Date(contact.lastMessageAt), "d MMM yyyy") : "—"}
+                    <span className="sm:hidden">Last activity: </span>
+                    {contact.lastMessageAt ? format(new Date(contact.lastMessageAt), "d MMM yyyy") : null}
+                  </td>
+                  <td className="w-8 pe-3 max-sm:absolute max-sm:top-1/2 max-sm:right-3 max-sm:w-auto max-sm:-translate-y-1/2 max-sm:p-0">
+                    <IconChevronRight className="size-4 text-muted" aria-hidden />
                   </td>
                 </tr>
               ))}
@@ -167,7 +155,7 @@ export default async function ContactsPage({
         <nav aria-label="Pagination" className="flex items-center justify-between text-sm">
           {page > 1 ? (
             <Link href={pageHref(q, page - 1, blocked)} className="text-primary hover:underline">
-              ← Newer
+              Newer
             </Link>
           ) : (
             <span />
@@ -175,7 +163,7 @@ export default async function ContactsPage({
           <span className="text-muted">Page {page}</span>
           {hasMore ? (
             <Link href={pageHref(q, page + 1, blocked)} className="text-primary hover:underline">
-              Older →
+              Older
             </Link>
           ) : (
             <span />

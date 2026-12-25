@@ -378,7 +378,7 @@ describe("diagnostics admin and isolation (DX-02, DX-12)", () => {
 
   it("rejects agents and cross-workspace admins", async () => {
     const agent = await setProductDiagnostics({ ctx: agentCtx, productId, enabled: true });
-    expect(agent).toEqual({ ok: false, error: "Only Workspace admins can manage Products." });
+    expect(agent).toEqual({ ok: false, error: "Only workspace admins can manage products." });
     expect(
       (await db.prisma.product.findUniqueOrThrow({ where: { id: productId } })).diagnosticsEnabledAt,
     ).toBeNull();

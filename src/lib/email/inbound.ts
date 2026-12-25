@@ -522,7 +522,7 @@ export async function processInboundEmail(input: {
 
   if (product.archivedAt) {
     await recordDelivery("REJECTED", null, "product archived — inbound mail is rejected (bounce)");
-    await recordBounce(product.id, sender.email, email.subject, "this Product is archived", product);
+    await recordBounce(product.id, sender.email, email.subject, "this product is archived", product);
     return { outcome: "rejected", reason: "product archived", bounce: true };
   }
 

@@ -184,6 +184,16 @@ export async function openWidget(
   return frame;
 }
 
+/** Opens the "Create token" dialog on Settings, API tokens. */
+export async function openCreateToken(page: Page): Promise<void> {
+  await page.goto("/settings/api-tokens");
+  // Retried: the first click can land before the page is interactive.
+  await expect(async () => {
+    await page.getByRole("button", { name: "Create token" }).click();
+    await expect(page.locator("#token-name")).toBeVisible({ timeout: 2_000 });
+  }).toPass({ timeout: 20_000 });
+}
+
 /**
  * Create a Product from settings and return its id, public widget key and
  * generated inbound address. Visits the Email tab so every creation also
@@ -193,11 +203,11 @@ export async function createProduct(
   page: Page,
   product: { name: string; colour?: string; domain?: string },
 ): Promise<{ id: string; key: string; inboundEmail: string }> {
-  await page.goto("/settings/products");
+  await page.goto("/settings/products?create=1");
   await page.locator("#name").fill(product.name);
   if (product.colour !== undefined) await page.locator("#primaryColor").fill(product.colour);
   if (product.domain !== undefined) await page.locator("#domains").fill(product.domain);
-  await page.getByRole("button", { name: "Create Product" }).click();
+  await page.getByRole("button", { name: "Create product" }).click();
   await expect(page).toHaveURL(/\/settings\/products\/[^/]+\/?(\?|$)/u);
   const id = page.url().match(/\/settings\/products\/([^/?]+)/u)?.[1] ?? "";
   expect(id).not.toBe("");

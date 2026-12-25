@@ -22,7 +22,7 @@ export default async function InvitePage({ params }: { params: Promise<{ token: 
           <CardContent className="p-8 text-center space-y-4">
             <h1 className="text-[1.375rem] font-medium text-heading">Invite not available</h1>
             <p className="text-muted">
-              This invite link is invalid, expired, or already used. Ask a Workspace admin for a
+              This invite link is invalid, expired, or already used. Ask a workspace admin for a
               fresh invite.
             </p>
             <Button asChild variant="outline">
@@ -53,7 +53,7 @@ export default async function InvitePage({ params }: { params: Promise<{ token: 
           {user === null ? (
             <div className="space-y-4">
               <p className="text-sm text-muted">
-                Create an account for <strong>{invite.email}</strong> to join this Workspace.
+                Create an account for <strong>{invite.email}</strong> to join this workspace.
               </p>
               <InviteSignUpForm token={token} email={invite.email} />
               <p className="text-center text-[0.9375rem]">

@@ -24,30 +24,17 @@ breadcrumb.
 
 ### Products list (`/settings/products`)
 
-- `PageHeader` "Products" with a primary action "Add Product".
-- A simple list card (`components/ui/card.tsx`), not a DataTable. Products
-  are few, and sorting/filtering/pagination add noise. One row per
-  Product:
-  - `ProductMark` (md) plus name, and primary domain beneath in `text-muted`
-    (with "+n" when more).
-  - Email: `Badge` "Receiving" (`success`) once inbound mail has arrived,
-    else "Not set up" (`secondary`).
-  - Status: nothing for active; "Archived" `Badge` for archived.
-  - The row links to the Product detail page. Chevron at the right.
-- Active Products first (alphabetical), then an "Archived (n)" section
-  collapsed by default.
-- Empty: `EmptyState` "No Products yet" with the "Add Product" action.
+- `SettingsHeader` "Products" with a "Create product" button (admins).
+- One bordered list, one row per product: `ProductMark`, name, domains and a
+  chevron. The whole row links to the product. Only archived products have a
+  badge.
+- Empty: "No products yet" with the "Create product" button.
 
-### New Product (`/settings/products/new`)
+### Create product (dialog)
 
-The same form as onboarding steps 1–2 on one page: name, colour (the 8
-preset swatches from `brand.md`, which avoid SupportSeal red, as a
-`RadioGroup` plus custom hex, with advisory contrast warning
-under 3:1 against white), domains, localhost switch, and a live widget
-preview in the right column on `≥ lg`. On create, go to the Product's
-**Widget** tab with a success toast, "Acme Analytics created. Add the
-snippet to your site." The inbox scope resets to All Products so the new
-Product appears alongside existing ones (second aha).
+Name, colour (hex and picker) and domains, with a checkbox for each www or
+apex counterpart. `/settings/products?create=1` opens it, which is where the
+sidebar and the setup checklist link. On create, go to the product.
 
 ### Product detail (`/settings/products/<id>`)
 

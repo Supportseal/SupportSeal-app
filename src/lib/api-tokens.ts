@@ -117,7 +117,7 @@ export async function createApiToken(input: {
   scopes?: readonly string[];
 }): Promise<{ ok: true; token: string; scopes: ApiScope[] } | { ok: false; error: string }> {
   if (input.actorRole !== "ADMIN") {
-    return { ok: false, error: "Only Workspace admins can create API tokens." };
+    return { ok: false, error: "Only workspace admins can create API tokens." };
   }
   const name = input.name.trim();
   if (name.length === 0 || name.length > API_TOKEN_NAME_MAX) {
@@ -151,7 +151,7 @@ export async function revokeApiToken(input: {
   tokenId: string;
 }): Promise<{ ok: true } | { ok: false; error: string }> {
   if (input.actorRole !== "ADMIN") {
-    return { ok: false, error: "Only Workspace admins can revoke API tokens." };
+    return { ok: false, error: "Only workspace admins can revoke API tokens." };
   }
   const token = await prisma.apiToken.findFirst({
     where: { id: input.tokenId, workspaceId: input.workspaceId },
@@ -181,7 +181,7 @@ export async function updateApiTokenScopes(input: {
   request: Pick<Request, "headers">;
 }): Promise<{ ok: true; scopes: string[]; changed: boolean } | { ok: false; error: string }> {
   if (input.actorRole !== "ADMIN") {
-    return { ok: false, error: "Only Workspace admins can change API token permissions." };
+    return { ok: false, error: "Only workspace admins can change API token permissions." };
   }
   const picked = normalizeSelectedScopes(input.scopes);
   if (!picked.ok) return picked;

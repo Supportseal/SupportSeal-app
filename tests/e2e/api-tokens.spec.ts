@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { loadFixtures, onboardWorkspaceWithProduct, uniqueAccount } from "./helpers";
+import { loadFixtures, openCreateToken, onboardWorkspaceWithProduct, uniqueAccount } from "./helpers";
 
 /**
  * Workspace API tokens (issue #187): an admin creates a token in Settings,
@@ -27,7 +27,7 @@ test.describe.serial("workspace API tokens", () => {
   });
 
   test("admin creates a token that is shown once and can be copied", async () => {
-    await page.goto("/settings/api-tokens");
+    await openCreateToken(page);
     await page.locator("#token-name").fill("CI script");
     await page.getByRole("button", { name: "Create token" }).click();
 
@@ -40,9 +40,10 @@ test.describe.serial("workspace API tokens", () => {
     await expect(banner.getByRole("button", { name: "Copied" })).toBeVisible();
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(token);
 
+    await page.getByRole("button", { name: "Done" }).click();
     const row = page.getByRole("listitem").filter({ hasText: "CI script" });
     await expect(row).toContainText(`ss_live_…${token.slice(-4)}`);
-    await expect(row).toContainText("Last used never");
+    await expect(row).toContainText("Never used");
 
     await page.reload();
     await expect(page.getByTestId("new-api-token")).toHaveCount(0);
@@ -66,7 +67,7 @@ test.describe.serial("workspace API tokens", () => {
 
     await page.goto("/settings/api-tokens");
     await expect(page.getByRole("listitem").filter({ hasText: "CI script" })).not.toContainText(
-      "Last used never",
+      "Never used",
     );
   });
 
@@ -74,7 +75,7 @@ test.describe.serial("workspace API tokens", () => {
     await page.goto("/settings/api-tokens");
     await page.getByRole("button", { name: "Revoke CI script" }).click();
     const row = page.getByRole("listitem").filter({ hasText: "CI script" });
-    await expect(row).toContainText("revoked");
+    await expect(row).toContainText("Revoked");
     await expect(page.getByRole("button", { name: "Revoke CI script" })).toHaveCount(0);
 
     const response = await request.get("/api/products", { headers: { authorization: `Bearer ${token}` } });
@@ -83,7 +84,7 @@ test.describe.serial("workspace API tokens", () => {
   });
 
   test("a Read only token reads but cannot reply or change Products", async ({ request }) => {
-    await page.goto("/settings/api-tokens");
+    await openCreateToken(page);
     await page.locator("#token-name").fill("Reader agent");
     await page.getByRole("button", { name: "Read only" }).click();
     await expect(page.getByRole("button", { name: "Read only" })).toHaveAttribute("aria-pressed", "true");
@@ -91,11 +92,11 @@ test.describe.serial("workspace API tokens", () => {
     await page.getByRole("button", { name: "Create token" }).click();
 
     const banner = page.getByTestId("new-api-token");
-    await expect(banner).toContainText("Can: Read conversations, Read contacts, Read Products.");
     const reader = ((await banner.locator("code").textContent()) ?? "").trim();
     const bearer = { authorization: `Bearer ${reader}` };
+    await page.getByRole("button", { name: "Done" }).click();
     await expect(page.getByRole("listitem").filter({ hasText: "Reader agent" })).toContainText(
-      "Can: Read conversations, Read contacts, Read Products",
+      "Read conversations, Read contacts, Read products",
     );
 
     const whoami = await request.get("/api/v1/whoami", { headers: bearer });
@@ -115,7 +116,7 @@ test.describe.serial("workspace API tokens", () => {
   });
 
   test("an opt-in token rotates a Product's identity secret, and the dashboard shows the same secret", async ({ request }) => {
-    await page.goto("/settings/api-tokens");
+    await openCreateToken(page);
     await page.locator("#token-name").fill("Secrets agent");
     // Full access leaves identity secrets out; the admin ticks it on its own.
     await page.getByRole("button", { name: "Full access" }).click();
@@ -124,7 +125,6 @@ test.describe.serial("workspace API tokens", () => {
     await secrets.click();
     await page.getByRole("button", { name: "Create token" }).click();
     const banner = page.getByTestId("new-api-token");
-    await expect(banner).toContainText("Rotate identity secrets");
     const bearer = { authorization: `Bearer ${((await banner.locator("code").textContent()) ?? "").trim()}` };
 
     const before = await (await request.get(`/api/products/${ownProductId}`, { headers: bearer })).json();
@@ -139,7 +139,7 @@ test.describe.serial("workspace API tokens", () => {
   });
 
   test("an admin edits an existing token's permissions and they apply on its next request", async ({ request }) => {
-    await page.goto("/settings/api-tokens");
+    await openCreateToken(page);
     await page.locator("#token-name").fill("Editable agent");
     await page.getByRole("button", { name: "Read only" }).click();
     await page.getByRole("button", { name: "Create token" }).click();
@@ -148,27 +148,28 @@ test.describe.serial("workspace API tokens", () => {
     const bearer = { authorization: `Bearer ${secret}` };
     expect((await request.patch(`/api/products/${ownProductId}`, { headers: bearer, data: { greeting: "Hi" } })).status()).toBe(403);
 
+    await page.getByRole("button", { name: "Done" }).click();
     await page.getByRole("button", { name: "Edit permissions of Editable agent" }).click();
     const dialog = page.getByRole("dialog");
     await expect(dialog).toContainText("Edit permissions of “Editable agent”");
     await expect(dialog.getByRole("button", { name: "Read only" })).toHaveAttribute("aria-pressed", "true");
-    await dialog.getByRole("checkbox", { name: "Manage Products" }).click();
+    await dialog.getByRole("checkbox", { name: "Manage products" }).click();
     await dialog.getByRole("button", { name: "Save permissions" }).click();
     await expect(dialog).toHaveCount(0);
 
     // The confirmation toast is a list item too; the token row is the one showing the token prefix.
     const row = page.getByRole("listitem").filter({ hasText: "Editable agent" }).filter({ hasText: "ss_live_" });
-    await expect(row).toContainText("Can: Read conversations, Read contacts, Read Products, Manage Products");
+    await expect(row).toContainText("Read conversations, Read contacts, Read products, Manage products");
     const whoami = await request.get("/api/v1/whoami", { headers: bearer });
     expect((await whoami.json()).token.scopes).toEqual(["conversations:read", "contacts:read", "products:read", "products:write"]);
     expect((await request.patch(`/api/products/${ownProductId}`, { headers: bearer, data: { greeting: "Hi" } })).status()).toBe(200);
 
     // Reopening starts from what the token has now; Cancel changes nothing.
     await page.getByRole("button", { name: "Edit permissions of Editable agent" }).click();
-    await expect(dialog.getByRole("checkbox", { name: "Manage Products" })).toBeChecked();
-    await dialog.getByRole("checkbox", { name: "Manage Products" }).click();
+    await expect(dialog.getByRole("checkbox", { name: "Manage products" })).toBeChecked();
+    await dialog.getByRole("checkbox", { name: "Manage products" }).click();
     await dialog.getByRole("button", { name: "Cancel" }).click();
-    await expect(row).toContainText("Manage Products");
+    await expect(row).toContainText("Manage products");
     await expect(page.getByRole("button", { name: "Edit permissions of Editable agent" })).toBeFocused();
 
     // Saving without a change says so instead of claiming an update.
@@ -178,13 +179,13 @@ test.describe.serial("workspace API tokens", () => {
   });
 
   test("a token needs at least one permission", async () => {
-    await page.goto("/settings/api-tokens");
+    await openCreateToken(page);
     await page.locator("#token-name").fill("Empty");
     // Replying needs reading: with the default picks, Read conversations is ticked and locked.
     const read = page.getByRole("checkbox", { name: "Read conversations" });
     await expect(read).toBeChecked();
     await expect(read).toBeDisabled();
-    for (const name of ["Reply to customers", "Notes, status and tags", "Read contacts", "Manage Products"]) {
+    for (const name of ["Reply to customers", "Notes, status and tags", "Read contacts", "Manage products"]) {
       await page.getByRole("checkbox", { name }).click();
     }
     await expect(page.getByRole("button", { name: "Create token" })).toBeDisabled();

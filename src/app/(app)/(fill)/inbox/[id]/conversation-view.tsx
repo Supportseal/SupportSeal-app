@@ -680,7 +680,7 @@ export function ConversationView({
                 ) : null}
                 <DropdownMenuItem onSelect={() => setBlocked(!conversation.contact.blocked)} disabled={pending}>
                   <IconBan className="size-4" />
-                  {conversation.contact.blocked ? "Unblock sender" : "Block sender"}
+                  {conversation.contact.blocked ? "Unblock customer" : "Block customer"}
                 </DropdownMenuItem>
                 {canDelete ? (
                   <DropdownMenuItem className="text-danger" onSelect={() => setDeleteOpen(true)}>
@@ -752,7 +752,7 @@ export function ConversationView({
         {conversation.productArchived ? (
           <div className="shrink-0 border-t border-border bg-secondary-label p-3 text-sm text-body">
             {conversation.product.name} is archived. Incoming email bounces and new chats are
-            blocked. Unarchive it in Product settings to reply. You can add notes and tags and
+            blocked. Unarchive it in product settings to reply. You can add notes and tags and
             change the status.
           </div>
         ) : (

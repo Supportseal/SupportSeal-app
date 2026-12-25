@@ -45,7 +45,7 @@ export function EmailTab({
     <div className="space-y-6">
       {product.archived ? (
         <p className="rounded-md bg-secondary-label px-3 py-2 text-sm text-body">
-          This Product is archived: email sent to its support address bounces
+          This product is archived: email sent to its support address bounces
           until you unarchive it.
         </p>
       ) : null}
@@ -56,7 +56,7 @@ export function EmailTab({
             <h3 className="text-lg font-medium text-heading">Receive support email</h3>
             <p className="mt-1 text-sm text-muted">
               Forward your existing support address here and customer email
-              lands in the {siteConfig.name} inbox as a Conversation.
+              lands in the {siteConfig.name} inbox as a conversation.
             </p>
           </div>
 
@@ -118,7 +118,7 @@ export function EmailTab({
                 </summary>
                 <div className="mt-2 space-y-2 pl-4 text-body">
                   <p>
-                    <strong>Gmail / Google Workspace:</strong> Settings →
+                    <strong>Gmail / Google workspace:</strong> Settings →
                     “Forwarding and POP/IMAP” → “Add a forwarding address”,
                     enter the address above, then create a filter or set
                     “Forward it to” for your support mailbox.
@@ -141,7 +141,7 @@ export function EmailTab({
             <GenerateInboundEmailForm productId={product.id} />
           ) : (
             <p className="text-sm text-muted">
-              This Product has no inbound address yet. Ask a Workspace admin to
+              This product has no inbound address yet. Ask a workspace admin to
               generate one from this page.
             </p>
           )}
@@ -188,7 +188,7 @@ export function EmailTab({
             <div className="flex flex-wrap gap-2">
               <dt className="font-medium text-heading">Reply-To:</dt>
               <dd className="text-body">
-                a per-Conversation address on the same domain, so a customer&apos;s
+                a per-conversation address on the same domain, so a customer&apos;s
                 reply continues the existing thread.
               </dd>
             </div>

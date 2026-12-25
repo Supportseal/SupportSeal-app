@@ -18,7 +18,7 @@ const OPTIONS: Array<{
   {
     value: "LIVE",
     label: "Live",
-    description: "Visitors can chat in real time",
+    description: "Customers can chat in real time",
     selected: "data-[state=checked]:bg-success data-[state=checked]:text-success-contrast",
     dot: "bg-success",
   },
@@ -32,7 +32,7 @@ const OPTIONS: Array<{
   {
     value: "AWAY",
     label: "Away",
-    description: "Visitors leave a message and an email address; you reply by email",
+    description: "Customers leave a message and an email address, and you reply by email",
     selected: "data-[state=checked]:bg-warning data-[state=checked]:text-warning-contrast",
     dot: "bg-warning",
   },

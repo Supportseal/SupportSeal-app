@@ -38,14 +38,14 @@ and pane frame are in `support-inbox.md`.
 ### Header (h-14, `border-b`)
 
 - Back arrow (only `< lg`), contact label (same priority as the list:
-  identified name → email → "Visitor 4F2A"), `ProductChip`, channel icons.
+  identified name → email → "Customer 4F2A"), `ProductChip`, channel icons.
 - **Status control**: a button showing the current status that opens a
   `DropdownMenu` with Open / Pending / Closed (FR-INBOX-02). Open and Closed
   are plain text; only Pending has a `Badge`. Next to it, an outline "Close"
   when Open or Pending, "Reopen" when Closed; Send is the one filled button
   in the view. After a change, show a toast with Undo.
 - **Overflow `⋯`**: Copy conversation link, Create saved
-  reply from draft (admins), Block sender / Unblock sender
+  reply from draft (admins), Block customer / Unblock customer
   (every role; a toast with Undo, and while it holds a red "Sender blocked"
   bar under the header with an Unblock button — D14, D14a), and
   Delete conversation (FR-SEC-02; **Admins only**, per the maintainer; Agents don't

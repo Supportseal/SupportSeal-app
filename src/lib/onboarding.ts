@@ -37,7 +37,6 @@ export function resolveWizardState(
 export type ChecklistItem = {
   id: string;
   title: string;
-  hint: string;
   actionLabel: string;
   actionHref: string;
   required: boolean;
@@ -93,7 +92,6 @@ export async function computeChecklist(workspaceId: string): Promise<ChecklistSt
     {
       id: "install",
       title: "Install the widget",
-      hint: "Copy the snippet onto your site.",
       actionLabel: "Show snippet",
       actionHref: "/settings/products",
       // Done when the widget demonstrably ran: a config request arrived
@@ -109,7 +107,6 @@ export async function computeChecklist(workspaceId: string): Promise<ChecklistSt
     {
       id: "test-message",
       title: "Send a test message",
-      hint: "See a chat appear in your inbox.",
       actionLabel: "Open test page",
       actionHref: "/onboarding",
       required: true,
@@ -118,7 +115,6 @@ export async function computeChecklist(workspaceId: string): Promise<ChecklistSt
     {
       id: "reply",
       title: "Reply from your inbox",
-      hint: "Answer the test chat like a customer would receive.",
       actionLabel: "Open inbox",
       actionHref: "/inbox",
       required: false,
@@ -126,9 +122,8 @@ export async function computeChecklist(workspaceId: string): Promise<ChecklistSt
     },
     {
       id: "email",
-      title: "Set up support email",
-      hint: "Forward your support address to the Product's inbound address and receive the first email.",
-      actionLabel: "Product settings → Email",
+      title: "Set up a support email address",
+      actionLabel: "Open email settings",
       actionHref: firstActiveProduct
         ? `/settings/products/${firstActiveProduct.id}?tab=email`
         : "/settings/products",
@@ -137,18 +132,16 @@ export async function computeChecklist(workspaceId: string): Promise<ChecklistSt
     },
     {
       id: "second-product",
-      title: "Add your second Product",
-      hint: "Both appear in the same inbox.",
-      actionLabel: "New Product",
-      actionHref: "/settings/products",
+      title: "Create a second product",
+      actionLabel: "Create product",
+      actionHref: "/settings/products?create=1",
       required: false,
       done: productCount >= 2,
     },
     {
       id: "invite",
       title: "Invite a teammate",
-      hint: "Bring an agent into the Workspace.",
-      actionLabel: "Settings → Team",
+      actionLabel: "Open team settings",
       actionHref: "/settings/team",
       // A joined teammate also counts: invites can be revoked, and members
       // can arrive without a surviving invite row.

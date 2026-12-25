@@ -54,6 +54,6 @@ describe("InstallationCard", () => {
     );
     expect(html).toContain("client.net");
     expect(html).not.toContain("Allow client.net");
-    expect(html).toContain("Only Workspace admins can allow a hostname.");
+    expect(html).toContain("Only workspace admins can allow a hostname.");
   });
 });

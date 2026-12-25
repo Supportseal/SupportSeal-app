@@ -150,7 +150,7 @@ export type MailDomainState = {
 };
 
 function assertAdmin(ctx: WorkspaceContext): void {
-  if (ctx.role !== "ADMIN") throw new ProductActionError("Only Workspace admins can manage mail setup.");
+  if (ctx.role !== "ADMIN") throw new ProductActionError("Only workspace admins can manage mail setup.");
 }
 
 /** Own domain only: not the instance's inbound domain or a subdomain of it. */
@@ -248,7 +248,7 @@ export async function verifyMailDomain(input: {
       where: { domain: row.domain, verifiedAt: { not: null }, NOT: { productId: row.productId } },
       select: { id: true },
     });
-    if (taken) return { ok: false, error: "This domain is already verified for another Product." };
+    if (taken) return { ok: false, error: "This domain is already verified for another product." };
   }
   try {
     await prisma.productMailDomain.update({
@@ -264,7 +264,7 @@ export async function verifyMailDomain(input: {
     // the check-then-update race: a concurrent verify that won the domain
     // makes this update violate it (P2002). Report it, never crash the action.
     if ((error as { code?: string }).code === "P2002") {
-      return { ok: false, error: "This domain is already verified for another Product." };
+      return { ok: false, error: "This domain is already verified for another product." };
     }
     throw error;
   }

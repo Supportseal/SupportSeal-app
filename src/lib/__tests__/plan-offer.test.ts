@@ -118,7 +118,7 @@ describe("plan offer after a paid plan was picked at sign-up", () => {
     const ctx = await reload(alpha);
     expect(await dismissPlanOffer({ ...ctx, role: "AGENT" })).toEqual({
       ok: false,
-      error: "Only Workspace admins can dismiss the plan offer.",
+      error: "Only workspace admins can dismiss the plan offer.",
     });
     expect(planOfferFor(await reload(alpha))).not.toBeNull();
     expect(await dismissPlanOffer(ctx)).toEqual({ ok: true });

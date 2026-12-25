@@ -56,14 +56,13 @@ test.describe.serial("agent new-message email alerts", () => {
   test("each member turns their own alerts on and off in Settings", async () => {
     await agentPage.goto("/settings/notifications");
     await expect(agentPage.getByRole("heading", { name: "Email alerts" })).toBeVisible();
-    await expect(agentPage.getByText(account.email)).toBeVisible();
     const newConversations = agentPage.getByRole("switch", { name: "New conversations" });
     const replies = agentPage.getByRole("switch", { name: "Customer replies" });
     await expect(newConversations).toHaveAttribute("data-state", "checked");
     await expect(replies).toHaveAttribute("data-state", "checked");
 
     await replies.click();
-    await agentPage.getByRole("button", { name: "Save" }).click();
+    await agentPage.getByRole("button", { name: "Save alerts" }).click();
     await expect(agentPage.getByRole("status").filter({ hasText: "Saved." })).toBeVisible();
     // The switch keeps the saved choice after the save (no snap back).
     await expect(replies).toHaveAttribute("data-state", "unchecked");

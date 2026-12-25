@@ -134,7 +134,7 @@ export function notifyOwnerWorkspaceCreated(input: {
   planName: string;
 }): void {
   notifyOwner({
-    title: `New ${input.planName} Workspace on ${brand.name}`,
+    title: `New ${input.planName} workspace on ${brand.name}`,
     message: [
       `Workspace: ${input.workspaceName}`,
       `Owner: ${maskEmail(input.ownerEmail)}`,

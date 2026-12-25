@@ -1,3 +1,5 @@
+import { format } from "date-fns";
+
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { API_TOKEN_PREFIX, type ApiTokenSummary } from "@/lib/api-tokens";
@@ -13,13 +15,7 @@ function tokenState(token: ApiTokenSummary): TokenState {
   return "active";
 }
 
-const stateColor: Record<TokenState, "success" | "secondary"> = {
-  active: "success",
-  expired: "secondary",
-  revoked: "secondary",
-};
-
-const formatDate = (date: Date) => date.toISOString().slice(0, 10);
+const formatDate = (date: Date) => format(date, "d MMM yyyy");
 
 export function TokensList({ tokens }: { tokens: ApiTokenSummary[] }) {
   return (
@@ -31,9 +27,11 @@ export function TokensList({ tokens }: { tokens: ApiTokenSummary[] }) {
             <div className="min-w-0 space-y-1.5">
               <div className="flex flex-wrap items-center gap-2">
                 <p className="break-all font-medium text-heading">{token.name}</p>
-                <Badge variant="light" color={stateColor[state]}>
-                  {state}
-                </Badge>
+                {state === "active" ? null : (
+                  <Badge variant="light" color="secondary">
+                    {state === "revoked" ? "Revoked" : "Expired"}
+                  </Badge>
+                )}
               </div>
               <p className="text-muted">
                 <code className="font-mono">
@@ -41,13 +39,11 @@ export function TokensList({ tokens }: { tokens: ApiTokenSummary[] }) {
                 </code>
               </p>
               <p className="text-xs text-muted" data-testid="token-scopes">
-                Can: {describeScopes(token.scopes)}
+                {describeScopes(token.scopes)}
               </p>
               <p className="text-xs text-muted">
-                Created {formatDate(token.createdAt)} · Last used{" "}
-                {token.lastUsedAt ? formatDate(token.lastUsedAt) : "never"} · Expires{" "}
-                {token.expiresAt ? formatDate(token.expiresAt) : "never"}
-                {token.revokedAt ? ` · Revoked ${formatDate(token.revokedAt)}` : ""}
+                {token.lastUsedAt ? `Last used ${formatDate(token.lastUsedAt)}` : "Never used"}
+                {token.expiresAt && state === "active" ? `, expires ${formatDate(token.expiresAt)}` : ""}
               </p>
             </div>
             {state === "active" ? (

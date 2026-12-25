@@ -14,11 +14,11 @@ export function ArchiveForm({ productId, archived }: { productId: string; archiv
       <CardContent className="flex flex-wrap items-center justify-between gap-4 p-6">
         <div>
           <h2 className="text-lg font-medium text-heading">
-            {archived ? "Unarchive Product" : "Archive Product"}
+            {archived ? "Unarchive product" : "Archive product"}
           </h2>
           <p className="mt-1 max-w-xl text-sm text-muted">
             Archiving stops new customer interactions and hides the widget, but keeps every
-            historical Conversation for as long as you keep the data.
+            historical conversation for as long as you keep the data.
           </p>
         </div>
         <form

@@ -211,7 +211,7 @@ function parseProductSupportEmail(
   return { ok: true, supportEmail: parsed.email };
 }
 
-const ADMIN_ONLY = "Only Workspace admins can manage Products.";
+const ADMIN_ONLY = "Only workspace admins can manage products.";
 
 function assertAdmin(ctx: ProductWriteContext): void {
   if (ctx.role !== "ADMIN") {
@@ -361,7 +361,7 @@ export async function createProduct(input: {
     return tx.product.create({ data, include: { domains: true } });
   });
   if (!product) {
-    return fail("limit_reached", `A Workspace can hold at most ${maxProducts} Products through the API.`);
+    return fail("limit_reached", `A workspace can hold at most ${maxProducts} products through the API.`);
   }
   return { ok: true, product: toProductWithDomains(product) };
 }
@@ -420,7 +420,7 @@ export async function rotateProductFormKey(input: {
 
   const product = await getProductForWorkspace(input.ctx.workspace.id, input.productId);
   if (!product) return { ok: false, error: "Product not found." };
-  if (product.archivedAt) return { ok: false, error: "This Product is archived; unarchive it first." };
+  if (product.archivedAt) return { ok: false, error: "This product is archived; unarchive it first." };
 
   const formPublicKey = generateFormPublicKey();
   // Workspace-scoped updateMany (FR-SEC-01): the Admin must own this Product.
@@ -456,7 +456,7 @@ export async function rotateProductWidgetKey(input: {
 
   const product = await getProductForWorkspace(input.ctx.workspace.id, input.productId);
   if (!product) return fail("not_found", "Product not found.");
-  if (product.archivedAt) return fail("conflict", "This Product is archived; unarchive it first.");
+  if (product.archivedAt) return fail("conflict", "This product is archived; unarchive it first.");
 
   const widgetPublicKey = generateWidgetPublicKey();
   // Workspace-scoped updateMany (FR-SEC-01); archivedAt: null keeps "refused
@@ -497,7 +497,7 @@ export async function rotateProductIdentitySecret(input: {
 
   const product = await getProductForWorkspace(input.ctx.workspace.id, input.productId);
   if (!product) return { ok: false, kind: "not_found", error: "Product not found." };
-  if (product.archivedAt) return { ok: false, kind: "archived", error: "This Product is archived; unarchive it first." };
+  if (product.archivedAt) return { ok: false, kind: "archived", error: "This product is archived; unarchive it first." };
 
   const identitySecret = generateIdentitySecret();
   // Workspace-scoped updateMany (FR-SEC-01): the Admin must own this Product.
@@ -606,11 +606,11 @@ export async function patchProduct(input: {
   const existing = new Set(product.domains.map((d) => d.domain));
   const alreadyAllowed = adding.domains.find((domain) => existing.has(domain));
   if (alreadyAllowed) {
-    return fail("conflict", "That domain is already configured for this Product.", "addDomains");
+    return fail("conflict", "That domain is already configured for this product.", "addDomains");
   }
   const notAllowed = removing.domains.find((domain) => !existing.has(domain));
   if (notAllowed) {
-    return fail("conflict", `"${notAllowed}" is not configured for this Product.`, "removeDomains");
+    return fail("conflict", `"${notAllowed}" is not configured for this product.`, "removeDomains");
   }
   const toAdd = [...adding.domains];
   if (input.includeSiblings) {
@@ -689,7 +689,7 @@ export async function addProductDomain(input: {
   });
   invalidateProductLookups();
   if (created.count === 0) {
-    return { ok: false, error: "That domain is already configured for this Product." };
+    return { ok: false, error: "That domain is already configured for this product." };
   }
   return { ok: true };
 }
@@ -815,7 +815,7 @@ export async function setProductDiagnostics(input: {
     });
     if (!product) return { ok: false, error: "Product not found." };
     if (product.archivedAt) {
-      return { ok: false, error: "This Product is archived; unarchive it first." };
+      return { ok: false, error: "This product is archived; unarchive it first." };
     }
   }
 

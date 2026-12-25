@@ -10,24 +10,20 @@ type Invite = {
   createdAt: Date;
 };
 
-const statusVariant: Record<Invite["status"], { color: "primary" | "success" | "secondary" }> = {
-  pending: { color: "primary" },
-  accepted: { color: "success" },
-  expired: { color: "secondary" },
-};
-
 export function InvitesTable({ invites }: { invites: Invite[] }) {
   return (
-    <ul className="divide-y divide-border rounded-lg border border-border">
+    <ul className="divide-y divide-border border-t border-border" aria-label="Invites">
       {invites.map((invite) => (
-        <li key={invite.id} className="flex items-center justify-between gap-3 px-4 py-3 text-sm">
-          <div className="min-w-0 space-y-1.5">
+        <li key={invite.id} className="flex items-center justify-between gap-3 py-3 text-sm">
+          <div className="min-w-0">
             <p className="break-all text-body">{invite.email}</p>
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-muted">{invite.role === "ADMIN" ? "Admin" : "Agent"}</span>
-              <Badge variant="light" color={statusVariant[invite.status].color}>
-                {invite.status}
-              </Badge>
+            <div className="flex flex-wrap items-center gap-2 text-muted">
+              {invite.role === "ADMIN" ? "Admin" : "Agent"}
+              {invite.status === "expired" ? (
+                <Badge variant="light" color="secondary">
+                  Expired
+                </Badge>
+              ) : null}
             </div>
           </div>
           {invite.status === "pending" ? (

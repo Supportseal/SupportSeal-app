@@ -95,7 +95,7 @@ test.describe.serial("V1 acceptance flow", () => {
 
   test("Product A appears in settings with its widget key", async () => {
     await agentPage.goto("/settings/products");
-    const row = agentPage.getByRole("table").getByRole("link", { name: new RegExp(productA.name, "u") });
+    const row = agentPage.getByRole("main").getByRole("link", { name: new RegExp(productA.name, "u") });
     await expect(row).toBeVisible();
     const href = await row.getAttribute("href");
     productAId = href?.match(/\/settings\/products\/([^/?]+)/u)?.[1] ?? "";

@@ -197,7 +197,7 @@ export async function setDiagnosticsAction(
 export async function deleteDiagnosticsAction(productId: string): Promise<ProductFormState> {
   const ctx = await requireWorkspace("/settings/products");
   if (ctx.role !== "ADMIN") {
-    return { error: "Only Workspace admins can manage Products." };
+    return { error: "Only workspace admins can manage products." };
   }
   await deleteAllSnapshotsForProduct(ctx.workspace.id, productId);
   revalidatePath(`/settings/products/${productId}`);

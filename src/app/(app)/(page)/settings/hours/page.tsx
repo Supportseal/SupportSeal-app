@@ -1,15 +1,11 @@
-import Link from "next/link";
-
-import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
-import {
-  isWithinBusinessHours,
-  parseWeeklyHours,
-  summarizeWeeklyHours,
-} from "@/lib/business-hours";
+import { InfoTip } from "@/components/ui/info-tip";
+import { parseWeeklyHours, summarizeWeeklyHours } from "@/lib/business-hours";
 import { prisma } from "@/lib/prisma";
 import { getAvailability, getBusinessHours, requireWorkspace } from "@/lib/workspace";
+import { SettingsHeader } from "../settings-header";
 import { BusinessHoursForm } from "./business-hours-form";
+import { UseAutoButton } from "./use-auto-button";
 
 export const metadata = { title: "Business hours" };
 
@@ -30,101 +26,71 @@ export default async function BusinessHoursPage() {
       orderBy: { createdAt: "asc" },
     }),
   ]);
-  const now = new Date();
   const team = members.map((m) => {
     const hours = parseWeeklyHours(m.businessHours);
-    const timeZone = hours ? m.businessHoursTimeZone : null;
     return {
       id: m.id,
       name: m.user.name || m.user.email,
       you: m.userId === ctx.user.id,
       summary: hours ? summarizeWeeklyHours(hours) : null,
-      timeZone,
-      inHours: Boolean(hours && timeZone && isWithinBusinessHours(hours, timeZone, now)),
+      timeZone: hours ? m.businessHoursTimeZone : null,
     };
   });
 
   return (
-    <div className="space-y-8">
-      <header>
-        <h2 className="text-lg font-medium text-heading">Business hours</h2>
-        <p className="mt-1 text-muted">
-          With availability on <strong className="font-medium text-heading">Auto</strong>, every
-          Product&apos;s chat shows Live while at least one teammate is inside their hours, and Away
-          otherwise. Each person sets their own hours in their own time zone.
-        </p>
-        <p className="mt-2 text-sm text-body" data-testid="availability-mode">
-          {availability.mode === "AUTO" ? (
-            <>
-              Availability is on Auto: chat is{" "}
-              <strong className="font-medium text-heading">
-                {availability.effective === "LIVE" ? "Live" : "Away"}
-              </strong>{" "}
-              right now.
-            </>
-          ) : (
-            <>
-              Availability is set to{" "}
-              <strong className="font-medium text-heading">
-                {availability.mode === "LIVE" ? "Live" : "Away"}
-              </strong>{" "}
-              by hand, so business hours are not used.{" "}
-              {ctx.role === "ADMIN"
-                ? "Choose Auto in the header to follow them."
-                : "An admin can choose Auto to follow them."}
-            </>
-          )}
-        </p>
-      </header>
+    <div className="space-y-6">
+      <SettingsHeader
+        title="Business hours"
+        tip={
+          <InfoTip label="About business hours">
+            On Auto, chat is Live while at least one person is inside their hours, and Away otherwise.
+          </InfoTip>
+        }
+      />
 
-      <section>
-        <Card>
-          <CardContent className="space-y-4 p-4 sm:p-6">
-            <h3 className="text-sm font-medium text-muted">Your hours</h3>
-            <BusinessHoursForm initialHours={mine.hours} initialTimeZone={mine.timeZone} />
-          </CardContent>
-        </Card>
-      </section>
+      {availability.mode === "AUTO" ? null : (
+        <div
+          className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-info-label px-4 py-3 text-sm text-heading"
+          data-testid="availability-mode"
+        >
+          Business hours are not in use, because availability is set to {availability.mode === "LIVE" ? "Live" : "Away"}.
+          {ctx.role === "ADMIN" ? <UseAutoButton /> : null}
+        </div>
+      )}
 
-      <section>
+      <Card>
+        <CardContent className="space-y-4 p-4 sm:p-6">
+          <h3 className="font-medium text-heading">Your hours</h3>
+          <BusinessHoursForm initialHours={mine.hours} initialTimeZone={mine.timeZone} />
+        </CardContent>
+      </Card>
+
+      {team.length > 1 ? (
         <Card>
-          <CardContent className="space-y-4 p-4 sm:p-6">
-            <h3 className="text-sm font-medium text-muted">Team</h3>
-            <ul className="divide-y divide-border" aria-label="Team business hours">
+          <CardContent className="p-4 sm:p-6">
+            <h3 className="font-medium text-heading">Team hours</h3>
+            <ul className="mt-2 divide-y divide-border" aria-label="Team business hours">
               {team.map((member) => (
-                <li key={member.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-3">
+                <li key={member.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-3 text-sm">
                   <span className="min-w-0 flex-1 truncate font-medium text-heading">
                     {member.name}
                     {member.you ? <span className="font-normal text-muted"> (you)</span> : null}
                   </span>
-                  <span className="w-full text-sm text-body sm:w-auto">
+                  <span className="w-full text-body sm:w-auto">
                     {member.summary ? (
                       <>
-                        {member.summary}
-                        <span className="text-muted"> · {member.timeZone}</span>
+                        {member.summary} <span className="text-muted">({member.timeZone?.replaceAll("_", " ")})</span>
                       </>
                     ) : (
                       <span className="text-muted">No hours set</span>
                     )}
                   </span>
-                  {member.summary ? (
-                    <Badge variant="light" color={member.inHours ? "success" : "secondary"}>
-                      {member.inHours ? "In hours now" : "Outside hours"}
-                    </Badge>
-                  ) : null}
                 </li>
               ))}
             </ul>
-            <p className="text-sm text-muted">
-              Teammates without hours never make chat Live on Auto. Invite people on the{" "}
-              <Link href="/settings/team" className="text-primary hover:underline">
-                Team
-              </Link>{" "}
-              tab.
-            </p>
           </CardContent>
         </Card>
-      </section>
+      ) : null}
     </div>
   );
 }

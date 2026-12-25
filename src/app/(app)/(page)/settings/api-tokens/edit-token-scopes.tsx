@@ -8,7 +8,6 @@ import {
   Dialog,
   DialogClose,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -70,13 +69,10 @@ export function EditTokenScopes({ tokenId, tokenName, scopes }: { tokenId: strin
           Edit permissions
         </Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-2xl">
+      <DialogContent className="sm:max-w-2xl" aria-describedby={undefined}>
         <form action={formAction} className="space-y-4">
           <DialogHeader>
             <DialogTitle>Edit permissions of &ldquo;{tokenName}&rdquo;</DialogTitle>
-            <DialogDescription>
-              The new permissions apply from the token&apos;s next request.
-            </DialogDescription>
           </DialogHeader>
           <input type="hidden" name="tokenId" value={tokenId} />
           <ScopePicker picked={picked} onChange={setPicked} idPrefix={`edit-${tokenId}`} />

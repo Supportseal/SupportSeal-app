@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 
+import { Button } from "@/components/ui/button";
+
 /** Billing-page control (rendered for Admins) that opens a Stripe Customer Portal session. */
 export function ManageSubscriptionButton() {
   const [pending, setPending] = useState(false);
@@ -38,16 +40,16 @@ export function ManageSubscriptionButton() {
 
   return (
     <div className="space-y-2">
-      <button
-        type="button"
+      <Button
+        variant="outline"
+        color="secondary"
         onClick={() => void openPortal()}
         disabled={pending}
-        className="min-h-10 w-full rounded-md border border-border px-4 py-2 text-center text-sm leading-snug sm:w-auto sm:px-5 font-medium text-heading hover:bg-surface-2 disabled:opacity-60"
+        className="w-full sm:w-auto"
       >
         {pending ? "Opening portal…" : "Manage subscription"}
-      </button>
+      </Button>
       {error ? <p className="text-sm text-danger">{error}</p> : null}
-      <p className="text-xs text-muted">Update your card, view invoices or cancel your plan.</p>
     </div>
   );
 }

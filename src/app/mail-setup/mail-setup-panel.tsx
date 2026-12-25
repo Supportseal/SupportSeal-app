@@ -53,7 +53,7 @@ export function MailSetupPanel({ productId, isAdmin, domain }: MailSetupPanelPro
         {domain
           ? `${domain.name}: ${domain.verifiedAt ? "verified" : "not verified yet"}.`
           : "No custom mail domain is set up."}{" "}
-        Only Workspace admins can change mail setup.
+        Only workspace admins can change mail setup.
       </p>
     );
   }
@@ -175,7 +175,7 @@ function VerifiedDomainCard({ productId, domain }: { productId: string; domain: 
         ) : null}
         {verifyState.verified ? (
           <Alert color="success">
-            Verified. Mail sent to any address at {domain.name} now arrives in this Product&apos;s inbox.
+            Verified. Mail sent to any address at {domain.name} now arrives in this product&apos;s inbox.
           </Alert>
         ) : null}
         {verifyState.error || removeState.error ? (

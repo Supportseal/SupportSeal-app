@@ -62,7 +62,7 @@ navigated with Back.
 ```
 
 - **Contact label**, in priority order: identified name (FR-CTX-01),
-  email, then "Visitor" plus a short stable suffix (e.g. "Visitor 4F2A")
+  email, then "Customer" plus a short stable suffix (e.g. "Customer 4F2A")
   for anonymous chats (FR-CHAT-02). Never show raw IDs.
 - **Time**: relative ("2m", "3h", "Tue", "12 Mar"), with the absolute
   timestamp in `title` and inside a `<time datetime>`.

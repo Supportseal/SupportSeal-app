@@ -1,90 +1,62 @@
 import Link from "next/link";
+import { IconChevronRight } from "@tabler/icons-react";
 
+import { ProductMark } from "@/components/product-identity";
 import { Badge } from "@/components/ui/badge";
 import { listProducts, type ProductWithDomains } from "@/lib/products";
 import { requireWorkspace } from "@/lib/workspace";
-import { CreateProductForm } from "./create-product-form";
+import { SettingsHeader } from "../settings-header";
+import { CreateProductDialog } from "./create-product-dialog";
 
 export const metadata = { title: "Products" };
 
-export default async function ProductsPage() {
-  const ctx = await requireWorkspace("/settings/products");
+export default async function ProductsPage({ searchParams }: { searchParams: Promise<{ create?: string }> }) {
+  const [ctx, { create }] = await Promise.all([requireWorkspace("/settings/products"), searchParams]);
   const products = await listProducts(ctx.workspace.id);
+  // Keyed on the URL so the sidebar's "Create product" link also opens it from this page.
+  const createButton =
+    ctx.role === "ADMIN" ? <CreateProductDialog key={create ?? "closed"} defaultOpen={create !== undefined} /> : null;
 
   return (
-    <div className="space-y-8">
-      <header>
-        <h2 className="text-lg font-medium text-heading">Products</h2>
-        <p className="mt-1 text-muted">
-          Each Product keeps its own identity, domains, widget and support email — all flowing into
-          one inbox.
-        </p>
-      </header>
+    <div className="space-y-6">
+      <SettingsHeader title="Products" action={products.length > 0 ? createButton : null} />
 
-      <section className="space-y-4">
-        {products.length === 0 ? (
-          <div className="rounded-lg border border-dashed border-border p-8 text-center">
-            <p className="text-heading font-medium">No Products yet</p>
-            <p className="mt-1 text-sm text-muted">
-              Add your first product below to get its chat widget and support email.
-            </p>
-          </div>
-        ) : (
-          <div className="rounded-lg border border-border">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-border text-left text-muted">
-                  <th className="px-4 py-3 font-medium">Product</th>
-                  <th className="hidden px-4 py-3 font-medium sm:table-cell">Domains</th>
-                  <th className="px-4 py-3 font-medium">Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                {products.map((product) => (
-                  <ProductRow key={product.id} product={product} />
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
-
-      {ctx.role === "ADMIN" ? <CreateProductForm /> : null}
+      {products.length === 0 ? (
+        <div className="space-y-4 rounded-lg border border-dashed border-border p-8 text-center">
+          <p className="font-medium text-heading">No products yet</p>
+          {createButton}
+        </div>
+      ) : (
+        <ul className="divide-y divide-border rounded-lg border border-border">
+          {products.map((product) => (
+            <ProductRow key={product.id} product={product} />
+          ))}
+        </ul>
+      )}
     </div>
   );
 }
 
 function ProductRow({ product }: { product: ProductWithDomains }) {
   return (
-    <tr className="border-b border-border last:border-0">
-      <td className="px-4 py-3">
-        <Link href={`/settings/products/${product.id}`} className="flex items-center gap-2.5">
-          <span
-            className="inline-block size-3.5 rounded-full"
-            style={{ backgroundColor: product.primaryColor }}
-            aria-hidden
-          />
-          <span className="font-medium text-heading hover:text-primary">{product.name}</span>
-        </Link>
-      </td>
-      <td className="hidden px-4 py-3 text-body sm:table-cell">
-        {product.domains.length === 0 ? (
-          <span className="text-muted">—</span>
-        ) : (
-          product.domains.map((d) => d.domain).join(", ")
-        )}
-      </td>
-      <td className="px-4 py-3">
-        {product.archivedAt ? (
-          <Badge variant="light" color="secondary">
-            Archived
-          </Badge>
-        ) : (
-          <Badge variant="light" color="success">
-            Active
-          </Badge>
-        )}
-      </td>
-    </tr>
+    <li>
+      <Link href={`/settings/products/${product.id}`} className="flex items-center gap-3 px-4 py-3 text-sm hover:bg-hover">
+        <ProductMark name={product.name} color={product.primaryColor} size="sm" />
+        <span className="min-w-0 flex-1 sm:flex sm:items-center sm:gap-3">
+          <span className="flex min-w-0 items-center gap-2 sm:w-2/5">
+            <span className="truncate font-medium text-heading">{product.name}</span>
+            {product.archivedAt ? (
+              <Badge variant="light" color="secondary">
+                Archived
+              </Badge>
+            ) : null}
+          </span>
+          <span className="block min-w-0 truncate text-body sm:flex-1">
+            {product.domains.map((d) => d.domain).join(", ")}
+          </span>
+        </span>
+        <IconChevronRight className="size-4 shrink-0 text-muted" aria-hidden />
+      </Link>
+    </li>
   );
 }

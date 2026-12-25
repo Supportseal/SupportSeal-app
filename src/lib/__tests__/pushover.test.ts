@@ -113,7 +113,7 @@ describe("signup notifications", () => {
     expect(result.ok).toBe(true);
     await vi.waitFor(() => expect(pushes()).toHaveLength(1));
     const [push] = pushes();
-    expect(push.title).toBe("New Free Workspace on SupportSeal");
+    expect(push.title).toBe("New Free workspace on SupportSeal");
     expect(push.message).toContain("Workspace: Acme Support");
     expect(push.message).toContain("Owner: f******@acme.io");
   });

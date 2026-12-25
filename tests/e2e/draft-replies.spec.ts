@@ -1,6 +1,6 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
 
-import { HOST_PAGE, onboardWorkspaceWithProduct, uniqueAccount, widgetFrame } from "./helpers";
+import { HOST_PAGE, onboardWorkspaceWithProduct, uniqueAccount, widgetFrame, openCreateToken } from "./helpers";
 
 /**
  * Draft replies (docs/design/draft-replies.md): the composer autosaves to the
@@ -118,7 +118,7 @@ test.describe.serial("draft replies", () => {
   test("an API token's draft appears in an open conversation, ready to review and send", async ({ request, browser }) => {
     test.setTimeout(120_000);
     await customerSends(browser, "Can I change my plan?");
-    await agentPage.goto("/settings/api-tokens");
+    await openCreateToken(agentPage);
     await agentPage.locator("#token-name").fill("Drafting agent");
     await agentPage.getByRole("button", { name: "Create token" }).click();
     const token = ((await agentPage.getByTestId("new-api-token").locator("code").textContent()) ?? "").trim();

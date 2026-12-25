@@ -15,7 +15,7 @@ export function GenerateInboundEmailForm({ productId }: { productId: string }) {
     <form action={formAction} className="space-y-3">
       <input type="hidden" name="productId" value={productId} />
       <p className="text-sm text-muted">
-        This Product was created before inbound addresses were generated
+        This product was created before inbound addresses were generated
         automatically. Generate one to receive support email.
       </p>
       <Button type="submit" disabled={pending}>

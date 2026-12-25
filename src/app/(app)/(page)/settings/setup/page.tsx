@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 
 import { computeChecklist } from "@/lib/onboarding";
 import { requireWorkspace } from "@/lib/workspace";
+import { SettingsHeader } from "../settings-header";
 import { SetupChecklistView } from "./setup-checklist";
 
 export const metadata = { title: "Setup checklist" };
@@ -12,13 +13,8 @@ export default async function SetupChecklistPage() {
   const checklist = await computeChecklist(ctx.workspace.id);
 
   return (
-    <div className="space-y-8">
-      <header>
-        <h2 className="text-lg font-medium text-heading">Setup checklist</h2>
-        <p className="mt-1 text-muted">
-          What is left to get your Workspace fully set up. Items check off as your Workspace records each step.
-        </p>
-      </header>
+    <div className="space-y-6">
+      <SettingsHeader title="Setup checklist" />
       <SetupChecklistView checklist={checklist} />
     </div>
   );

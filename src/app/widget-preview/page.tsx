@@ -18,21 +18,20 @@ export const dynamic = "force-dynamic";
  * (onboarding.md "Open test page"). The service origin is inherently
  * trusted by the widget origin gate, so no allowlist entry is needed.
  *
- * Query: ?key=pk_…&availability=LIVE|AWAY&embed=1 (embed trims the chrome
- * for the Product settings iframe). In preview mode `greeting` shows an
+ * Query: ?key=pk_…&availability=LIVE|AWAY. In preview mode `greeting` shows an
  * unsaved draft greeting (the Widget tab); without it the saved one shows.
  */
 export default async function WidgetPreviewPage({
   searchParams,
 }: {
-  searchParams: Promise<{ key?: string; availability?: string; embed?: string; previewOnly?: string; name?: string; color?: string; greeting?: string; testToken?: string }>;
+  searchParams: Promise<{ key?: string; availability?: string; previewOnly?: string; name?: string; color?: string; greeting?: string; testToken?: string }>;
 }) {
-  const { key, availability, embed, previewOnly, name, color, greeting, testToken } = await searchParams;
+  const { key, availability, previewOnly, name, color, greeting, testToken } = await searchParams;
   const product = key ? await loadWidgetProduct(key) : null;
   const away = availability === "AWAY";
   if (previewOnly === "1") {
     // Wizard live preview: ad-hoc name/colour, no Product, preview mode.
-    const displayName = (name ?? "Your Product").slice(0, 60);
+    const displayName = (name ?? "Your product").slice(0, 60);
     const displayColor = /^#[0-9a-f]{6}$/i.test(color ?? "") ? color!.toLowerCase() : "#2563eb";
     return (
       <main className="min-h-screen bg-body-bg">
@@ -53,7 +52,7 @@ export default async function WidgetPreviewPage({
     return (
       <main className="flex min-h-screen items-center justify-center bg-body-bg p-6">
         <p className="text-sm text-muted">
-          Widget preview needs a valid Product key. Open it from Product settings.
+          Widget preview needs a valid product key. Open it from product settings.
         </p>
       </main>
     );
@@ -77,33 +76,14 @@ export default async function WidgetPreviewPage({
 
   return (
     <main
-      data-embed={embed === "1" ? "true" : undefined}
       className="min-h-screen bg-body-bg"
-      style={{
-        background:
-          "linear-gradient(180deg, var(--vx-body-bg) 0%, var(--vx-surface-2) 100%)",
-      }}
     >
-      {embed !== "1" ? (
-        <div className="border-b border-border bg-surface px-4 py-2 text-xs text-muted">
-          Widget preview — {product.name} · this page behaves like a customer
-          site on your allowed domains.
-        </div>
-      ) : null}
       <div className="mx-auto max-w-2xl px-6 py-14">
         <div
           className="rounded-lg border border-border bg-surface p-8 shadow-card"
-          style={{ borderTop: `4px solid ${product.primaryColor}` }}
         >
-          <p className="text-xs font-medium uppercase tracking-widest text-muted">
-            Your product&apos;s site
-          </p>
-          <h1 className="mt-2 text-3xl font-semibold text-heading">{product.name}</h1>
-          <p className="mt-3 text-body">
-            This stand-in page exists so you can try the chat bubble exactly as
-            visitors will see it — before embedding the snippet on your real
-            site. Try sending a message{away ? " while support is away" : ""}.
-          </p>
+          <h1 className="text-3xl font-semibold text-heading">{product.name}</h1>
+          <p className="mt-3 text-body">Open the chat in the corner and send a message.</p>
           <div className="mt-6 space-y-2">
             <div className="h-3 w-4/5 rounded bg-surface-2" />
             <div className="h-3 w-3/5 rounded bg-surface-2" />

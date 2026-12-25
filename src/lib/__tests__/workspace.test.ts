@@ -56,7 +56,7 @@ describe("createWorkspace", () => {
     const second = await createWorkspace({ userId: user.id, name: "Second" });
     expect(second).toEqual({
       ok: false,
-      error: expect.stringContaining("already belongs to a Workspace"),
+      error: expect.stringContaining("already belongs to a workspace"),
     });
   });
 
@@ -67,7 +67,7 @@ describe("createWorkspace", () => {
     const result = await createWorkspace({ userId: second.id, name: "Beta" });
     expect(result).toEqual({
       ok: false,
-      error: expect.stringContaining("exactly one Workspace"),
+      error: expect.stringContaining("exactly one workspace"),
     });
   });
 

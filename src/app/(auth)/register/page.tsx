@@ -54,7 +54,7 @@ export default async function RegisterPage({
         <div className="text-center">
           <h1 className="text-[1.375rem] font-medium text-heading">Registration is closed</h1>
           <p className="mt-2 text-sm text-muted">
-            This {siteConfig.name} installation already has a Workspace. Ask your administrator for an
+            This {siteConfig.name} installation already has a workspace. Ask your administrator for an
             invitation.
           </p>
         </div>

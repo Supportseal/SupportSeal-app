@@ -71,7 +71,7 @@ export async function clearSettledPlanOffer(ctx: WorkspaceContext): Promise<void
 export async function dismissPlanOffer(
   ctx: WorkspaceContext,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
-  if (ctx.role !== "ADMIN") return { ok: false, error: "Only Workspace admins can dismiss the plan offer." };
+  if (ctx.role !== "ADMIN") return { ok: false, error: "Only workspace admins can dismiss the plan offer." };
   await prisma.workspace.updateMany({
     where: { id: ctx.workspace.id, pendingPlanOffer: { not: null } },
     data: { pendingPlanOffer: null },
