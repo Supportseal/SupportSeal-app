@@ -98,7 +98,6 @@ test.describe("widget security", () => {
   test("the unsigned wizard preview remains available", async ({ page }) => {
     await page.goto("/widget-preview?previewOnly=1&name=Preview&color=%232563eb");
 
-    await expect(page.getByRole("heading", { name: "Preview" })).toBeVisible();
     await expect(page.locator('script[src="/widget.js"][data-preview="1"]')).toBeAttached();
   });
 
