@@ -23,6 +23,11 @@ this file keeps only what they cannot catch.
   PGlite). `npm run verify` adds the build and is what CI runs.
   `npm run verify:full` adds Playwright E2E, which CI does **not** run.
   Single file: `npm run test:run -- <path>`.
+- Keep compute low while iterating: lint the files you changed, run
+  `npx vitest related --run <changed files>`, and run only the E2E specs for
+  the flows you touched. Run `npm run verify:fast` once, before marking the PR
+  ready; after a failure rerun only what failed. Never run two of tests, build
+  and E2E at once: E2E alone needs 3 to 5 GB of memory.
 - E2E boots its own `next dev` servers (3100 hosted, 3200 self-hosted) on
   throwaway PGlite; needs `npx playwright install chromium` once and free
   ports 3100/3101/3102/3103/3200/1025. Where the pinned Chromium cannot run, set
