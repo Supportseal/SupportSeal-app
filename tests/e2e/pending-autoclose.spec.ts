@@ -20,17 +20,16 @@ test.describe.serial("stale PENDING conversation auto-closes", () => {
     test.setTimeout(240_000);
     const { conversation } = loadFixtures().gamma;
     const closedTab = agentPage.getByRole("tab", { name: /Closed/ });
-    await expect(async () => {
-      await agentPage.goto("/inbox");
-      await expect(closedTab).toContainText("1", { timeout: 5_000 });
-    }).toPass({ timeout: 180_000, intervals: [2_000, 5_000, 10_000] });
-    await closedTab.click();
     const list = agentPage.getByRole("list", { name: "Conversations" });
     const row = list.getByRole("link").filter({ hasText: conversation.subject }).first();
+    await expect(async () => {
+      await agentPage.goto("/inbox");
+      await closedTab.click();
+      await expect(row).toBeVisible({ timeout: 5_000 });
+    }).toPass({ timeout: 180_000, intervals: [2_000, 5_000, 10_000] });
     // The row itself carries no status label outside search since the card
     // redesign (#42): being listed under the Closed tab is the evidence, and
     // the Reopen button below confirms it on the Conversation.
-    await expect(row).toBeVisible();
     await expect(row).toContainText(conversation.ticketRef);
     await row.click();
 

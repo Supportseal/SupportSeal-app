@@ -18,6 +18,7 @@ import { cn } from "@/lib/cn";
 import { ProductMark } from "@/components/product-identity";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { formatTicketRef } from "@/lib/ticket";
 import { onDraftSignal } from "@/lib/draft-events";
@@ -58,9 +59,9 @@ type InboxResponse = {
 };
 
 const STATUS_TABS = [
-  { id: "OPEN", label: "Open" },
-  { id: "PENDING", label: "Pending" },
-  { id: "CLOSED", label: "Closed" },
+  { id: "OPEN", label: "Open", counted: true },
+  { id: "PENDING", label: "Pending", counted: true },
+  { id: "CLOSED", label: "Closed", counted: false },
 ] as const;
 
 function inboxListQuery(filters: { status: string; product: string; q: string; cursor?: string }) {
@@ -104,7 +105,13 @@ function relativeTime(iso: string) {
   return format(date, "d MMM");
 }
 
-export function ListPane({ initial }: { initial: InboxResponse | null }) {
+export function ListPane({
+  initial,
+  products,
+}: {
+  initial: InboxResponse | null;
+  products: { id: string; name: string; primaryColor: string }[];
+}) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -113,6 +120,7 @@ export function ListPane({ initial }: { initial: InboxResponse | null }) {
   const status = (searchParams.get("status") ?? "OPEN").toUpperCase();
   const product = searchParams.get("product") ?? "";
   const q = searchParams.get("q") ?? "";
+  const scopedProduct = products.find((candidate) => candidate.id === product);
 
   const searchInputRef = useRef<HTMLInputElement>(null);
   // The server renders the default list (Open, all Products) on full page
@@ -316,14 +324,17 @@ export function ListPane({ initial }: { initial: InboxResponse | null }) {
       )}
     >
       <div className="flex h-12 shrink-0 items-center gap-2 border-b border-border px-3">
+        {scopedProduct ? (
+          <ProductMark name={scopedProduct.name} color={scopedProduct.primaryColor} />
+        ) : null}
         <span className="truncate text-sm font-medium text-heading">
-          {product ? "Product scope" : "All Products"}
+          {scopedProduct?.name ?? "All products"}
         </span>
         {product ? (
           <button
             type="button"
             className="rounded p-1 text-muted hover:bg-hover hover:text-heading"
-            aria-label="Show all Products"
+            aria-label="Show all products"
             onClick={() =>
               updateParams((params) => {
                 params.delete("product");
@@ -333,7 +344,6 @@ export function ListPane({ initial }: { initial: InboxResponse | null }) {
             <IconX className="size-4" />
           </button>
         ) : null}
-        <span className="ms-auto text-xs text-muted">{data?.items.length ?? 0}</span>
       </div>
 
       <div className="shrink-0 px-3 py-2">
@@ -356,7 +366,6 @@ export function ListPane({ initial }: { initial: InboxResponse | null }) {
         <div className="flex shrink-0 items-center gap-2 px-3 pb-2 text-xs text-muted">
           <span>
             Results for <strong className="text-heading">{q}</strong>
-            {data ? ` · ${data.items.length}` : ""}
           </span>
           <button
             type="button"
@@ -382,14 +391,14 @@ export function ListPane({ initial }: { initial: InboxResponse | null }) {
               className={cn(
                 "-mb-px flex items-center gap-1.5 border-b-2 px-2.5 py-2 text-sm transition-colors",
                 status === tab.id
-                  ? "border-primary font-medium text-heading"
+                  ? "border-primary text-heading"
                   : "border-transparent text-body hover:text-heading",
               )}
             >
               {tab.label}
-              <span className="text-xs text-muted">
-                {data?.statusCounts[tab.id] ?? ""}
-              </span>
+              {tab.counted ? (
+                <span className="text-xs text-muted">{data?.statusCounts[tab.id] ?? ""}</span>
+              ) : null}
             </button>
           ))}
         </div>
@@ -405,9 +414,7 @@ export function ListPane({ initial }: { initial: InboxResponse | null }) {
           </div>
         ) : null}
         {!data ? (error ? null : (
-          <div className="flex justify-center p-6">
-            <Spinner />
-          </div>
+          <ListSkeleton />
         )) : data.items.length === 0 ? (
           <p className="px-4 py-6 text-sm text-muted">
             {q
@@ -424,6 +431,7 @@ export function ListPane({ initial }: { initial: InboxResponse | null }) {
                   hasDraft={draftOverrides.get(item.id) ?? item.hasDraft}
                   selected={item.id === selectedId}
                   query={q}
+                  showProduct={!product}
                   onClose={closeConversation}
                 />
               ))}
@@ -449,6 +457,24 @@ export function ListPane({ initial }: { initial: InboxResponse | null }) {
   );
 }
 
+/** Rows in the shape of `ConversationRow` while a filter's first page loads. */
+function ListSkeleton() {
+  return (
+    <div role="status" aria-label="Loading conversations">
+      {Array.from({ length: 6 }, (_, index) => (
+        <div key={index} className="flex gap-3 border-b border-border px-4 py-3.5">
+          <Skeleton className="mt-0.5 size-9 shrink-0 rounded-full" />
+          <div className="min-w-0 flex-1">
+            <Skeleton className="h-4 w-1/2" />
+            <Skeleton className="mt-2 h-4 w-11/12" />
+            <Skeleton className="mt-3 h-3.5 w-1/3" />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 /** Up to two initials for the contact avatar; "?" for anonymous visitors. */
 function contactInitials(contact: ConversationItem["contact"]) {
   const name = contact.name?.trim();
@@ -465,12 +491,15 @@ function ConversationRow({
   hasDraft,
   selected,
   query,
+  showProduct,
   onClose,
 }: {
   item: ConversationItem;
   hasDraft: boolean;
   selected: boolean;
   query: string;
+  /** Off while the list is filtered to one product. */
+  showProduct: boolean;
   onClose: (item: ConversationItem, exited: Promise<void>) => void;
 }) {
   const searchParams = useSearchParams();
@@ -492,7 +521,7 @@ function ConversationRow({
         className={cn(
           "flex gap-3 border-b border-border px-4 py-3.5 transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary",
           selected
-            ? "bg-primary-label shadow-[inset_3px_0_0_var(--vx-primary)]"
+            ? "bg-primary-label"
             : "hover:bg-hover",
         )}
       >
@@ -520,8 +549,7 @@ function ConversationRow({
 
           <span className={cn("mt-2 flex min-w-0 items-center gap-1.5 text-xs text-muted", closable && "pe-9")}>
             <ChannelIcon className="size-3.5 shrink-0" aria-label={item.channel === "EMAIL" ? "Email" : "Chat"} />
-            <span className="min-w-0 truncate">{item.product.name}</span>
-            <span aria-hidden>·</span>
+            {showProduct ? <span className="min-w-0 truncate">{item.product.name}</span> : null}
             <span className="shrink-0 tabular-nums">{formatTicketRef(item.ticketNumber)}</span>
             {hasDraft ? (
               <span className="flex shrink-0 items-center gap-0.5 font-medium text-warning">

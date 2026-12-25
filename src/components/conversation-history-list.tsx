@@ -8,8 +8,6 @@ import { Badge } from "@/components/ui/badge";
 import type { ConversationHistoryItem } from "@/lib/contacts";
 import { formatTicketRef } from "@/lib/ticket";
 
-const STATUS_COLOR = { OPEN: "primary", PENDING: "warning", CLOSED: "secondary" } as const;
-
 /**
  * A customer's conversations as links into the inbox. Used by the contact
  * page and the Conversation side panel; holds no client state, so both
@@ -60,9 +58,13 @@ export function ConversationHistoryList({
                   {item.title || <span className="text-muted">No message</span>}
                 </span>
               </span>
-              <Badge variant="light" color={STATUS_COLOR[item.status]} className="shrink-0 px-2 text-xs">
-                {item.status.toLowerCase()}
-              </Badge>
+              {item.status === "PENDING" ? (
+                <Badge variant="light" color="warning" className="shrink-0 px-2 text-xs">
+                  Pending
+                </Badge>
+              ) : (
+                <span className="shrink-0 text-xs text-muted">{item.status === "OPEN" ? "Open" : "Closed"}</span>
+              )}
             </Link>
           </li>
         );

@@ -1,6 +1,7 @@
 import { headers } from "next/headers";
 
 import { loadInboxPage } from "@/lib/inbox-list";
+import { prisma } from "@/lib/prisma";
 import { requireWorkspace } from "@/lib/workspace";
 
 import { ListPane } from "./list-pane";
@@ -16,10 +17,18 @@ export default async function InboxLayout({ children }: { children: React.ReactN
   // RSC header from headers(), so the fetch metadata header decides; a
   // browser that sends none falls back to the client fetch.
   const isFullLoad = (await headers()).get("sec-fetch-dest") === "document";
-  const initial = isFullLoad ? await loadInitialPage() : null;
+  const { workspace } = await requireWorkspace();
+  const [initial, products] = await Promise.all([
+    isFullLoad ? loadInitialPage(workspace.id) : null,
+    // Names the product the list is filtered by.
+    prisma.product.findMany({
+      where: { workspaceId: workspace.id },
+      select: { id: true, name: true, primaryColor: true },
+    }),
+  ]);
   return (
     <div className="flex h-full min-h-0">
-      <ListPane initial={initial} />
+      <ListPane initial={initial} products={products} />
       <ThreadSlot>{children}</ThreadSlot>
     </div>
   );
@@ -28,11 +37,9 @@ export default async function InboxLayout({ children }: { children: React.ReactN
 // The server-rendered page is only a head start: if the list query fails,
 // render without it so the list's own fetch shows "Couldn't load
 // conversations" with Retry, instead of failing the whole document.
-// requireWorkspace stays outside the catch so its sign-in redirect still works.
-async function loadInitialPage() {
-  const { workspace } = await requireWorkspace();
+async function loadInitialPage(workspaceId: string) {
   try {
-    return JSON.parse(JSON.stringify(await loadInboxPage(workspace.id, { status: "OPEN" })));
+    return JSON.parse(JSON.stringify(await loadInboxPage(workspaceId, { status: "OPEN" })));
   } catch (error) {
     console.error("inbox: server-rendered first page failed; falling back to the client fetch", error);
     return null;

@@ -34,13 +34,13 @@ navigated with Back.
 ### List pane anatomy (top to bottom)
 
 1. **Scope header** (h-12, `border-b`): current scope title, either
-   "All Products" or the `ProductChip` of the selected Product, with a clear
-   (×) button that returns to All Products. On `< xl` or with a collapsed
+   "All products" or the `ProductChip` of the selected Product, with a clear
+   (×) button that returns to all products. On `< xl` or with a collapsed
    sidebar, the title is the Product scope dropdown trigger
    (`product-switcher.md`).
 2. **Search**: `Input` (`components/ui/input.tsx`, `size="sm"`) with a
    leading search icon. Placeholder: "Search conversations". `/` focuses it.
-3. **Status tabs**: Open · Pending · Closed, each with a count; Open is
+3. **Status tabs**: Open, Pending, Closed; Open and Pending have a count; Open is
    the default. The theme's `TabsTrigger` (`components/ui/tabs.tsx`) is a
    solid primary pill, too heavy for a dense list. Add a `variant="underline"`
    size `sm`: text tabs with a 2px primary bottom border on active, counts
@@ -76,8 +76,8 @@ navigated with Back.
 - **Avatar**: the contact's initials in a neutral circle ("?" for an
   anonymous visitor), with the Product's `ProductMark` badged on its corner.
 - **Product identity**: the badged `ProductMark` **and** the Product name in
-  the meta line, on every row, including when filtered to one Product
-  (FR-PROD-02).
+  the meta line (FR-PROD-02). Filtered to one product, the scope header
+  names it and rows drop the name.
 - **Ticket reference** (`SS-12`) follows the Product name.
 - **Status**: the tabs already say it, so rows show a status badge only in
   search results, which mix statuses.
@@ -89,8 +89,8 @@ navigated with Back.
 - **Tags**: up to 2 small `Badge`s (`secondary`, `light`), then "+n".
 - **Attention** `[!]`: `IconAlertTriangle` in danger when an outbound
   email failed to deliver (FR-EMAIL-03), tooltip "Reply not delivered".
-- **Selected row**: `bg-primary-label` with a 3px primary inset left
-  border. Hover: `bg-hover`.
+- **Selected row**: `bg-primary-label` with no
+  border accent. Hover: `bg-hover`.
 
 ### Behaviour
 

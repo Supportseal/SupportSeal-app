@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { IconCircle, IconPlus } from "@tabler/icons-react";
 
@@ -38,7 +38,9 @@ function NavLink({
   onNavigate: () => void;
 }) {
   const pathname = usePathname();
-  const active = isActive(pathname, href);
+  // A product row in the list above is current while the inbox is filtered to it.
+  const productScoped = useSearchParams().has("product");
+  const active = isActive(pathname, href) && !(href === "/inbox" && productScoped);
 
   const content = (
     <Link
@@ -81,6 +83,9 @@ function ProductList({
   onNavigate: () => void;
 }) {
   const [query, setQuery] = useState("");
+  const inInbox = isActive(usePathname(), "/inbox");
+  const productParam = useSearchParams().get("product");
+  const currentProductId = inInbox ? productParam : null;
   const showFilter = products.length > PRODUCT_FILTER_THRESHOLD;
   // Drop a stale query when the input that controls it goes away, so the list
   // never stays filtered with no way to clear it.
@@ -121,7 +126,13 @@ function ProductList({
               href={`/inbox?product=${product.id}`}
               onClick={onNavigate}
               aria-label={`${product.name}${product.openCount > 0 ? `, ${product.openCount} open` : ""}`}
-              className="flex items-center gap-2.5 rounded-md px-3 py-2 text-[0.9375rem] text-body transition-colors hover:bg-hover hover:text-heading"
+              aria-current={product.id === currentProductId ? "page" : undefined}
+              className={cn(
+                "flex items-center gap-2.5 rounded-md px-3 py-2 text-[0.9375rem] transition-colors",
+                product.id === currentProductId
+                  ? "bg-primary-label text-primary"
+                  : "text-body hover:bg-hover hover:text-heading",
+              )}
             >
               <ProductMark name={product.name} color={product.primaryColor} size="sm" />
               <span className={cn("min-w-0 truncate", collapsed && "lg:hidden")}>{product.name}</span>
@@ -209,7 +220,7 @@ export function Sidebar({
               {section.label ? (
                 <p
                   className={cn(
-                    "px-3 pt-3 pb-1 text-[0.6875rem] font-medium uppercase tracking-[0.08em] text-muted",
+                    "px-3 pt-3 pb-1 text-xs font-medium text-muted",
                     collapsed && "lg:hidden",
                   )}
                 >

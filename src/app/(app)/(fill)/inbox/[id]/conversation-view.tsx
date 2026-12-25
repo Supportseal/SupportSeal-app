@@ -39,6 +39,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { Popover, PopoverContent, PopoverTrigger } from "@radix-ui/react-popover";
 
 import { Spinner } from "@/components/ui/spinner";
@@ -127,9 +128,9 @@ export type DiagnosticsProp = {
 };
 
 const STATUS_META = {
-  OPEN: { label: "Open", color: "primary" as const },
-  PENDING: { label: "Pending", color: "warning" as const },
-  CLOSED: { label: "Closed", color: "secondary" as const },
+  OPEN: { label: "Open" },
+  PENDING: { label: "Pending" },
+  CLOSED: { label: "Closed" },
 };
 
 /** Agent-readable reason for a failed upload. 400 carries the validation message. */
@@ -275,8 +276,8 @@ export function ConversationView({
 
   const contactLabel = useMemo(() => visitorLabel(conversation.contact), [conversation.contact]);
 
-  // Saved replies (FR-INBOX-02): `/` at the start of a line and the Saved
-  // button share one palette. Insertion never sends; focus and caret return
+  // Saved replies (FR-INBOX-02): `/` at the start of a line and the Insert
+  // saved reply button share one palette. Insertion never sends; focus and caret return
   // to the composer after the new text.
   const slashToken =
     slash && mode === "REPLY" && savedReplies.length > 0 && body.startsWith(`/${slash.query}`, slash.start)
@@ -597,11 +598,14 @@ export function ConversationView({
               {contactLabel}
             </span>
             <span className="flex min-w-0 items-center gap-1 text-xs text-muted sm:text-sm">
-              <span className="shrink-0 tabular-nums" data-testid="ticket-ref">
+              <span
+                className="shrink-0 tabular-nums"
+                data-testid="ticket-ref"
+                title={`Created ${format(new Date(conversation.createdAt), "d MMM yyyy")}`}
+              >
                 {formatTicketRef(conversation.ticketNumber)}
               </span>
-
-              <span className="truncate sm:hidden">· {conversation.product.name}</span>
+              <span className="truncate sm:hidden">{conversation.product.name}</span>
             </span>
           </div>
 
@@ -614,9 +618,13 @@ export function ConversationView({
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="text" color="secondary" size="sm">
-                  <Badge variant="light" color={STATUS_META[conversation.status].color}>
-                    {STATUS_META[conversation.status].label}
-                  </Badge>
+                  {conversation.status === "PENDING" ? (
+                    <Badge variant="light" color="warning">
+                      {STATUS_META.PENDING.label}
+                    </Badge>
+                  ) : (
+                    STATUS_META[conversation.status].label
+                  )}
                   <IconChevronDown className="size-3.5" />
                 </Button>
               </DropdownMenuTrigger>
@@ -629,11 +637,11 @@ export function ConversationView({
               </DropdownMenuContent>
             </DropdownMenu>
             {conversation.status !== "CLOSED" ? (
-              <Button variant="solid" color="primary" size="sm" onClick={() => changeStatus("CLOSED")} disabled={pending}>
+              <Button variant="outline" color="secondary" size="sm" onClick={() => changeStatus("CLOSED")} disabled={pending}>
                 Close
               </Button>
             ) : (
-              <Button variant="solid" color="primary" size="sm" onClick={() => changeStatus("OPEN")} disabled={pending}>
+              <Button variant="outline" color="secondary" size="sm" onClick={() => changeStatus("OPEN")} disabled={pending}>
                 Reopen
               </Button>
             )}
@@ -648,6 +656,18 @@ export function ConversationView({
                   <IconLink className="size-4" />
                   Copy conversation link
                 </DropdownMenuItem>
+                {mode === "REPLY" && canManageSavedReplies ? (
+                  <DropdownMenuItem
+                    disabled={!body.trim()}
+                    onSelect={() => {
+                      setSaveReplySession((session) => session + 1);
+                      setSaveReplyOpen(true);
+                    }}
+                  >
+                    <IconMessage2 className="size-4" />
+                    Create saved reply from draft
+                  </DropdownMenuItem>
+                ) : null}
                 <DropdownMenuItem onSelect={() => setBlocked(!conversation.contact.blocked)} disabled={pending}>
                   <IconBan className="size-4" />
                   {conversation.contact.blocked ? "Unblock sender" : "Block sender"}
@@ -666,7 +686,7 @@ export function ConversationView({
               size="sm"
               iconOnly
               className="xl:hidden"
-              aria-label="Show context"
+              aria-label="Show customer details"
               onClick={() => setContextOpen(true)}
             >
               <IconLayoutSidebarRight className="size-5" />
@@ -748,7 +768,7 @@ export function ConversationView({
                   className={cn(
                     "-mb-px border-b-2 px-2 py-1 text-sm",
                     mode === tab.id
-                      ? "border-primary font-medium text-heading"
+                      ? "border-primary text-heading"
                       : "border-transparent text-body hover:text-heading",
                   )}
                 >
@@ -762,12 +782,6 @@ export function ConversationView({
                 <a href="/settings/billing" className="font-medium underline">
                   Upgrade
                 </a>
-              </span>
-            ) : null}
-            {mode === "NOTE" ? (
-              <span className="flex items-center gap-1 text-xs text-warning">
-                <IconLock className="size-3.5" />
-                Internal note — never sent to the customer
               </span>
             ) : null}
             <input
@@ -796,7 +810,7 @@ export function ConversationView({
                 <PopoverTrigger asChild>
                   <Button variant="text" size="xs" className="ms-auto">
                     <IconMessage2 className="size-4" />
-                    Saved
+                    Insert saved reply
                   </Button>
                 </PopoverTrigger>
                 <PopoverContent
@@ -926,7 +940,7 @@ export function ConversationView({
             placeholder={
               mode === "NOTE"
                 ? "Add an internal note (not sent to the customer)"
-                : "Write a reply… (/ for saved replies, Ctrl+Enter to send)"
+                : "Write a reply, or type / for a saved reply"
             }
             aria-label={mode === "NOTE" ? "Internal note" : `Reply to ${contactLabel}`}
             // Grows with the text (where supported) but never past a third of the
@@ -943,23 +957,10 @@ export function ConversationView({
             {conversation.status === "CLOSED" ? (
               <span className="text-xs text-muted">Sending reopens this conversation</span>
             ) : null}
-            <div className="ms-auto flex items-center gap-2">
-              {mode === "REPLY" && canManageSavedReplies ? (
-                <Button
-                  variant="outline"
-                  color="secondary"
-                  size="sm"
-                  onClick={() => {
-                    setSaveReplySession((session) => session + 1);
-                    setSaveReplyOpen(true);
-                  }}
-                  disabled={!body.trim()}
-                >
-                  Save reply
-                </Button>
-              ) : null}
               <Button
                 size="sm"
+                className="ms-auto"
+                title="Ctrl+Enter"
                 onClick={() => void send()}
                 disabled={
                   sending ||
@@ -970,7 +971,6 @@ export function ConversationView({
               >
                 {sending ? "Sending…" : mode === "NOTE" ? "Add note" : "Send"}
               </Button>
-            </div>
           </div>
         </div>
         )}
@@ -989,34 +989,25 @@ export function ConversationView({
         />
       </aside>
 
-      {contextOpen ? (
-        <div className="fixed inset-0 z-50 xl:hidden" role="dialog" aria-label="Conversation context">
-          <div className="absolute inset-0 bg-black/40" onClick={() => setContextOpen(false)} />
-          <div className="absolute inset-y-0 end-0 w-[22rem] max-w-full overflow-y-auto bg-surface p-4 shadow-menu">
-            <button
-              type="button"
-              className="mb-2 text-sm text-primary"
-              onClick={() => setContextOpen(false)}
-            >
-              Close
-            </button>
-            <ContextPanel
-              conversation={conversation}
-              contactLabel={contactLabel}
-              availableTags={availableTags}
-              tagName={tagName}
-              setTagName={setTagName}
-              devContext={devContext}
-              diagnostics={diagnostics}
-              onOpenSnapshot={(snapshot) => {
-                // One panel at a time: the report replaces the customer panel.
-                setContextOpen(false);
-                setOpenSnapshot(snapshot);
-              }}
-            />
-          </div>
-        </div>
-      ) : null}
+      <Sheet open={contextOpen} onOpenChange={setContextOpen}>
+        <SheetContent className="overflow-y-auto" aria-describedby={undefined}>
+          <SheetTitle className="sr-only">Customer details</SheetTitle>
+          <ContextPanel
+            conversation={conversation}
+            contactLabel={contactLabel}
+            availableTags={availableTags}
+            tagName={tagName}
+            setTagName={setTagName}
+            devContext={devContext}
+            diagnostics={diagnostics}
+            onOpenSnapshot={(snapshot) => {
+              // One panel at a time: the report replaces the customer panel.
+              setContextOpen(false);
+              setOpenSnapshot(snapshot);
+            }}
+          />
+        </SheetContent>
+      </Sheet>
 
       <SnapshotSheet
         snapshot={openSnapshot}
@@ -1056,7 +1047,7 @@ export function ConversationView({
         onOpenChange={setSaveReplyOpen}
         draft={body}
         products={savedReplyProducts}
-        // Refresh so the palette (`/` and Saved button) offers the new reply.
+        // Refresh so the palette (`/` and Insert saved reply) offers the new reply.
         onSaved={() => startTransition(() => router.refresh())}
       />
     </div>
@@ -1130,7 +1121,7 @@ function MessageBubble({
       >
         <p className="flex items-center gap-1 text-xs font-medium text-warning">
           <IconLock className="size-3.5" />
-          Internal note · {message.authorName ?? "Agent"}
+          Internal note by {message.authorName ?? "Agent"}
         </p>
         <p className="mt-1 whitespace-pre-wrap text-sm text-heading">{message.body}</p>
       </article>
@@ -1223,6 +1214,7 @@ function ContextPanel({
   onOpenSnapshot: (snapshot: DiagSnapshotView) => void;
 }) {
   const router = useRouter();
+  const attachments = conversation.messages.flatMap((message) => message.attachments ?? []);
 
   async function addTag() {
     const name = tagName.trim();
@@ -1243,15 +1235,13 @@ function ContextPanel({
   return (
     <div className="space-y-5 p-4">
       <section>
-        <h3 className="text-[0.6875rem] font-medium uppercase tracking-[0.08em] text-muted">
+        <h3 className="text-xs font-medium text-muted">
           Customer
         </h3>
-        <p className="mt-1 text-sm font-medium text-heading">{contactLabel}</p>
-        {conversation.contact.email ? (
-          <p className="text-sm text-body">{conversation.contact.email}</p>
-        ) : (
-          <p className="text-sm text-muted">Anonymous visitor</p>
-        )}
+        <p className="mt-1 text-sm font-medium text-heading [overflow-wrap:anywhere]">{contactLabel}</p>
+        {conversation.contact.email && conversation.contact.email !== contactLabel ? (
+          <p className="text-sm text-body [overflow-wrap:anywhere]">{conversation.contact.email}</p>
+        ) : null}
         {conversation.visitorEmail &&
         conversation.visitorEmail.toLowerCase() !== conversation.contact.email?.toLowerCase() ? (
           <p className="mt-1 text-xs text-muted">
@@ -1261,8 +1251,7 @@ function ContextPanel({
         {devContext.identifiedUserId ? (
           <p className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-muted">
             <span>
-              Identified by {conversation.product.name} as user{" "}
-              <code className="font-mono">{devContext.identifiedUserId}</code>
+              User ID <code className="font-mono">{devContext.identifiedUserId}</code>
             </span>
             {devContext.identifiedUserVerified ? (
               <Badge
@@ -1288,9 +1277,9 @@ function ContextPanel({
         <section aria-labelledby="earlier-conversations">
           <h3
             id="earlier-conversations"
-            className="text-[0.6875rem] font-medium uppercase tracking-[0.08em] text-muted"
+            className="text-xs font-medium text-muted"
           >
-            Earlier conversations ({conversation.earlier.total})
+            Earlier conversations
           </h3>
           <div className="mt-1.5">
             <ConversationHistoryList items={conversation.earlier.items} showProduct={false} compact />
@@ -1300,27 +1289,25 @@ function ContextPanel({
               href={`/contacts/${conversation.contact.id}`}
               className="mt-1 inline-block text-xs text-primary hover:underline"
             >
-              See all on the contact page
+              See all
             </Link>
           ) : null}
         </section>
       ) : null}
 
-      <ContextSection
-        productName={conversation.product.name}
-        entries={devContext.entries}
-      />
+      {devContext.entries.length > 0 ? (
+        <ContextSection productName={conversation.product.name} entries={devContext.entries} />
+      ) : null}
 
-      {diagnostics.enabled ? (
+      {diagnostics.enabled && (diagnostics.snapshots.length > 0 || diagnostics.hasExpired) ? (
         <DiagnosticsSection
           snapshots={diagnostics.snapshots}
-          hasExpired={diagnostics.hasExpired}
           onOpen={onOpenSnapshot}
         />
       ) : null}
 
       <section>
-        <h3 className="text-[0.6875rem] font-medium uppercase tracking-[0.08em] text-muted">Tags</h3>
+        <h3 className="text-xs font-medium text-muted">Tags</h3>
         <div className="mt-1.5 flex flex-wrap gap-1.5">
           {conversation.tags.map((tag) => (
             <span
@@ -1342,7 +1329,6 @@ function ContextPanel({
               </button>
             </span>
           ))}
-          {conversation.tags.length === 0 ? <span className="text-xs text-muted">None</span> : null}
         </div>
         <div className="mt-2 flex gap-1.5">
           <input
@@ -1352,7 +1338,7 @@ function ContextPanel({
               if (event.key === "Enter") void addTag();
             }}
             list="workspace-tags"
-            placeholder="Add tag…"
+            placeholder="Add tag"
             className="h-8 flex-1 rounded-md border border-border-strong bg-surface px-2 text-sm"
             aria-label="Add tag"
           />
@@ -1364,53 +1350,27 @@ function ContextPanel({
         </div>
       </section>
 
-      <section>
-        <h3 className="text-[0.6875rem] font-medium uppercase tracking-[0.08em] text-muted">
-          Attachments
-        </h3>
-        {conversation.messages.every((m) => !m.attachments || m.attachments.length === 0) ? (
-          <p className="mt-1.5 text-xs text-muted">None</p>
-        ) : (
+      {attachments.length > 0 ? (
+        <section>
+          <h3 className="text-xs font-medium text-muted">Attachments</h3>
           <ul className="mt-1.5 space-y-1.5">
-            {conversation.messages
-              .flatMap((m) => m.attachments ?? [])
-              .map((attachment) => (
-                <li key={attachment.id}>
-                  <a
-                    href={`/api/attachments/${attachment.id}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex items-center gap-1.5 break-all text-sm text-primary hover:underline"
-                  >
-                    <IconPaperclip className="size-3.5 shrink-0" />
-                    {attachment.filename}
-                    <span className="text-xs text-muted">{formatFileSize(attachment.size)}</span>
-                  </a>
-                </li>
-              ))}
+            {attachments.map((attachment) => (
+              <li key={attachment.id}>
+                <a
+                  href={`/api/attachments/${attachment.id}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center gap-1.5 break-all text-sm text-primary hover:underline"
+                >
+                  <IconPaperclip className="size-3.5 shrink-0" />
+                  {attachment.filename}
+                  <span className="text-xs text-muted">{formatFileSize(attachment.size)}</span>
+                </a>
+              </li>
+            ))}
           </ul>
-        )}
-      </section>
-
-      <section>
-        <h3 className="text-[0.6875rem] font-medium uppercase tracking-[0.08em] text-muted">
-          Details
-        </h3>
-        <dl className="mt-1.5 space-y-1 text-sm">
-          <div className="flex justify-between gap-2">
-            <dt className="text-muted">Product</dt>
-            <dd className="text-body">{conversation.product.name}</dd>
-          </div>
-          <div className="flex justify-between gap-2">
-            <dt className="text-muted">Channel</dt>
-            <dd className="text-body">{conversation.channel === "CHAT" ? "Chat" : "Email"}</dd>
-          </div>
-          <div className="flex justify-between gap-2">
-            <dt className="text-muted">Created</dt>
-            <dd className="text-body">{format(new Date(conversation.createdAt), "d MMM yyyy")}</dd>
-          </div>
-        </dl>
-      </section>
+        </section>
+      ) : null}
     </div>
   );
 }

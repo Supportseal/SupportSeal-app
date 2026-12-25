@@ -20,7 +20,7 @@ import {
 async function openSavedPalette(page: Page) {
   await expect(async () => {
     if (await page.getByLabel("Search saved replies").isVisible()) return;
-    await page.getByRole("button", { name: "Saved" }).click();
+    await page.getByRole("button", { name: "Insert saved reply" }).click();
     await expect(page.getByLabel("Search saved replies")).toBeVisible({ timeout: 3_000 });
   }).toPass({ timeout: 15_000 });
 }
@@ -190,9 +190,9 @@ test.describe.serial("V1 acceptance flow", () => {
 
     const panel = agentPage.locator("aside");
     await expect(
-      panel.getByText(`Identified by ${productA.name} as user`, { exact: false }),
+      panel.getByText(/^User ID/u),
     ).toBeVisible({ timeout: 20_000 });
-    await expect(panel.getByText(`Context from ${productA.name}`)).toBeVisible();
+    await expect(panel.getByText(`Details from ${productA.name}`)).toBeVisible();
     await expect(panel.getByText("usr_2041")).toBeVisible();
     await expect(panel.getByText("Pro", { exact: true })).toBeVisible();
     await expect(panel.getByText("acme-inc")).toBeVisible();
@@ -250,12 +250,13 @@ test.describe.serial("V1 acceptance flow", () => {
     await expect(list.getByText(productB.name).first()).toBeVisible({ timeout: 20_000 });
 
     await agentPage.goto(`/inbox?product=${productAId}&status=OPEN`);
-    await expect(agentPage.getByText("Product scope")).toBeVisible();
-    await expect(list.getByText(productA.name).first()).toBeVisible();
+    await expect(agentPage.getByLabel("Show all products")).toBeVisible();
+    // Filtered, the header names the product and the rows leave it out.
+    await expect(list.getByRole("link")).toHaveCount(1);
     await expect(list.getByText(productB.name)).toHaveCount(0);
 
-    await agentPage.getByLabel("Show all Products").click();
-    await expect(agentPage.getByText("All Products")).toBeVisible();
+    await agentPage.getByLabel("Show all products").click();
+    await expect(agentPage.getByText("All products")).toBeVisible();
     await expect(list.getByText(productA.name).first()).toBeVisible({ timeout: 20_000 });
   });
 
@@ -455,8 +456,9 @@ test.describe.serial("V1 acceptance flow", () => {
     const draft = "Beacon draft: re-publish the form, then hard-refresh the dashboard.";
     await composer.fill(draft);
 
-    // Save reply (next to Send) opens the modal with the draft pre-filled.
-    await agentPage.getByRole("button", { name: "Save reply" }).click();
+    // "Create saved reply from draft" in the header menu opens the modal with the draft pre-filled.
+    await agentPage.getByRole("button", { name: "More actions" }).click();
+    await agentPage.getByRole("menuitem", { name: "Create saved reply from draft" }).click();
     const dialog = agentPage.getByRole("dialog");
     await expect(dialog).toBeVisible();
     await expect(dialog.locator("#save-reply-body")).toHaveValue(draft);
@@ -465,7 +467,7 @@ test.describe.serial("V1 acceptance flow", () => {
       .getByRole("group", { name: "Available in" })
       .getByRole("checkbox", { name: productB.name })
       .check();
-    await dialog.getByRole("button", { name: "Save reply" }).click();
+    await dialog.getByRole("button", { name: "Create saved reply" }).click();
     await expect(dialog).not.toBeVisible();
 
     // Saving never clears or sends the draft.
