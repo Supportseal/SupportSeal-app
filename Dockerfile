@@ -22,7 +22,7 @@ COPY package.json package-lock.json ./
 COPY prisma ./prisma
 COPY prisma.config.ts ./
 COPY src/lib/database-url.ts ./src/lib/database-url.ts
-RUN npm ci
+RUN --mount=type=cache,target=/root/.npm npm ci
 
 FROM node:${NODE_VERSION}-bookworm-slim AS builder
 WORKDIR /app
@@ -43,7 +43,12 @@ ENV NEXT_PUBLIC_APP_URL=$NEXT_PUBLIC_APP_URL \
     NEXT_PUBLIC_UMAMI_SCRIPT_URL=$NEXT_PUBLIC_UMAMI_SCRIPT_URL \
     NEXT_PUBLIC_UMAMI_WEBSITE_ID=$NEXT_PUBLIC_UMAMI_WEBSITE_ID \
     DATABASE_URL="postgresql://build:build@127.0.0.1:5432/build?sslmode=disable"
-RUN npm run build
+# Turbopack and the type checker keep their results in .next/cache. A cache
+# mount carries them from one image build to the next on the same host, so a
+# deploy redoes only what changed. The id is explicit because the default is
+# the target path, which other Next.js apps built on the host would share.
+RUN --mount=type=cache,id=supportseal-app-next-cache,target=/app/.next/cache,sharing=locked \
+  npm run build
 
 # One-shot migration runner for `docker compose` (prisma migrate deploy).
 FROM deps AS migrate
