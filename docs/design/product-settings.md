@@ -197,8 +197,8 @@ layouts/sticky/page.tsx`). Leaving with unsaved changes prompts a confirm
 
 ## Accessibility
 
-- Tabs: Radix provides roles and arrow-key navigation; the URL sync keeps
-  Back usable.
+- Tabs: links in a labelled `<nav>`, with `aria-current` on the open one, so
+  Tab, Enter and Back work as on any page.
 - Every input has a visible label; hints and errors are linked via
   `aria-describedby`.
 - Swatch radios have colour names; custom hex has format help ("#RRGGBB").
