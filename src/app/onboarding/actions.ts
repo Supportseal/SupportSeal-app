@@ -105,19 +105,23 @@ export async function saveDomainsAction(formData: FormData): Promise<void> {
     .map((entry) => entry.trim())
     .filter(Boolean);
 
-  let added = 0;
-  for (const entry of entries) {
+  // Returning to this step submits the saved domains again: those count as
+  // accepted, so an unchanged list continues to Install.
+  const saved = await prisma.productDomain.findMany({
+    where: { productId: product.id },
+    select: { domain: true },
+  });
+  const allowed = new Set(saved.map((row) => row.domain));
+  let accepted = 0;
+  for (const entry of [...entries, ...(allowLocalhost ? ["localhost"] : [])]) {
     const domain = normalizeDomain(entry);
     if (!domain) continue;
-    const result = await addProductDomain({ ctx, productId: product.id, domain });
-    if (result.ok) added += 1;
-  }
-  if (allowLocalhost) {
-    const result = await addProductDomain({ ctx, productId: product.id, domain: "localhost" });
-    if (result.ok) added += 1;
+    if (allowed.has(domain) || (await addProductDomain({ ctx, productId: product.id, domain })).ok) {
+      accepted += 1;
+    }
   }
   revalidatePath("/", "layout");
-  if (added === 0 && entries.length > 0) {
+  if (accepted === 0 && entries.length > 0) {
     redirect(`/onboarding/domain?error=invalid`);
   }
   redirect("/onboarding/install");

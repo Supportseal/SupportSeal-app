@@ -48,51 +48,53 @@ export function WaitingCard({
     };
   }, [productId]);
 
-  if (state === "waiting") {
-    return (
-      <div className="space-y-3">
-        <p role="status" className="text-sm text-body">
-          Waiting for your first message. Send a chat from {testUrl ? "the test page or your site" : "your site"}.
-        </p>
-        {testUrl ? (
-          <Button asChild>
-            <a href={testUrl} target="_blank" rel="noopener noreferrer">
-              Open test page
-              <IconExternalLink className="size-4" aria-hidden />
-              <span className="sr-only">(new tab)</span>
-            </a>
-          </Button>
-        ) : null}
-      </div>
-    );
-  }
-
+  const done = state === "done";
   return (
     <div className="space-y-4">
-      <div role="status">
-        <p className="text-sm font-medium text-success">First message received</p>
-        {firstLine ? <p className="mt-1 text-sm text-body">{firstLine}</p> : null}
+      {/* One status element for both states, so screen readers announce the change. */}
+      <div role="status" className="text-sm text-body">
+        {done ? (
+          <>
+            <p className="font-medium text-success">First message received</p>
+            {firstLine ? <p className="mt-1">{firstLine}</p> : null}
+          </>
+        ) : (
+          <p>
+            Waiting for your first message. Send a chat from {testUrl ? "the test page or your site" : "your site"}.
+          </p>
+        )}
       </div>
-      {planOffer ? (
+      {!done && testUrl ? (
+        <Button asChild>
+          <a href={testUrl} target="_blank" rel="noopener noreferrer">
+            Open test page
+            <IconExternalLink className="size-4" aria-hidden />
+            <span className="sr-only">(new tab)</span>
+          </a>
+        </Button>
+      ) : null}
+      {done && planOffer ? (
         <p className="text-sm text-body" data-plan-offer="">
           You are on the Free plan until you check out for {planOffer.planName}.
         </p>
       ) : null}
-      <div className="flex flex-wrap gap-3">
-        <Button asChild>
-          <Link href="/inbox">Open inbox</Link>
-        </Button>
-        {planOffer ? (
-          <Button asChild variant="outline" color="secondary">
-            <a
-              href={planOffer.href}
-              onClick={() => track("plan_offer_clicked", { plan: planOffer.plan })}
-            >
-              Continue to {planOffer.planName} checkout
-            </a>
+      {done ? (
+        <div className="flex flex-wrap gap-3">
+          <Button asChild>
+            <Link href="/inbox">Open inbox</Link>
           </Button>
-        ) : null}
-      </div>
+          {planOffer ? (
+            <Button asChild variant="outline" color="secondary">
+              <a
+                href={planOffer.href}
+                onClick={() => track("plan_offer_clicked", { plan: planOffer.plan })}
+              >
+                Continue to {planOffer.planName} checkout
+              </a>
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
     </div>
   );
 }

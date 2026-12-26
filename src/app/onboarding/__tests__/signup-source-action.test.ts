@@ -92,4 +92,11 @@ describe("Domain step action and the sign-up source", () => {
     );
     expect((await storedUser()).signupSource).toBe("hn");
   });
+
+  it("continues when the saved domains are submitted again unchanged", async () => {
+    const submit = () => saveDomainsAction(form({ domains: "acme.io", allowLocalhost: "on" }));
+    await expect(submit()).rejects.toThrow("REDIRECT:/onboarding/install");
+    await expect(submit()).rejects.toThrow("REDIRECT:/onboarding/install");
+    expect(await db.prisma.productDomain.count()).toBe(2);
+  });
 });
