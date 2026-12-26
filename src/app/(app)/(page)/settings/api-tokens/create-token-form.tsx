@@ -17,8 +17,11 @@ export function CreateTokenForm({ onGuard }: { onGuard: (guarded: boolean) => vo
   const [state, formAction, pending] = useActionState(createApiTokenAction, initialState);
   const [picked, setPicked] = useState<ReadonlySet<SelectableScope>>(() => new Set(DEFAULT_TOKEN_SCOPES));
 
-  const guarded = pending || Boolean(state.created);
-  useEffect(() => onGuard(guarded), [guarded, onGuard]);
+  // Guarded from the submit itself, so no Escape can slip in before the pending
+  // render; released only when nothing was created.
+  useEffect(() => {
+    if (state.error) onGuard(false);
+  }, [state, onGuard]);
 
   if (state.created) {
     return (
@@ -42,7 +45,7 @@ export function CreateTokenForm({ onGuard }: { onGuard: (guarded: boolean) => vo
   }
 
   return (
-    <form action={formAction} className="space-y-4">
+    <form action={formAction} onSubmit={() => onGuard(true)} className="space-y-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
         <div className="flex-1">
           <Label htmlFor="token-name">Name</Label>

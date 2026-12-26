@@ -103,12 +103,14 @@ describe("UI copy says what things do (no reassurance about what stays or is lef
 describe("design rules a check can see", () => {
   const isTsx = (file: string) => file.endsWith(".tsx") && !/__tests__|\.test\.tsx$/.test(file);
 
-  /** Every string and JSX text in the file, comments excluded. */
+  const isIcon = (node: ts.Node) => ts.isIdentifier(node) && node.text.startsWith("Icon");
+
+  /** Every string, JSX text and icon name in the file, comments excluded. */
   function literals(file: string): { value: string; line: number }[] {
     const source = ts.createSourceFile(file, fs.readFileSync(file, "utf8"), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
     const found: { value: string; line: number }[] = [];
     const visit = (node: ts.Node) => {
-      if (ts.isStringLiteralLike(node) || ts.isJsxText(node) || ts.isTemplateLiteralToken(node)) {
+      if (ts.isStringLiteralLike(node) || ts.isJsxText(node) || ts.isTemplateLiteralToken(node) || isIcon(node)) {
         found.push({
           value: node.getText(source),
           line: source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1,
@@ -140,13 +142,21 @@ describe("design rules a check can see", () => {
   it("every shared component is used", () => {
     // Mirrored on the marketing site, which has not dropped it yet.
     const ALLOWED = new Set(["src/components/ui/timeline.tsx"]);
-    const sources = walk(path.join(ROOT, "src"), (f) => /\.tsx?$/.test(f) && !/__tests__|\.test\./.test(f)).map(
-      (file) => ({ file, text: fs.readFileSync(file, "utf8") }),
+    const sources = walk(path.join(ROOT, "src"), (f) => /\.tsx?$/.test(f) && !/__tests__|\.test\./.test(f));
+    const imported = new Set(
+      sources.flatMap((file) =>
+        ts
+          .preProcessFile(fs.readFileSync(file, "utf8"))
+          .importedFiles.map(({ fileName }) =>
+            fileName.startsWith("@/")
+              ? path.join(ROOT, "src", fileName.slice(2))
+              : path.resolve(path.dirname(file), fileName),
+          ),
+      ),
     );
-    const unused = walk(path.join(ROOT, "src/components"), isTsx).filter((component) => {
-      const name = path.basename(component, ".tsx");
-      return !sources.some(({ file, text }) => file !== component && new RegExp(`/${name}["']`).test(text));
-    });
+    const unused = walk(path.join(ROOT, "src/components"), isTsx).filter(
+      (component) => !imported.has(component.replace(/\.tsx$/, "")),
+    );
     expect(unused.map(rel).filter((file) => !ALLOWED.has(file)), "Delete it, or use it").toEqual([]);
   });
 });

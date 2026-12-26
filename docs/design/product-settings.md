@@ -38,9 +38,8 @@ sidebar and the setup checklist link. On create, go to the product.
 ### Product detail (`/settings/products/<id>`)
 
 Header: `ProductMark` (md), name, "Archived" badge if relevant, and
-breadcrumb Settings / Products / {name}. Below, tabs (`page.tsx`
-with the `underline` variant added for the inbox; keep Radix semantics) that
-sync to the URL (`?tab=`):
+breadcrumb Settings / Products / {name}. Below, tabs in the URL
+(`?tab=`): a `<nav>` of links in `page.tsx`, with `aria-current` on the open one:
 
 **General · Widget · Email · Developer**
 

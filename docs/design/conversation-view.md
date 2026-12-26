@@ -167,8 +167,7 @@ and pane frame are in `support-inbox.md`.
   - Admins can also save the current draft as a new reply from the composer
     (same "Available in" field); the draft is neither cleared nor sent.
 - **Attachments**: paperclip button plus drag-and-drop onto the thread or
-  composer (drop overlay with a dashed primary border, visual reference
-  `components/ui/dropzone.tsx`, but a real upload without its demo copy).
+  composer (drop overlay with a dashed primary border).
   Each file becomes a chip with name, size, `Progress`
   (`components/ui/progress.tsx`) and remove (×). Type/size rejections show
   inline on the chip (FR-FILE-01). Send is disabled while uploads are in
@@ -181,8 +180,7 @@ and pane frame are in `support-inbox.md`.
 
 ### Context panel (xl column / Sheet below xl)
 
-Stacked collapsible sections (Radix Collapsible, as used in
-`components/forms/layout-blocks.tsx`), each with a small uppercase heading
+Stacked sections (`context-section.tsx`), each with a small uppercase heading
 in the sidebar-section style (`text-[0.6875rem] tracking-[0.08em]
 text-muted`):
 
@@ -228,7 +226,7 @@ date is a tooltip on the ticket number, so there is no Details section.
 | Saved replies palette | `saved-reply-palette.tsx` (shared filter + key handling) + Radix `Popover` for the Saved button | `cmdk` is not used: the `/` entry point keeps focus in the textarea, which cmdk cannot drive |
 | Upload progress | `components/ui/progress.tsx` | |
 | Avatar | `components/ui/avatar.tsx` | |
-| Collapsible sections | `@radix-ui/react-collapsible` (see `components/forms/layout-blocks.tsx`) | |
+| Context panel sections | `context-section.tsx` | |
 | Confirm delete | `components/ui/dialog.tsx` | |
 | Inline errors | `components/ui/alert.tsx` | |
 | Loading | `components/ui/spinner.tsx`, new `Skeleton` | |

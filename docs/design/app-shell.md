@@ -22,7 +22,7 @@ Status: design direction for the build thread. Grounded in [PRD](../PRD.md),
 ## Scope
 
 The authenticated frame around every dashboard page: navigation, header,
-global search, availability control, account menu, Workspace-level banners,
+availability control, account menu, Workspace-level banners,
 and route-level loading/error handling. It does not cover the inbox panes
 (see `support-inbox.md`, `conversation-view.md`) or the Product list in the
 sidebar (see `product-switcher.md`).
@@ -65,7 +65,7 @@ sidebar (see `product-switcher.md`).
   `sticky top-0 h-header border-b border-border bg-surface`, no `mx-4`
   floating card, no `rounded-lg` (sealaudit `dashboard-shell.tsx` pattern).
   The floating card costs ~2rem of vertical space the inbox needs. Keep:
-  mobile menu button, collapse toggle, search trigger, theme toggle, account
+  mobile menu button, collapse toggle, theme toggle, account
   menu. Remove: language button, shortcuts grid, notifications dropdown.
   Add: availability control (below).
 - **Main** has two modes, chosen per route:
@@ -164,7 +164,7 @@ blocked).
 To build (theme gaps, same conventions: `cva`, `cn`, Radix, tokens):
 `Sheet` (Radix Dialog anchored left/right), `Skeleton` (pulse bar, as in
 sealaudit `dashboard-section-skeleton.tsx`), `EmptyState` (icon, title, one
-line, primary action), `Kbd`, `ProductMark`, `ProductChip`.
+line, primary action), `ProductMark`, `ProductChip`.
 
 ## States
 
@@ -186,8 +186,7 @@ line, primary action), `Kbd`, `ProductMark`, `ProductChip`.
   button. Implement it with the new `Sheet` (Radix Dialog), not the theme's
   plain overlay `div`, so focus is trapped, Esc closes and scroll locks.
   The drawer closes on navigation (existing `useEffect` on `pathname`).
-- `< sm`: the header search trigger collapses to an icon button; the
-  availability control shows only the dot plus a short label.
+- `< sm`: the availability control shows only the dot plus a short label.
 - Use `100dvh` for fill mode so mobile browser chrome doesn't cut off
   composers.
 
