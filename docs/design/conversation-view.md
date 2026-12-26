@@ -27,11 +27,11 @@ and pane frame are in `support-inbox.md`.
 │ ◖ customer chat bubble                             │ Developer context │
 │                          agent chat bubble ◗       │ Tags              │
 │ ▭ email card (From/To/Subject, sanitised body) ▭   │ Attachments       │
-│ ▭ internal note (amber, lock) ▭                    │ Details           │
+│ ▭ internal note (amber, lock) ▭                    │                   │
 ├ Composer ─────────────────────────────────────────┤                   │
 │ [Reply | Note]                                     │                   │
 │ textarea…                                          │                   │
-│ [clip] [Saved] Sends via email to j@x.com [Send ▾] │                   │
+│ [clip] [Insert saved reply]                [Send] │                   │
 └────────────────────────────────────────────────────┴──────────────────┘
 ```
 
@@ -39,13 +39,13 @@ and pane frame are in `support-inbox.md`.
 
 - Back arrow (only `< lg`), contact label (same priority as the list:
   identified name → email → "Visitor 4F2A"), `ProductChip`, channel icons.
-- **Status control**: a button showing the current status (`Badge` colours
-  Open=`primary`, Pending=`warning`, Closed=`secondary`) that opens a
-  `DropdownMenu` (`components/ui/dropdown-menu.tsx`) with Open / Pending /
-  Closed (FR-INBOX-02). Next to it, a one-click primary action: "Close"
-  when Open or Pending, "Reopen" when Closed. After a change, show a toast
-  with Undo.
-- **Overflow `⋯`**: Copy conversation link, Block sender / Unblock sender
+- **Status control**: a button showing the current status that opens a
+  `DropdownMenu` with Open / Pending / Closed (FR-INBOX-02). Open and Closed
+  are plain text; only Pending has a `Badge`. Next to it, an outline "Close"
+  when Open or Pending, "Reopen" when Closed; Send is the one filled button
+  in the view. After a change, show a toast with Undo.
+- **Overflow `⋯`**: Copy conversation link, Create saved
+  reply from draft (admins), Block sender / Unblock sender
   (every role; a toast with Undo, and while it holds a red "Sender blocked"
   bar under the header with an Unblock button — D14, D14a), and
   Delete conversation (FR-SEC-02; **Admins only**, per the maintainer; Agents don't
@@ -77,8 +77,7 @@ and pane frame are in `support-inbox.md`.
   address, jane@example.com" or "Continued by email" when a chat continues
   by email (FR-INBOX-03, FR-EMAIL-02).
 - **Internal notes** (FR-INBOX-02): full-width block, `bg-warning-label`,
-  `IconLock`, label "Internal note: only your team can see this". Author
-  and time are shown. Notes never look like customer-visible messages.
+  `IconLock`, label "Internal note by {author}". Notes never look like customer-visible messages.
 - **Message delivery state** (agent messages only; FR-CHAT-03, FR-EMAIL-03):
   - sending: 60% opacity with a small `Spinner`;
   - sent: no decoration (default);
@@ -214,16 +213,15 @@ text-muted`):
      value from `context()` is shown as its own row. Text with copy; not
      auto-linked.
    - Every value row has a copy affordance on hover/focus.
-   - Empty: "No context sent. Use `identify()` and `context()` in your app
-     to see account details here," with a link to Product settings →
-     Developer.
-3. **Tags** (FR-INBOX-02): `TagInput` (`components/ui/tag-input.tsx`) with
-   existing Workspace tags as `suggestions`; saves on change. Fix the
-   theme gap: remove buttons need `aria-label="Remove tag {name}"`.
-4. **Attachments**: all files in the Conversation, newest first, using the
-   same tiles as the thread.
-5. **Details**: created time, first channel, Conversation ID (copy),
-   Product (chip).
+   - Long values are cut to one line, with the full text in a tooltip. A
+     page address shows its path.
+3. **Tags** (FR-INBOX-02): remove buttons on each tag and one "Add tag"
+   field with the workspace's tags as suggestions.
+4. **Attachments**: all files in the conversation.
+
+A section with nothing in it is hidden (Tags always shows its field). The
+product is in the header, the channel is on each message, and the created
+date is a tooltip on the ticket number, so there is no Details section.
 
 ## Components
 

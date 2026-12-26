@@ -58,8 +58,8 @@ function plural(n: number, singular: string, pluralWord?: string) {
   return `${n} ${n === 1 ? singular : (pluralWord ?? `${singular}s`)}`;
 }
 
-/** "Diagnostics · 2 errors · 1 failed request" (zero counts omitted). */
-export function chipLabel(snapshot: {
+/** "2 errors, 1 failed request" (zero counts omitted). */
+function countsLabel(snapshot: {
   errorCount: number;
   warningCount: number;
   networkFailureCount: number;
@@ -70,7 +70,7 @@ export function chipLabel(snapshot: {
   if (snapshot.networkFailureCount > 0) {
     parts.push(plural(snapshot.networkFailureCount, "failed request"));
   }
-  return `Diagnostics · ${parts.length > 0 ? parts.join(" · ") : "no errors"}`;
+  return parts.length > 0 ? parts.join(", ") : "no errors";
 }
 
 export function stackText(frames: Array<{ fn: string; file: string; line: number; col: number }>) {
@@ -188,10 +188,9 @@ export function SnapshotSheet({
         <div className="mt-3">
           <EnvironmentList snapshot={snapshot} />
           <p className="mt-3 text-xs text-muted">
-            {plural(snapshot.errorCount, "error")} · {plural(snapshot.warningCount, "warning")} ·{" "}
-            {plural(snapshot.networkFailureCount, "failed request")}
+            {countsLabel(snapshot)}
             {snapshot.droppedCount > 0
-              ? ` · ${snapshot.droppedCount} more ${snapshot.droppedCount === 1 ? "event" : "events"} not included`
+              ? `, ${snapshot.droppedCount} more ${snapshot.droppedCount === 1 ? "event" : "events"} not included`
               : ""}
           </p>
         </div>
@@ -262,11 +261,9 @@ function SnapshotEvent({ event, messageAt }: { event: DiagEventView; messageAt: 
  */
 export function DiagnosticsSection({
   snapshots,
-  hasExpired,
   onOpen,
 }: {
   snapshots: DiagSnapshotView[];
-  hasExpired: boolean;
   onOpen: (snapshot: DiagSnapshotView) => void;
 }) {
   // Snapshots arrive oldest-first: the latest is the last, earlier ones are
@@ -275,36 +272,18 @@ export function DiagnosticsSection({
   const earlier = snapshots.slice(0, -1).reverse();
   return (
     <section>
-      <h3 className="text-[0.6875rem] font-medium uppercase tracking-[0.08em] text-muted">
+      <h3 className="text-xs font-medium text-muted">
         Diagnostics
       </h3>
       {snapshots.length === 0 ? (
         <p className="mt-1.5 text-xs text-muted">
-          {hasExpired
-            ? "Diagnostics from this conversation have expired (kept 30 days)."
-            : "No diagnostics yet. They're attached when the visitor sends a message."}
+          Reports are deleted after 30 days.
         </p>
       ) : (
         <>
           <div className="mt-1.5">
             <EnvironmentList snapshot={latest} />
-            <p className="mt-2 text-xs text-muted">
-              {latest.errorCount + latest.warningCount + latest.networkFailureCount === 0
-                ? "No errors captured"
-                : [
-                    latest.errorCount > 0 ? plural(latest.errorCount, "error") : null,
-                    latest.warningCount > 0 ? plural(latest.warningCount, "warning") : null,
-                    latest.networkFailureCount > 0
-                      ? plural(latest.networkFailureCount, "failed request")
-                      : null,
-                  ]
-                    .filter(Boolean)
-                    .join(" · ")}{" "}
-              — captured with message at {format(new Date(latest.createdAt), "p")}
-              {latest.droppedCount > 0
-                ? ` (${latest.droppedCount} more ${latest.droppedCount === 1 ? "event" : "events"} not included)`
-                : ""}
-            </p>
+            <p className="mt-2 text-xs text-muted">{countsLabel(latest)}</p>
             <Button
               type="button"
               variant="text"
@@ -312,7 +291,7 @@ export function DiagnosticsSection({
               className="mt-1 -ms-2"
               onClick={() => onOpen(latest)}
             >
-              View snapshot
+              View report
             </Button>
           </div>
           {earlier.length > 0 ? (
@@ -324,7 +303,7 @@ export function DiagnosticsSection({
                     className="w-full rounded-md px-2 py-1.5 text-left text-xs text-primary hover:bg-hover hover:underline"
                     onClick={() => onOpen(snapshot)}
                   >
-                    {chipLabel(snapshot)} · {format(new Date(snapshot.createdAt), "p")}
+                    {format(new Date(snapshot.createdAt), "p")}: {countsLabel(snapshot)}
                   </button>
                 </li>
               ))}
@@ -352,15 +331,9 @@ export function DiagnosticsChip({
         "mt-1 inline-flex items-center rounded-full border border-border bg-surface px-2.5 py-0.5",
         "text-xs text-body hover:bg-hover",
       )}
-      aria-label={`Diagnostics for this message: ${[
-        snapshot.errorCount > 0 ? plural(snapshot.errorCount, "error") : null,
-        snapshot.warningCount > 0 ? plural(snapshot.warningCount, "warning") : null,
-        snapshot.networkFailureCount > 0 ? plural(snapshot.networkFailureCount, "failed request") : null,
-      ]
-        .filter(Boolean)
-        .join(", ") || "no errors"}`}
+      aria-label={`Diagnostics for this message: ${countsLabel(snapshot)}`}
     >
-      {chipLabel(snapshot)}
+      Diagnostics: {countsLabel(snapshot)}
     </button>
   );
 }

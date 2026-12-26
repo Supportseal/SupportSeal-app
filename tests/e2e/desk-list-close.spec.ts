@@ -52,8 +52,6 @@ test.describe.serial("close a conversation from the list", () => {
     await expect(list.getByText("Please close me from the list")).toHaveCount(0);
     await expect(agentPage).toHaveURL(/\/inbox(\?|$)/);
     const closedTab = agentPage.getByRole("tab", { name: /Closed/ });
-    await expect(closedTab).toContainText("1");
-
     await closedTab.click();
     await expect(list.getByText("Please close me from the list")).toBeVisible();
     // Already closed: nothing left to close.

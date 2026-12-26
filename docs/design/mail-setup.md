@@ -5,8 +5,7 @@ Status: working defaults, the maintainer can override. Builds on FR-EMAIL-01,
 gate") and [open-questions.md](../open-questions.md) D13.
 
 - **Optional, recommended.** Set up in Product settings → Email, not in the
-  onboarding wizard (the Mail step was removed 2026-12-15; the Install step
-  shows the generated address). The generated `product_xxx@…` address works
+  onboarding wizard (the Mail step was removed 2026-12-15). The generated `product_xxx@…` address works
   without any setup.
 - **Records.** MX on the customer's (sub)domain → the instance mail host
   (`INBOUND_MX_HOSTS`, else live MX of `INBOUND_EMAIL_DOMAIN`; hosted: the

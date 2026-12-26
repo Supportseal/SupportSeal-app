@@ -8,7 +8,6 @@ import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -65,12 +64,9 @@ export function SaveReplyModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+      <DialogContent aria-describedby={undefined}>
         <DialogHeader>
-          <DialogTitle>Save reply</DialogTitle>
-          <DialogDescription>
-            Name it and choose where it is offered. The composer keeps its draft.
-          </DialogDescription>
+          <DialogTitle>Create saved reply</DialogTitle>
         </DialogHeader>
         <div className="space-y-3">
           <div>
@@ -92,11 +88,11 @@ export function SaveReplyModal({
             />
           </div>
           <div>
-            <Label htmlFor="save-reply-body">Body</Label>
+            <Label htmlFor="save-reply-body">Reply</Label>
             <textarea
               id="save-reply-body"
               rows={5}
-                            value={body}
+              value={body}
               onChange={(event) => setBody(event.target.value)}
               className="w-full resize-none rounded-md border border-border-strong bg-surface p-2.5 text-sm text-heading placeholder:text-muted focus-visible:outline-2 focus-visible:outline-primary"
             />
@@ -118,7 +114,7 @@ export function SaveReplyModal({
             Cancel
           </Button>
           <Button type="button" onClick={() => save()} disabled={pending || !name.trim() || !body.trim() || overBy > 0}>
-            {pending ? "Saving…" : "Save reply"}
+            {pending ? "Saving…" : "Create saved reply"}
           </Button>
         </DialogFooter>
       </DialogContent>
