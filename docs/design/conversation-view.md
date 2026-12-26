@@ -180,8 +180,7 @@ and pane frame are in `support-inbox.md`.
 
 ### Context panel (xl column / Sheet below xl)
 
-Stacked sections (`context-section.tsx`), each with a small uppercase heading
-in the sidebar-section style (`text-[0.6875rem] tracking-[0.08em]
+Stacked sections, each with a small heading (`text-xs font-medium
 text-muted`):
 
 1. **Customer**: `Avatar` (`components/ui/avatar.tsx`, initials), name,
@@ -226,7 +225,7 @@ date is a tooltip on the ticket number, so there is no Details section.
 | Saved replies palette | `saved-reply-palette.tsx` (shared filter + key handling) + Radix `Popover` for the Saved button | `cmdk` is not used: the `/` entry point keeps focus in the textarea, which cmdk cannot drive |
 | Upload progress | `components/ui/progress.tsx` | |
 | Avatar | `components/ui/avatar.tsx` | |
-| Context panel sections | `context-section.tsx` | |
+| Context panel sections | `app/(app)/(fill)/inbox/[id]/conversation-view.tsx`; the product's own details in `context-section.tsx` beside it | |
 | Confirm delete | `components/ui/dialog.tsx` | |
 | Inline errors | `components/ui/alert.tsx` | |
 | Loading | `components/ui/spinner.tsx`, new `Skeleton` | |
