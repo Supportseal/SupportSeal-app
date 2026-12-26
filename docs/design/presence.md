@@ -37,7 +37,7 @@ background job or WebSocket service is assumed.
 | Source | Retained contract / addition |
 | --- | --- |
 | FR-ACC-01, FR-SEC-01 | Admins and Agents operate their Workspace inbox. Every profile, signal and subscription is authorised; role and membership are checked server-side. |
-| FR-PROD-02; [support-inbox.md](support-inbox.md) | Product marks and names remain in rows and headers. Agent avatars never replace them or imply ownership. |
+| FR-PROD-02; [support-inbox.md](support-inbox.md) | Product marks and names remain in rows and headers; a list filtered to one product names it in its header only. Agent avatars never replace them or imply ownership. |
 | FR-INBOX-02/03; [conversation-view.md](conversation-view.md) | Notes stay private. Presence belongs to the selected Conversation, never a Contact's combined history across Products. |
 | FR-CHAT-01/02/03; [chat-widget.md](chat-widget.md) | Origin and scoped visitor-session checks still apply. Messages remain durable and resumable; presence is disposable and never evidence of delivery/read. |
 | FR-CHAT-04; D1/D1a in [open-questions.md](../open-questions.md) | Live/Away stays one Admin-controlled Workspace setting. Agent activity never changes it or changes required email capture. |

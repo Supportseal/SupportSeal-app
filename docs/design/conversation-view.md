@@ -195,12 +195,12 @@ text-muted`):
    came from inbound mail. No other Products' history is shown here
    (FR-INBOX-03).
 2. **Developer context** (FR-CTX-01/02), the differentiator:
-   - Heading "Context from {Product}" with "updated {relative time}".
+   - Heading "Details from {Product}".
    - Well-known keys first, in this order when present: account, plan,
      app/build version, page URL, admin link. Then remaining keys
      alphabetically.
    - A `<dl>` grid of key/value rows. Values render as **text only** (no
-     HTML, no Markdown). Long values truncate with expand. Nested objects
+     HTML, no Markdown). Nested objects
      render as indented collapsible groups, bounded by the server's depth
      limit.
    - Admin link: clickable only when it is an absolute `https:`/`http:` URL.
@@ -209,10 +209,8 @@ text-muted`):
    - Page URL: the widget records it automatically (maintainer, 2026-09-25) as
      origin plus path, with query string and fragment stripped (*default*;
      `chat-widget.md`). Shown as "Page" (last page the visitor was on when
-     messaging), labelled "recorded by widget". A developer-supplied page
-     value from `context()` is shown as its own row. Text with copy; not
-     auto-linked.
-   - Every value row has a copy affordance on hover/focus.
+     messaging). A developer-supplied page value from `context()` is shown as
+     its own row. Text only; not auto-linked.
    - Long values wrap. A page address shows its path.
 3. **Tags** (FR-INBOX-02): remove buttons on each tag and one "Add tag"
    field with the workspace's tags as suggestions.
