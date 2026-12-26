@@ -56,7 +56,7 @@ export function SupportEmailCard({
               {pending ? "Saving…" : "Save support address"}
             </Button>
           ) : (
-            <p className="text-sm text-muted">Only Workspace admins can change this.</p>
+            <p className="text-sm text-muted">Only workspace admins can change this.</p>
           )}
         </form>
         <details className="text-sm">
@@ -69,7 +69,7 @@ export function SupportEmailCard({
             <ul className="list-disc space-y-1 pl-5">
               <li>It never sends mail to this address, the forwarding address or its own sender.</li>
               <li>
-                Replies carry a per-Conversation Reply-To, so customers answer the thread, not
+                Replies carry a per-conversation Reply-To, so customers answer the thread, not
                 your support mailbox.
               </li>
               <li>

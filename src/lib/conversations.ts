@@ -89,7 +89,7 @@ export async function createConversation(input: {
     select: { id: true },
   });
   if (!product) {
-    return { ok: false, error: "Product not found in this Workspace." };
+    return { ok: false, error: "Product not found in this workspace." };
   }
 
   const conversation = await prisma.$transaction(async (tx) =>
@@ -197,7 +197,7 @@ export async function createConversationWithFirstMessage(input: {
     return { ok: true as const, conversation: created, escalation: product, webhooks };
   });
   if (!outcome.ok) {
-    return { ok: false, error: "Product not found in this Workspace.", productGone: true };
+    return { ok: false, error: "Product not found in this workspace.", productGone: true };
   }
 
   // Hosted only, fire-and-forget: never blocks or fails intake (FR-USE-02).

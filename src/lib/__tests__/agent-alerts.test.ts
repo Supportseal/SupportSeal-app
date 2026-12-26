@@ -133,7 +133,7 @@ describe("agent new-message email alerts", () => {
     expect(sent[0].subject).toBe(`[Widgetly] New: My invoice PDF is blank (SS-${c.ticketNumber})`);
     expect(sent[0].text).toContain("New live chat conversation for Widgetly");
     expect(sent[0].text).toContain("My invoice PDF is blank");
-    expect(sent[0].text).toContain("Cass · cust@example.com");
+    expect(sent[0].text).toContain("Cass <cust@example.com>");
     expect(sent[0].text).toContain(`${appConfig.url}/inbox/${c.id}`);
     expect(sent[0].text).toContain(`${appConfig.url}/settings/notifications`);
 
@@ -226,7 +226,7 @@ describe("agent new-message email alerts", () => {
     await sweepAgentAlerts({ now: at(DUE) });
     expect(recipients()).toEqual(["admin@example.com"]);
     expect(sent[0].subject).toBe(`[Widgetly] Reply from Cass (SS-${c.ticketNumber})`);
-    expect(sent[0].text).toContain("Cass · cust@example.com sent a new message in");
+    expect(sent[0].text).toContain("Cass <cust@example.com> sent a new message in");
     expect(sent[0].text).toContain("Order 1042");
     expect(sent[0].text).not.toContain("Sure, which order?");
   });

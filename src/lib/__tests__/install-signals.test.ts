@@ -361,7 +361,7 @@ describe("allowRejectedHost", () => {
   it("denies non-admins and changes nothing", async () => {
     await recordHostSignal(productA.id, { host: "client.example.net", outcome: REJECTED });
     const result = await allowRejectedHost({ ctx: ctxMember, productId: productA.id, host: "client.example.net", includeSibling: false });
-    expect(result).toEqual({ ok: false, error: "Only Workspace admins can manage Products." });
+    expect(result).toEqual({ ok: false, error: "Only workspace admins can manage products." });
     expect((await getProductForWorkspace(ctxA.workspace.id, productA.id))?.domains.map((d) => d.domain)).toEqual(["shop.example.com"]);
     expect(await rows()).toHaveLength(1);
   });

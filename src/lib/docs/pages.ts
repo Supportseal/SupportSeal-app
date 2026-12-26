@@ -8,7 +8,7 @@ export type DocPage = { slug: string; title: string; description: string };
 /** Navigation order. Each slug maps to src/content/docs/<slug>.md. */
 export const DOC_PAGES: readonly DocPage[] = [
   { slug: "index", title: "Introduction", description: "What the product is and where to start." },
-  { slug: "getting-started", title: "Getting started", description: "Create a Workspace and add a Product." },
+  { slug: "getting-started", title: "Getting started", description: "Create a workspace and add a product." },
   { slug: "widget", title: "Install the chat widget", description: "Script tag or React component, plus identity." },
   { slug: "email", title: "Support email", description: "Forward your support address into the inbox." },
   { slug: "agent-workflow", title: "Working the inbox", description: "Replies, notes, saved replies and away mode." },

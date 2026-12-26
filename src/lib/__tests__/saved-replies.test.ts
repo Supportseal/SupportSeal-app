@@ -182,7 +182,7 @@ describe("saved reply availability (issues #139, #200)", () => {
 
   it("only Admins manage saved replies, any role can list them", async () => {
     const { admin, agent, one } = await seed();
-    const denied = { ok: false, error: "Only Workspace admins can manage saved replies." };
+    const denied = { ok: false, error: "Only workspace admins can manage saved replies." };
     expect(await createSavedReply({ ctx: agent, name: "n", body: "b", productIds: [one.id] })).toEqual(denied);
     await createSavedReply({ ctx: admin, name: "n", body: "b" });
     expect(await listSavedRepliesForProduct(agent.workspace.id, one.id)).toHaveLength(1);

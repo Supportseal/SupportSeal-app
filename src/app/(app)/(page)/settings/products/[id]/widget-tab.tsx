@@ -37,13 +37,13 @@ export function WidgetTab({ product }: { product: PreviewProduct }) {
   }, [greetingDraft]);
 
   const embedSnippet = `<script\n  async\n  src="${appConfig.url}/widget.js"\n  data-key="${product.widgetPublicKey}"\n></script>`;
-  const previewUrl = `/widget-preview?key=${encodeURIComponent(product.widgetPublicKey)}&availability=${availability}&greeting=${encodeURIComponent(previewGreeting)}&embed=1`;
+  const previewUrl = `/widget-preview?key=${encodeURIComponent(product.widgetPublicKey)}&availability=${availability}&greeting=${encodeURIComponent(previewGreeting)}`;
 
   return (
     <div className="space-y-6">
       {product.archived ? (
         <p className="rounded-md bg-secondary-label px-3 py-2 text-sm text-body">
-          This Product is archived: the widget no longer loads on customer sites.
+          This product is archived: the widget no longer loads on customer sites.
         </p>
       ) : null}
 

@@ -37,8 +37,8 @@ export function EscalationCard({ settings }: { settings: EscalationSettings }) {
           <h3 className="text-lg font-medium text-heading">Unanswered-request alerts</h3>
           <p className="mt-1 text-sm text-muted">
             When a new chat or email request gets no reply within the wait time,
-            every Workspace admin receives one email with the customer&apos;s
-            message and a link to the Conversation. Each request alerts at most
+            every workspace admin receives one email with the customer&apos;s
+            message and a link to the conversation. Each request alerts at most
             once.
           </p>
         </div>
@@ -89,7 +89,7 @@ export function EscalationCard({ settings }: { settings: EscalationSettings }) {
               {pending ? "Saving…" : "Save alerts"}
             </Button>
           ) : (
-            <p className="text-sm text-muted">Only Workspace admins can change these settings.</p>
+            <p className="text-sm text-muted">Only workspace admins can change these settings.</p>
           )}
         </form>
       </CardContent>

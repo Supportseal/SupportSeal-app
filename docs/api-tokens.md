@@ -12,14 +12,14 @@ not see the **API tokens** tab.
 ## Create a token
 
 1. Sign in as an admin and open **Settings → API tokens**.
-2. Under **Create a token**, enter a **Name** that says what uses it (for
+2. Choose **Create token** and enter a **Name** that says what uses it (for
    example `Provisioning script`). Optionally set an **Expires** date; the token
    stops working at the end of that day (UTC).
 3. Under **Permissions**, choose what the token may do. **Read only**,
    **Support agent** and **Full access** fill in common sets; tick or untick
    single permissions to adjust them. Give an agent only what it needs: a
    token that only reads conversations cannot email a customer.
-4. Choose **Create token**, then **Copy token**.
+4. Choose **Create token** in the dialog, then **Copy token**.
 
 The full token is shown **once**. SupportSeal stores only a SHA-256 hash, so it
 cannot show the token again; if you lose it, revoke it and create another. The

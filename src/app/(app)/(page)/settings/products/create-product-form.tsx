@@ -1,12 +1,12 @@
 "use client";
 
 import { useActionState, useEffect, useRef, useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { DialogClose, DialogFooter } from "@/components/ui/dialog";
+import { InfoTip } from "@/components/ui/info-tip";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { expandHexColor } from "@/lib/hex-color";
@@ -49,7 +49,7 @@ export function CreateProductForm() {
 
   useEffect(() => {
     if (!state.created) return;
-    toast("Product created", { description: state.created.name });
+    toast(`${state.created.name} created`);
     router.push(`/settings/products/${state.created.id}`);
   }, [state.created, router]);
 
@@ -68,107 +68,92 @@ export function CreateProductForm() {
   }
 
   return (
-    <Card>
-      <CardContent className="p-6 space-y-4">
-        <div>
-          <h2 className="text-lg font-medium text-heading">Add a Product</h2>
-          <p className="mt-1 text-sm text-muted">
-            Name it, give it a colour, and list the domains it runs on.
-          </p>
+    <form action={formAction} onSubmit={onSubmit} className="space-y-4">
+      <div>
+        <Label htmlFor="name">Name</Label>
+        <Input id="name" name="name" required maxLength={60} />
+      </div>
+      <div>
+        <Label htmlFor="primaryColor">Colour</Label>
+        <div className="flex items-center gap-2">
+          <Input
+            ref={hexInputRef}
+            id="primaryColor"
+            name="primaryColor"
+            type="text"
+            value={hexDraft}
+            onChange={(event) => onColorChange(event.target.value)}
+            onBlur={() => setHexTouched(true)}
+            placeholder={DEFAULT_COLOR}
+            maxLength={7}
+            spellCheck={false}
+            autoComplete="off"
+            state={showHexError ? "invalid" : "default"}
+            aria-invalid={showHexError}
+            aria-describedby={showHexError ? "primaryColor-error" : undefined}
+            className="w-28 font-medium"
+          />
+          <Input
+            type="color"
+            aria-label="Colour picker"
+            value={color}
+            onChange={(event) => onColorChange(event.target.value)}
+            className="h-[38px] w-16 p-1"
+          />
         </div>
-        <form action={formAction} onSubmit={onSubmit} className="grid gap-3 sm:grid-cols-2">
-          <div>
-            <Label htmlFor="name">Product name</Label>
-            <Input id="name" name="name" placeholder="Alpha SaaS" required maxLength={60} />
-          </div>
-          <div>
-            <Label htmlFor="primaryColor">Primary colour</Label>
-            <div className="flex items-center gap-2">
-              <Input
-                ref={hexInputRef}
-                id="primaryColor"
-                name="primaryColor"
-                type="text"
-                value={hexDraft}
-                onChange={(event) => onColorChange(event.target.value)}
-                onBlur={() => setHexTouched(true)}
-                placeholder={DEFAULT_COLOR}
-                maxLength={7}
-                spellCheck={false}
-                autoComplete="off"
-                state={showHexError ? "invalid" : "default"}
-                aria-invalid={showHexError}
-                aria-describedby={showHexError ? "primaryColor-error" : undefined}
-                className="w-28 font-medium"
-              />
-              <Input
-                type="color"
-                aria-label="Colour picker"
-                value={color}
-                onChange={(event) => onColorChange(event.target.value)}
-                className="h-[38px] w-16 p-1"
-              />
-              <span className="text-sm text-muted">Used in the widget and inbox</span>
-            </div>
-            {showHexError ? (
-              <p id="primaryColor-error" className="mt-1 text-xs text-danger">
-                Enter a hex colour like #2563eb or #f00.
-              </p>
-            ) : null}
-          </div>
-          <div className="sm:col-span-2">
-            <Label htmlFor="domains">Domains</Label>
-            <Input
-              id="domains"
-              name="domains"
-              placeholder="app.example.com, docs.example.com"
-              value={domainsDraft}
-              onChange={(event) => setDomainsDraft(event.target.value)}
+        {showHexError ? (
+          <p id="primaryColor-error" className="mt-1 text-xs text-danger">
+            Enter a hex colour like #2563eb or #f00.
+          </p>
+        ) : null}
+      </div>
+      <div>
+        <div className="mb-1 flex items-center gap-1.5">
+          <Label htmlFor="domains" className="mb-0">
+            Domains
+          </Label>
+          <InfoTip label="About domains">The widget only loads on these domains.</InfoTip>
+        </div>
+        <Input
+          id="domains"
+          name="domains"
+          placeholder="app.example.com, docs.example.com"
+          value={domainsDraft}
+          onChange={(event) => setDomainsDraft(event.target.value)}
+        />
+        {companions.map((sibling) => (
+          <label key={sibling} className="mt-2 flex items-center gap-2 text-sm text-body">
+            <input
+              type="checkbox"
+              name="includeSibling"
+              value={sibling}
+              checked={!excludedSiblings.includes(sibling)}
+              onChange={(event) =>
+                setExcludedSiblings((prev) =>
+                  event.target.checked
+                    ? prev.filter((s) => s !== sibling)
+                    : [...prev, sibling],
+                )
+              }
+              className="size-4 accent-[var(--vx-primary)]"
             />
-            <p className="mt-1 text-xs text-muted">
-              Comma or space separated. The widget only loads on these domains.
-            </p>
-            {companions.map((sibling) => (
-              <label key={sibling} className="mt-2 flex items-center gap-2 text-sm text-body">
-                <input
-                  type="checkbox"
-                  name="includeSibling"
-                  value={sibling}
-                  checked={!excludedSiblings.includes(sibling)}
-                  onChange={(event) =>
-                    setExcludedSiblings((prev) =>
-                      event.target.checked
-                        ? prev.filter((s) => s !== sibling)
-                        : [...prev, sibling],
-                    )
-                  }
-                  className="size-4 accent-[var(--vx-primary)]"
-                />
-                <span>
-                  Also allow <span className="font-mono">{sibling}</span>
-                </span>
-              </label>
-            ))}
-          </div>
-          {state.error ? <p className="text-sm text-danger sm:col-span-2">{state.error}</p> : null}
-          {state.created ? (
-            <p className="text-sm text-success sm:col-span-2">
-              Product created —{" "}
-              <Link
-                href={`/settings/products/${state.created.id}`}
-                className="font-medium underline"
-              >
-                open its settings
-              </Link>
-            </p>
-          ) : null}
-          <div className="sm:col-span-2">
-            <Button type="submit" disabled={pending}>
-              {pending ? "Creating…" : "Create Product"}
-            </Button>
-          </div>
-        </form>
-      </CardContent>
-    </Card>
+            <span>
+              Also allow <span className="font-mono">{sibling}</span>
+            </span>
+          </label>
+        ))}
+      </div>
+      {state.error ? <p className="text-sm text-danger">{state.error}</p> : null}
+      <DialogFooter>
+        <DialogClose asChild>
+          <Button type="button" variant="outline" color="secondary" disabled={pending}>
+            Cancel
+          </Button>
+        </DialogClose>
+        <Button type="submit" disabled={pending || Boolean(state.created)}>
+          {pending ? "Creating…" : "Create product"}
+        </Button>
+      </DialogFooter>
+    </form>
   );
 }

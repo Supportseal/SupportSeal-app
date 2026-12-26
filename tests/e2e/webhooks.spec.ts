@@ -2,7 +2,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 
 import { expect, test, type Page } from "@playwright/test";
 
-import { onboardWorkspaceWithProduct, openWidget, SUPPORT_ORIGIN, uniqueAccount } from "./helpers";
+import { onboardWorkspaceWithProduct, openWidget, SUPPORT_ORIGIN, uniqueAccount, openCreateToken } from "./helpers";
 
 /**
  * Webhooks end to end (FR-API-12/13): an admin makes a token in the
@@ -42,13 +42,12 @@ test.describe.serial("webhooks", () => {
   });
 
   test("an admin creates a token that can manage webhooks", async () => {
-    await page.goto("/settings/api-tokens");
+    await openCreateToken(page);
     await page.locator("#token-name").fill("Webhook agent");
     await page.getByRole("button", { name: "Full access" }).click();
     await expect(page.getByRole("checkbox", { name: "Manage webhooks" })).toBeChecked();
     await page.getByRole("button", { name: "Create token" }).click();
     const banner = page.getByTestId("new-api-token");
-    await expect(banner).toContainText("Manage webhooks");
     token = ((await banner.locator("code").textContent()) ?? "").trim();
   });
 

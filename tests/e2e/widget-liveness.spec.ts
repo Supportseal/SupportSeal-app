@@ -91,7 +91,7 @@ test.describe.serial("widget and desk liveness", () => {
   });
 
   test("an email added mid-chat reaches the open conversation without a reload", async () => {
-    await expect(agentPage.locator("aside").getByText(/^Visitor [A-Z0-9]{4}$/u)).toBeVisible();
+    await expect(agentPage.locator("aside").getByText(/^Customer [A-Z0-9]{4}$/u)).toBeVisible();
     const frame = widgetFrame(customerPage);
     await frame.locator("#captureEmail").fill("dana.kim@example.org");
     await frame.locator("#captureSave").click();

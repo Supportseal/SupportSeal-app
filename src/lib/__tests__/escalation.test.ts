@@ -117,7 +117,7 @@ describe("unanswered-request escalation sweep", () => {
     expect(sent[0].subject).toBe("[Widgetly] My invoice PDF is blank");
     expect(sent[0].text).toContain("no reply for 20 min");
     expect(sent[0].text).toContain("My invoice PDF is blank");
-    expect(sent[0].text).toContain("Cass · cust@example.com");
+    expect(sent[0].text).toContain("Cass <cust@example.com>");
     expect(sent[0].text).toContain(`/inbox/${c.id}`);
     expect(await escalatedAt(c.id)).not.toBeNull();
 
@@ -317,7 +317,7 @@ describe("unanswered-request escalation sweep", () => {
     expect(mail.text.split("\n")).toEqual([
       "A new live chat request for Widgetly has had no reply for 20 min.",
       "",
-      "From: Cass · cust@example.com",
+      "From: Cass <cust@example.com>",
       `Received: ${T0.toUTCString()}`,
       "",
       "[10:00 UTC]",
@@ -325,7 +325,7 @@ describe("unanswered-request escalation sweep", () => {
       "",
       `Reply in the dashboard: ${appConfig.url}/inbox/c1`,
       "",
-      "You are receiving this because you are an admin of this Workspace. Change the wait time, or turn these alerts off, in the Product's Email settings.",
+      "You are receiving this because you are an admin of this workspace. Change the wait time, or turn these alerts off, in the product's Email settings.",
     ]);
   });
 
@@ -354,26 +354,26 @@ describe("unanswered-request escalation sweep", () => {
       const text = thread(Array.from({ length: 23 }, (_, i) => `msg-${i + 1}.`));
       expect(text).toContain("msg-20.");
       expect(text).not.toContain("msg-21.");
-      expect(text).toContain("(+3 more messages in the Conversation.)");
+      expect(text).toContain("(+3 more messages in the conversation.)");
     });
 
     it("stops at the total character budget, always showing the first message", () => {
       const text = thread(Array.from({ length: 8 }, (_, i) => `${i + 1}`.repeat(2000)));
       expect(text).toContain("5".repeat(2000));
       expect(text).not.toContain("6".repeat(2000));
-      expect(text).toContain("(+3 more messages in the Conversation.)");
+      expect(text).toContain("(+3 more messages in the conversation.)");
     });
 
     it("counts the ellipsis inside the per-message cap, so five truncated messages fit the budget", () => {
       const text = thread(Array.from({ length: 6 }, (_, i) => `${i + 1}`.repeat(2500)));
       expect(text).toContain(`${"5".repeat(1999)}…`);
       expect(text).not.toContain("6".repeat(100));
-      expect(text).toContain("(+1 more message in the Conversation.)");
+      expect(text).toContain("(+1 more message in the conversation.)");
     });
 
     it("uses the singular for exactly one omitted message", () => {
       const text = thread(Array.from({ length: 21 }, (_, i) => `msg-${i + 1}.`));
-      expect(text).toContain("(+1 more message in the Conversation.)");
+      expect(text).toContain("(+1 more message in the conversation.)");
     });
   });
 
@@ -392,7 +392,7 @@ describe("unanswered-request escalation sweep", () => {
     );
     expect(mail.subject).toBe("[Widgetly] Help Bcc: evil@example.com");
     expect(mail.text).toContain("1 h 30 min");
-    expect(mail.text).toContain("Anonymous visitor");
+    expect(mail.text).toContain("Anonymous customer");
   });
 });
 

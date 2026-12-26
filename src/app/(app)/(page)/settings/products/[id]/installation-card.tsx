@@ -115,7 +115,7 @@ export function InstallationCard({ productId, isAdmin, now, loaded, rejected }: 
             </ul>
           )}
           {rejected.length > 0 && !isAdmin ? (
-            <p className="text-xs text-muted">Only Workspace admins can allow a hostname.</p>
+            <p className="text-xs text-muted">Only workspace admins can allow a hostname.</p>
           ) : null}
         </section>
       </CardContent>

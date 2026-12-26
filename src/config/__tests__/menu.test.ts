@@ -3,18 +3,18 @@ import { describe, expect, it } from "vitest";
 import { menuSections } from "@/config/menu";
 
 describe("menu sections", () => {
-  it("shows Get started to an Admin only before the first Product exists", () => {
-    const before = menuSections("ADMIN");
-    expect(before.find((s) => s.id === "settings")?.items.some((i) => i.id === "onboarding")).toBe(true);
+  const ids = (sections: ReturnType<typeof menuSections>) => sections.flatMap((s) => s.items.map((i) => i.id));
 
-    // Once a Product exists the wizard has served its purpose.
-    const after = menuSections("ADMIN", { hasProducts: true });
-    expect(after.find((s) => s.id === "settings")?.items.some((i) => i.id === "onboarding")).toBe(false);
-    expect(after.find((s) => s.id === "settings")?.items.map((i) => i.id)).toEqual(["products", "team"]);
+  it("shows Get started only to an Admin, before the first Product exists", () => {
+    expect(ids(menuSections("ADMIN"))).toContain("onboarding");
+    expect(ids(menuSections("ADMIN", { hasProducts: true }))).not.toContain("onboarding");
+    expect(ids(menuSections("AGENT", { hasProducts: false }))).not.toContain("onboarding");
   });
 
-  it("never shows Get started to an Agent", () => {
-    expect(menuSections("AGENT", { hasProducts: false }).find((s) => s.id === "settings")).toBeUndefined();
+  it("has one Settings entry for every role", () => {
+    for (const role of ["ADMIN", "AGENT"] as const) {
+      expect(ids(menuSections(role)).filter((id) => id === "settings")).toHaveLength(1);
+    }
   });
 
   it("links every role to the public Docs", () => {

@@ -32,7 +32,7 @@ export function WidgetSnippet({
           <h2 className="text-lg font-medium text-heading">Chat widget embed</h2>
           <p className="mt-1 text-sm text-muted">
             Paste this just before <code>&lt;/body&gt;</code> on every page where the widget should
-            appear. The key is public — it identifies the Product and grants no privileged access, and
+            appear. The key is public — it identifies the product and grants no privileged access, and
             the allowed domains, rate limits and Origin checks bound what a copy of it can do.
           </p>
         </div>

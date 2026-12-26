@@ -54,7 +54,7 @@ export async function listSavedRepliesForProduct(workspaceId: string, productId:
 
 type SaveResult = { ok: true } | { ok: false; error: string };
 
-const ADMIN_ONLY = "Only Workspace admins can manage saved replies.";
+const ADMIN_ONLY = "Only workspace admins can manage saved replies.";
 
 /**
  * Only a unique-constraint violation (P2002 on the per-Workspace name index)

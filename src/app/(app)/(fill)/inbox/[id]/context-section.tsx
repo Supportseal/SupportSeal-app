@@ -5,8 +5,8 @@ import { IconExternalLink } from "@tabler/icons-react";
 /**
  * Developer context panel section (FR-CTX-01, docs/design/conversation-view.md):
  * well-known keys first, values as text only (never HTML), admin links only
- * when an absolute http(s) URL. Long values are cut to one line with the full
- * text in a tooltip. All values are untrusted and rendered as text.
+ * when an absolute http(s) URL. Long values wrap. All values are untrusted and
+ * rendered as text.
  */
 const LINKABLE_KEYS = ["adminUrl", "adminurl", "admin_url"];
 
@@ -61,7 +61,7 @@ export function ContextSection({
           return (
             <div key={entry.key} className="flex items-start justify-between gap-3 text-sm">
               <dt className="shrink-0 text-muted">{KEY_LABELS[entry.key] ?? entry.key}</dt>
-              <dd className="min-w-0 truncate text-right text-body" title={entry.value}>
+              <dd className="min-w-0 text-right text-body [overflow-wrap:anywhere]" title={entry.value}>
                 {url ? (
                   <a
                     href={url}

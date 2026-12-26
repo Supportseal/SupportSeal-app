@@ -30,7 +30,7 @@ describe("inviteSignUpErrorMessage", () => {
 
   it("maps the self-hosted registration gate to the invalid-invite message", () => {
     expect(inviteSignUpErrorMessage(REGISTRATION_CLOSED_CODE)).toBe(
-      "This invitation is no longer valid. Ask a Workspace admin for a fresh invite.",
+      "This invitation is no longer valid. Ask a workspace admin for a fresh invite.",
     );
   });
 

@@ -95,7 +95,7 @@ test.describe.serial("V1 acceptance flow", () => {
 
   test("Product A appears in settings with its widget key", async () => {
     await agentPage.goto("/settings/products");
-    const row = agentPage.getByRole("table").getByRole("link", { name: new RegExp(productA.name, "u") });
+    const row = agentPage.getByRole("main").getByRole("link", { name: new RegExp(productA.name, "u") });
     await expect(row).toBeVisible();
     const href = await row.getAttribute("href");
     productAId = href?.match(/\/settings\/products\/([^/?]+)/u)?.[1] ?? "";
@@ -253,11 +253,30 @@ test.describe.serial("V1 acceptance flow", () => {
     await expect(agentPage.getByLabel("Show all products")).toBeVisible();
     // Filtered, the header names the product and the rows leave it out.
     await expect(list.getByRole("link")).toHaveCount(1);
-    await expect(list.getByText(productB.name)).toHaveCount(0);
+    await expect(list.locator(`a[href*="${conversationAId}"]`)).toHaveCount(1);
 
     await agentPage.getByLabel("Show all products").click();
     await expect(agentPage.getByText("All products")).toBeVisible();
     await expect(list.getByText(productA.name).first()).toBeVisible({ timeout: 20_000 });
+  });
+
+  test("customer details sheet returns focus and closes when its column appears", async () => {
+    const size = agentPage.viewportSize()!;
+    await agentPage.setViewportSize({ width: 1100, height: 800 });
+    await agentPage.goto(`/inbox/${conversationAId}`);
+    const opener = agentPage.getByRole("button", { name: "Show customer details" });
+    const sheet = agentPage.getByRole("dialog", { name: "Customer details" });
+    await opener.click();
+    await expect(sheet).toBeVisible();
+    await agentPage.keyboard.press("Escape");
+    await expect(sheet).toHaveCount(0);
+    await expect(opener).toBeFocused();
+
+    await opener.click();
+    await expect(sheet).toBeVisible();
+    await agentPage.setViewportSize({ width: 1400, height: 800 });
+    await expect(sheet).toHaveCount(0);
+    await agentPage.setViewportSize(size);
   });
 
   test("internal note is visible to agents but never to the visitor", async () => {

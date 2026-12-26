@@ -18,7 +18,7 @@ function Nav({ current }: { current: string }) {
             aria-current={active ? "page" : undefined}
             className={cn(
               "rounded-md px-3 py-2 text-[0.9375rem] transition-colors",
-              active ? "bg-primary-label font-semibold text-primary" : "text-body hover:bg-hover hover:text-heading",
+              active ? "bg-primary-label text-primary" : "text-body hover:bg-hover hover:text-heading",
             )}
           >
             {page.title}

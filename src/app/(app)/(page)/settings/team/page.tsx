@@ -1,5 +1,7 @@
 import { Card, CardContent } from "@/components/ui/card";
+import { InfoTip } from "@/components/ui/info-tip";
 import { listInvites, listMembers, requireWorkspace } from "@/lib/workspace";
+import { SettingsHeader } from "../settings-header";
 import { InviteForm } from "./invite-form";
 import { InvitesTable } from "./invites-table";
 import { MembersTable } from "./members-table";
@@ -12,40 +14,34 @@ export default async function TeamPage() {
     listMembers(ctx.workspace.id),
     listInvites(ctx.workspace.id),
   ]);
+  // An accepted invite is a member, already in the list above.
+  const openInvites = invites.filter((invite) => invite.status !== "accepted");
 
   return (
-    <div className="space-y-8">
-      <header>
-        <h2 className="text-lg font-medium text-heading">Team</h2>
-        <p className="mt-1 text-muted">
-          Admins manage the Workspace, Products and settings. Agents work the inbox.
-        </p>
-      </header>
+    <div className="space-y-6">
+      <SettingsHeader
+        title="Team"
+        tip={
+          <InfoTip label="About roles">
+            Admins manage products and settings. Agents answer conversations.
+          </InfoTip>
+        }
+      />
 
-      <section>
-        <Card>
-          <CardContent className="space-y-4 p-4 sm:p-6">
-            <h3 className="text-sm font-medium text-muted">Members</h3>
-            <MembersTable members={members} currentUserId={ctx.user.id} />
-          </CardContent>
-        </Card>
-      </section>
+      <Card>
+        <CardContent className="px-4 py-1 sm:px-6">
+          <MembersTable members={members} currentUserId={ctx.user.id} />
+        </CardContent>
+      </Card>
 
       {ctx.role === "ADMIN" ? (
-        <section>
-          <Card>
-            <CardContent className="space-y-4 p-4 sm:p-6">
-              <h3 className="text-sm font-medium text-muted">Invite a teammate</h3>
-              <InviteForm />
-              {invites.length > 0 ? (
-                <div className="space-y-2">
-                  <h3 className="text-sm font-medium text-muted">Pending &amp; past invites</h3>
-                  <InvitesTable invites={invites} />
-                </div>
-              ) : null}
-            </CardContent>
-          </Card>
-        </section>
+        <Card>
+          <CardContent className="space-y-4 p-4 sm:p-6">
+            <h3 className="font-medium text-heading">Invite a teammate</h3>
+            <InviteForm />
+            {openInvites.length > 0 ? <InvitesTable invites={openInvites} /> : null}
+          </CardContent>
+        </Card>
       ) : null}
     </div>
   );

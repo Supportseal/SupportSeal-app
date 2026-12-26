@@ -100,20 +100,20 @@ button.
   makes the offer next to the checkout buttons; a usage banner takes its
   place when both apply. The offer ends when an admin dismisses it or the
   workspace is on a paid plan (FR-USE-03).
-- Mail is not a wizard step: the checklist tracks "Set up support email",
+- Mail is not a wizard step: the checklist tracks "Set up a support email address",
   and `/onboarding/mail` redirects here for old links.
 
 ### Setup checklist (persistent, after the wizard)
 
-A `Card` (`components/ui/card.tsx`) titled "Get set up" with a `Progress`
-bar (`components/ui/progress.tsx`) and n/6 count. It appears:
+A `Card` (`components/ui/card.tsx`) with an "n of 6 complete" line and a
+`Progress` bar (`components/ui/progress.tsx`). It appears:
 
 - at the top of the inbox list's empty state while there are no
   Conversations, and
 - as a sidebar footer entry "Setup n/6" that opens the checklist in a
   `Popover`/`Sheet` at any time.
 
-Items (each: status icon, title, one line, action button; completed items
+Items (each: status icon, title, action button; completed items
 collapse to a single struck-through line):
 
 | # | Item | Done when | Action |
@@ -121,13 +121,12 @@ collapse to a single struck-through line):
 | 1 | Install the widget | A widget config request arrives from an allowed origin (or item 2 completes) | Show snippet (Product settings → Widget) |
 | 2 | Send a test message | First Conversation exists for any Product | Open test page |
 | 3 | Reply from your inbox | First agent reply sent | Open the Conversation |
-| 4 | Set up support email | First inbound email received at the Product's forwarding address (FR-EMAIL-01) | Product settings → Email |
-| 5 | Add your second Product | Workspace has ≥ 2 Products | New Product flow; afterwards the inbox opens at All Products (second aha) |
-| 6 | Invite a teammate | An invite has been sent | Settings → Team |
+| 4 | Set up a support email address | First inbound email received at the Product's forwarding address (FR-EMAIL-01) | Open email settings |
+| 5 | Create a second product | Workspace has ≥ 2 Products | New Product flow; afterwards the inbox opens at All Products (second aha) |
+| 6 | Invite a teammate | An invite has been sent | Open team settings |
 
 - Agents don't see the checklist (all items are Admin actions except 3).
-- When all items are done, the card shows a brief success state ("You're
-  set up") and the sidebar entry disappears. The user can dismiss the
+- When all items are done, the sidebar entry disappears. The user can dismiss the
   checklist at any time ("Hide setup guide"); it stays reachable under
   Settings → Workspace.
 - State is derived server-side from real data where possible, not from

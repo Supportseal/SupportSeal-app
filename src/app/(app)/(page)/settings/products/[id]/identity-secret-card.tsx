@@ -75,7 +75,7 @@ window.SupportSealWidget.q.push([
           <h3 className="text-lg font-medium text-heading">Verified identity</h3>
           <p className="mt-1 text-sm text-muted">
             Prove which user is chatting so your team can safely discuss account details. Sign the
-            user id on your server with this Product&apos;s identity secret and send the hash with{" "}
+            user id on your server with this product&apos;s identity secret and send the hash with{" "}
             <code className="rounded bg-surface-2 px-1 font-mono text-xs">identify()</code>; the
             conversation then shows a Verified badge next to the user id, and a verified user who
             comes back on another device or browser continues their chat from the last 14 days
@@ -110,7 +110,7 @@ window.SupportSealWidget.q.push([
         ) : !product.hasIdentitySecret ? (
           canManage ? (
             <p className="text-sm text-muted">
-              This Product has no identity secret yet.{" "}
+              This product has no identity secret yet.{" "}
               <Button
                 type="button"
                 variant="outline"
@@ -123,17 +123,17 @@ window.SupportSealWidget.q.push([
             </p>
           ) : product.archived ? (
             <p className="text-sm text-muted">
-              This Product has no identity secret yet. Unarchive it to generate one.
+              This product has no identity secret yet. Unarchive it to generate one.
             </p>
           ) : (
             <p className="text-sm text-muted">
-              This Product has no identity secret yet. Ask a Workspace admin to generate one from this
+              This product has no identity secret yet. Ask a workspace admin to generate one from this
               page.
             </p>
           )
         ) : (
           <p className="text-sm text-muted">
-            This Product has an identity secret. Ask a Workspace admin to reveal or rotate it from
+            This product has an identity secret. Ask a workspace admin to reveal or rotate it from
             this page.
           </p>
         )}
@@ -166,7 +166,7 @@ window.SupportSealWidget.q.push([
               <DialogDescription>
                 {hasSecret
                   ? "Hashes signed with the current secret stop verifying on the visitor's next identify() call. Generate the new secret only when you can update your signing code right away."
-                  : "A server-only identity secret is generated for this Product so your backend can sign identify() user ids."}
+                  : "A server-only identity secret is generated for this product so your backend can sign identify() user ids."}
               </DialogDescription>
             </DialogHeader>
             <DialogFooter>

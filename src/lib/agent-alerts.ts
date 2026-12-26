@@ -1,4 +1,5 @@
 import { appConfig } from "@/lib/config";
+import { formatSender } from "@/lib/contact-label";
 import { hasOpenDashboard } from "@/lib/dashboard-presence";
 import { isOutboundEmailConfigured, sendSystemEmail } from "@/lib/email/outbound";
 import { renderCustomerThread } from "@/lib/escalation";
@@ -47,7 +48,7 @@ function oneLine(value: string, max: number): string {
 }
 
 export function agentAlertEmail(input: AlertInput): { subject: string; text: string } {
-  const who = [input.contact.name, input.contact.email].filter(Boolean).join(" · ") || "Anonymous visitor";
+  const who = formatSender(input.contact);
   const ref = formatTicketRef(input.ticketNumber);
   const product = oneLine(input.productName, 40);
   const headline = oneLine(input.subject ?? input.messages[0]?.body ?? "", 80);

@@ -76,7 +76,7 @@ export async function createWorkspace(input: {
   if (existingMembership) {
     return {
       ok: false,
-      error: "This account already belongs to a Workspace. One Workspace per account is supported.",
+      error: "This account already belongs to a workspace. One workspace per account is supported.",
     };
   }
 
@@ -103,8 +103,8 @@ export async function createWorkspace(input: {
       return {
         ok: false,
         error:
-          "This self-hosted deployment already has a Workspace. " +
-          "A self-hosted installation serves exactly one Workspace (ADR-0001).",
+          "This self-hosted deployment already has a workspace. " +
+          "A self-hosted installation serves exactly one workspace (ADR-0001).",
       };
     }
     return { ok: true, workspaceId: workspace.id };
@@ -138,7 +138,7 @@ async function announceWorkspace(
   const owner = await prisma.user
     .findUnique({ where: { id: userId }, select: { email: true } })
     .catch((error: unknown) => {
-      console.error("[pushover] owner lookup for the new Workspace failed:", error);
+      console.error("[pushover] owner lookup for the new workspace failed:", error);
       return null;
     });
   notifyOwnerWorkspaceCreated({
@@ -178,7 +178,7 @@ export async function createInvite(input: {
   role: MembershipRole;
 }): Promise<{ ok: true; token: string } | { ok: false; error: string }> {
   if (input.actorRole !== "ADMIN") {
-    return { ok: false, error: "Only Workspace admins can invite users." };
+    return { ok: false, error: "Only workspace admins can invite users." };
   }
   const email = normalizeEmail(input.email);
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/u.test(email)) {
@@ -204,7 +204,7 @@ export async function createInvite(input: {
     where: { workspaceId: input.workspaceId, user: { email } },
   });
   if (existingMember) {
-    return { ok: false, error: "That person is already a member of this Workspace." };
+    return { ok: false, error: "That person is already a member of this workspace." };
   }
 
   const pending = await prisma.invite.findFirst({
@@ -262,7 +262,7 @@ export async function revokeInvite(input: {
   inviteId: string;
 }): Promise<{ ok: true } | { ok: false; error: string }> {
   if (input.actorRole !== "ADMIN") {
-    return { ok: false, error: "Only Workspace admins can revoke invites." };
+    return { ok: false, error: "Only workspace admins can revoke invites." };
   }
   const invite = await prisma.invite.findFirst({
     where: { id: input.inviteId, workspaceId: input.workspaceId },
@@ -305,7 +305,7 @@ export async function acceptInvite(input: {
     }
     return {
       ok: false,
-      error: "This account already belongs to a Workspace. One Workspace per account is supported.",
+      error: "This account already belongs to a workspace. One workspace per account is supported.",
     };
   }
 
@@ -339,7 +339,7 @@ export async function acceptInvite(input: {
     if ((error as { code?: string }).code === "P2002") {
       return {
         ok: false,
-        error: "This account already belongs to a Workspace. One Workspace per account is supported.",
+        error: "This account already belongs to a workspace. One workspace per account is supported.",
       };
     }
     throw error;
@@ -372,7 +372,7 @@ export async function setAvailability(input: {
   availability: AvailabilityMode;
 }): Promise<{ ok: true } | { ok: false; error: string }> {
   if (input.actorRole !== "ADMIN") {
-    return { ok: false, error: "Only Workspace admins can change support availability." };
+    return { ok: false, error: "Only workspace admins can change support availability." };
   }
   if (!["LIVE", "AWAY", "AUTO"].includes(input.availability)) {
     return { ok: false, error: "Unknown availability." };
@@ -423,7 +423,7 @@ export async function saveBusinessHours(input: {
     where: { userId: input.userId, workspaceId: input.workspaceId },
     data,
   });
-  if (updated.count === 0) return { ok: false, error: "You are not a member of this Workspace." };
+  if (updated.count === 0) return { ok: false, error: "You are not a member of this workspace." };
   // AUTO availability reads these hours through the widget cache.
   invalidateProductLookups();
   return { ok: true };

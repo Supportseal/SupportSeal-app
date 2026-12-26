@@ -50,7 +50,7 @@ export function isOwnAddress(address: string | null | undefined, product: Produc
 /** Why `to` must not receive mail from this Product, or null when it is fine. */
 export function outboundBlockReason(to: string | null | undefined, product: ProductAddresses): string | null {
   return isOwnAddress(to, product)
-    ? "recipient is this Product's own support/forwarding address — not sent (mail loop guard)"
+    ? "recipient is this product's own support/forwarding address — not sent (mail loop guard)"
     : null;
 }
 
@@ -107,7 +107,7 @@ export function detectInboundLoop(input: {
   if (input.sentByUs || isOurMessageId(headers.messageId)) return `mail loop: Message-ID was issued by this ${brand.name} instance`;
   if (isAutomaticMail(headers)) return "auto-response (Auto-Submitted/Precedence/X-Autoreply)";
   if (isOwnAddress(input.from, input.product)) {
-    return "mail loop: sender is this Product's own support/forwarding address";
+    return "mail loop: sender is this product's own support/forwarding address";
   }
   return null;
 }

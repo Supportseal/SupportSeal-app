@@ -157,7 +157,7 @@ export function GreetingCard({
               </Button>
             </div>
           ) : (
-            <p className="text-sm text-muted">Only Workspace admins can change the greeting.</p>
+            <p className="text-sm text-muted">Only workspace admins can change the greeting.</p>
           )}
         </form>
       </CardContent>

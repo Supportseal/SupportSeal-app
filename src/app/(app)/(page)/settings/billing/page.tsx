@@ -2,15 +2,18 @@ import { redirect } from "next/navigation";
 
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { InfoTip } from "@/components/ui/info-tip";
 import { formatCount, PLANS, planForWorkspace } from "@/config/pricing";
 import { reconcileWorkspacePlan } from "@/lib/billing";
 import { isHostedMode } from "@/lib/hosting";
 import { parsePlanIntent } from "@/lib/plan-intent";
 import { planOfferFor } from "@/lib/plan-offer";
+import { isBillingInterval } from "@/lib/stripe-prices";
 import { prisma } from "@/lib/prisma";
 import { computeUsage } from "@/lib/usage";
 import { getServicePause } from "@/lib/service-pause";
 import { requireWorkspace } from "@/lib/workspace";
+import { SettingsHeader } from "../settings-header";
 import { ManageSubscriptionButton } from "./manage-subscription-button";
 import { UpgradePlans, type UpgradePlanOption } from "./upgrade-plans";
 
@@ -57,28 +60,25 @@ export default async function BillingPage({
       id: "pro",
       name: PLANS.pro.name,
       priceUsd: PLANS.pro.priceUsd,
-      blurb: `Unlimited Products and agents, ${
+      blurb: `Unlimited products and agents, ${
         PLANS.pro.monthlyConversations === null
-          ? "no Conversation allowance"
-          : `${formatCount(PLANS.pro.monthlyConversations)} new Conversations per month`
-      }.`,
+          ? "unlimited conversations"
+          : `${formatCount(PLANS.pro.monthlyConversations)} new conversations per month`
+      }`,
     },
     {
       id: "business",
       name: PLANS.business.name,
       priceUsd: PLANS.business.priceUsd,
-      blurb: "Unlimited Products, agents and Conversations.",
+      blurb: "Unlimited products, agents and conversations",
     },
   ];
 
+  const month = new Intl.DateTimeFormat("en", { month: "long", timeZone: "UTC" }).format(usage.period.start);
+
   return (
     <div className="space-y-6">
-      <header>
-        <h2 className="text-lg font-medium text-heading">Billing</h2>
-        <p className="mt-1 text-muted">
-          Each conversation counts once toward your plan, in the month it first opened.
-        </p>
-      </header>
+      <SettingsHeader title="Billing" />
 
       <Card>
         <CardContent className="p-6 space-y-4">
@@ -89,27 +89,23 @@ export default async function BillingPage({
             </div>
             {pause.paused ? (
               <Badge variant="light" color="danger">
-                Paused — over limit
+                Paused
               </Badge>
             ) : usage.overLimit ? (
               <Badge variant="light" color="warning">
-                Over limit — grace {usage.graceRemainingDays}d
+                Over limit
               </Badge>
-            ) : (
-              <Badge variant="light" color="success">
-                Healthy
-              </Badge>
-            )}
+            ) : null}
           </div>
 
           <div>
-            <div className="flex items-baseline justify-between text-sm">
-              <span className="text-heading">
-                {usage.conversationsOpened} conversations
-                {usage.limit !== null ? ` of ${usage.limit}` : ""}
-              </span>
-              <span className="text-muted">{usage.period.label}</span>
-            </div>
+            <p className="flex items-center gap-1.5 text-sm text-heading">
+              {usage.conversationsOpened}
+              {usage.limit !== null ? ` of ${usage.limit}` : ""} conversations in {month}
+              <InfoTip label="How conversations are counted">
+                Each conversation counts once, in the month it first opened.
+              </InfoTip>
+            </p>
             {percent !== null ? (
               <div className="mt-2 h-2 overflow-hidden rounded-full bg-surface-2">
                 <div
@@ -117,12 +113,7 @@ export default async function BillingPage({
                   style={{ width: `${percent}%` }}
                 />
               </div>
-            ) : (
-              <p className="mt-1 text-sm text-muted">Unlimited</p>
-            )}
-            <p className="mt-2 text-xs text-muted">
-              {usage.conversationsCountedAllTime} conversations all-time.
-            </p>
+            ) : null}
           </div>
 
           {pause.paused ? (
@@ -151,21 +142,21 @@ export default async function BillingPage({
               This workspace is on the Free plan because its latest payment was refunded or is
               under dispute, while the subscription is still active.{" "}
               {ctx.role === "ADMIN"
-                ? "Use Manage subscription to cancel or update it — starting a new checkout now would create a second subscription."
-                : "A workspace admin can manage the subscription — starting a new checkout now would create a second subscription."}
+                ? "Manage the subscription to cancel or update it. A new checkout would create a second subscription."
+                : "An admin can manage the subscription."}
             </p>
-          ) : planId === "FREE" ? (
-            <UpgradePlans options={upgradeOptions} intent={intent} />
           ) : null}
           {stripeCustomerId && ctx.role === "ADMIN" ? <ManageSubscriptionButton /> : null}
-          {ctx.role === "ADMIN" ? (
-            // Support reference, e.g. for HOSTED_COMPED_PRO_WORKSPACE_IDS.
-            <p className="text-xs text-muted">
-              Workspace ID: <span className="font-mono select-all">{ctx.workspace.id}</span>
-            </p>
-          ) : null}
         </CardContent>
       </Card>
+
+      {planId === "FREE" && !stripeSubscriptionId ? (
+        <UpgradePlans
+          options={upgradeOptions}
+          plan={intent?.plan ?? "pro"}
+          initialInterval={isBillingInterval(params.interval) ? params.interval : (intent?.interval ?? "month")}
+        />
+      ) : null}
     </div>
   );
 }

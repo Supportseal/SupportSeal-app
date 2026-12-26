@@ -25,7 +25,7 @@ describe("IdentitySecretCard (issue #20)", () => {
       <IdentitySecretCard product={{ ...base, identitySecret: secret, isAdmin: false }} />,
     );
     expect(html).not.toContain(secret);
-    expect(html).toContain("Ask a Workspace admin");
+    expect(html).toContain("Ask a workspace admin");
     expect(html).not.toContain("Rotate identity secret");
   });
 

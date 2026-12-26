@@ -328,7 +328,7 @@ export function ListPane({
           <ProductMark name={scopedProduct.name} color={scopedProduct.primaryColor} />
         ) : null}
         <span className="truncate text-sm font-medium text-heading">
-          {scopedProduct?.name ?? "All products"}
+          {scopedProduct?.name ?? (product ? "Product not found" : "All products")}
         </span>
         {product ? (
           <button

@@ -56,23 +56,23 @@ export function scopesGrant(held: readonly string[], needed: ApiScope): boolean 
  * token endpoints exist (AA9: never in a preset, warning when it lands).
  */
 export const SELECTABLE_SCOPES = [
-  { scope: "conversations:read", label: "Read conversations", description: "List and read conversations, their messages and tags." },
-  { scope: "conversations:reply", label: "Reply to customers", description: "Send replies that reach the customer by chat or email." },
-  { scope: "conversations:write", label: "Notes, status and tags", description: "Add internal notes, close or reopen conversations and change tags." },
-  { scope: "conversations:delete", label: "Delete conversations", description: "Permanently delete a conversation and its attachments." },
-  { scope: "contacts:read", label: "Read contacts", description: "List and read the people who contacted you." },
-  { scope: "contacts:write", label: "Block senders", description: "Block or unblock a contact." },
-  { scope: "products:read", label: "Read Products", description: "List Products and read their settings and keys." },
-  { scope: "products:write", label: "Manage Products", description: "Create Products and change their settings and domains." },
-  { scope: "webhooks:read", label: "Read webhooks", description: "List the webhook endpoints that receive events." },
-  { scope: "webhooks:write", label: "Manage webhooks", description: "Add, change and remove webhook endpoints and rotate their secrets." },
+  { scope: "conversations:read", label: "Read conversations" },
+  { scope: "conversations:reply", label: "Reply to customers" },
+  { scope: "conversations:write", label: "Notes, status and tags" },
+  { scope: "conversations:delete", label: "Delete conversations" },
+  { scope: "contacts:read", label: "Read contacts" },
+  { scope: "contacts:write", label: "Block customers" },
+  { scope: "products:read", label: "Read products" },
+  { scope: "products:write", label: "Manage products" },
+  { scope: "webhooks:read", label: "Read webhooks" },
+  { scope: "webhooks:write", label: "Manage webhooks" },
   {
     scope: "products:secrets",
     label: "Rotate identity secrets",
-    description: "Create a Product's identity-verification secret and read it once. Not in any preset.",
+    tip: "Creates a new identity verification secret for a product. The old one stops working.",
     optIn: true,
   },
-] as const satisfies readonly { scope: ApiScope; label: string; description: string; optIn?: true }[];
+] as const satisfies readonly { scope: ApiScope; label: string; tip?: string; optIn?: true }[];
 
 export type SelectableScope = (typeof SELECTABLE_SCOPES)[number]["scope"];
 

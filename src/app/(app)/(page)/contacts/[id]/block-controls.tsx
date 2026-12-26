@@ -48,7 +48,7 @@ export function ContactBlockControls({
     }
     toast(next ? `${label} is blocked` : `${label} is unblocked`, {
       id: "contact-blocked",
-      description: next ? "New messages from this sender are dropped without telling them." : undefined,
+      description: next ? "New messages from them are dropped without telling them." : undefined,
       action: {
         label: "Undo",
         onClick: () => {
@@ -88,7 +88,7 @@ export function ContactBlockControls({
   return (
     <Button variant="label" color="secondary" size="sm" onClick={() => setBlocked(true)} disabled={pending}>
       <IconBan className="size-4" aria-hidden />
-      Block sender
+      Block customer
     </Button>
   );
 }

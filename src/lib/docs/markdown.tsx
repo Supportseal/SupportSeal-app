@@ -111,7 +111,7 @@ export function renderMarkdown(source: string): ReactNode[] {
     } else if (line.startsWith("> ")) {
       const quote: string[] = [];
       for (; i < lines.length && lines[i].startsWith("> "); i++) quote.push(lines[i].slice(2));
-      blocks.push(<blockquote key={key} className="border-s-4 border-primary ps-4 text-muted">{renderInline(quote.join(" "))}</blockquote>);
+      blocks.push(<blockquote key={key} className="rounded-md bg-surface-2 px-4 py-3">{renderInline(quote.join(" "))}</blockquote>);
     } else {
       const para: string[] = [];
       for (; i < lines.length && lines[i].trim() && !(para.length && BLOCK_START.test(lines[i])); i++) para.push(lines[i].trim());

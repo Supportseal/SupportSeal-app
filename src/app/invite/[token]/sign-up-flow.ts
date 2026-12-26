@@ -35,7 +35,7 @@ export function inviteSignUpErrorMessage(code: string | undefined): string {
     return "An account with that email already exists. Sign in below instead.";
   }
   if (code === REGISTRATION_CLOSED_CODE) {
-    return "This invitation is no longer valid. Ask a Workspace admin for a fresh invite.";
+    return "This invitation is no longer valid. Ask a workspace admin for a fresh invite.";
   }
   return "Could not create the account. Check the details and try again.";
 }

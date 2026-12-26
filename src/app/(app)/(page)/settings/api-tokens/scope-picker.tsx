@@ -2,6 +2,7 @@
 
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { InfoTip } from "@/components/ui/info-tip";
 import { SCOPE_PRESETS, SELECTABLE_SCOPES, scopesGrant, type SelectableScope } from "@/lib/api-scopes";
 
 function samePicks(a: ReadonlySet<string>, b: readonly string[]): boolean {
@@ -9,7 +10,7 @@ function samePicks(a: ReadonlySet<string>, b: readonly string[]): boolean {
 }
 
 /**
- * The permission picker shared by "Create a token" and "Edit permissions":
+ * The permission picker shared by "Create token" and "Edit permissions":
  * presets plus single scopes. Ticked boxes submit as `scopes` form values;
  * implied ones are shown ticked and locked and submit nothing (the server
  * stores only what was picked). `idPrefix` keeps ids unique when the create
@@ -42,7 +43,8 @@ export function ScopePicker({
               key={preset.id}
               type="button"
               size="sm"
-              variant={active ? "solid" : "outline"}
+              variant={active ? "label" : "outline"}
+              color={active ? "primary" : "secondary"}
               aria-pressed={active}
               onClick={() => onChange(new Set(preset.scopes))}
             >
@@ -51,31 +53,28 @@ export function ScopePicker({
           );
         })}
       </div>
-      <ul className="grid gap-3 sm:grid-cols-2">
-        {SELECTABLE_SCOPES.map(({ scope, label, description }) => {
+      <ul className="grid gap-x-3 gap-y-2.5 sm:grid-cols-2">
+        {SELECTABLE_SCOPES.map(({ scope, label, ...rest }) => {
+          const tip = "tip" in rest ? rest.tip : null;
           const id = `${idPrefix}-${scope.replace(":", "-")}`;
           // Granted anyway by another ticked scope (reply implies read): shown ticked and locked.
           const implied = !picked.has(scope) && scopesGrant([...picked], scope);
           return (
-            <li key={scope} className="flex items-start gap-2">
+            <li key={scope} className="flex items-center gap-2">
               <Checkbox
                 id={id}
                 name="scopes"
                 value={scope}
-                className="mt-0.5"
                 checked={picked.has(scope) || implied}
                 disabled={implied}
                 onCheckedChange={(checked) => toggle(scope, checked === true)}
-                aria-describedby={`${id}-help`}
               />
-              <div className="min-w-0">
-                <label htmlFor={id} className="text-sm font-medium text-heading">
-                  {label}
-                </label>
-                <p id={`${id}-help`} className="text-xs text-muted">
-                  {implied ? "Included: another ticked permission needs it." : description}
-                </p>
-              </div>
+              <label htmlFor={id} className="text-sm text-heading">
+                {label}
+              </label>
+              {implied || tip ? (
+                <InfoTip label={`About ${label}`}>{implied ? "Another ticked permission includes this." : tip}</InfoTip>
+              ) : null}
             </li>
           );
         })}

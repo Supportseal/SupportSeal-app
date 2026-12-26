@@ -29,17 +29,18 @@ function NavLink({
   label,
   icon: Icon,
   collapsed,
+  productScoped,
   onNavigate,
 }: {
   href: string;
   label: string;
   icon?: typeof IconCircle;
   collapsed: boolean;
+  /** The inbox is filtered to a product listed above, whose row is current instead. */
+  productScoped: boolean;
   onNavigate: () => void;
 }) {
   const pathname = usePathname();
-  // A product row in the list above is current while the inbox is filtered to it.
-  const productScoped = useSearchParams().has("product");
   const active = isActive(pathname, href) && !(href === "/inbox" && productScoped);
 
   const content = (
@@ -152,14 +153,14 @@ function ProductList({
       </ul>
       {isAdmin ? (
         <Link
-          href="/settings/products"
+          href="/settings/products?create=1"
           onClick={onNavigate}
           className="mt-0.5 flex items-center gap-2.5 rounded-md px-3 py-2 text-[0.9375rem] text-body transition-colors hover:bg-hover hover:text-heading"
         >
           <span className="flex size-5 items-center justify-center text-primary">
             <IconPlus className="size-4" />
           </span>
-          <span className={cn("truncate", collapsed && "lg:hidden")}>Add Product</span>
+          <span className={cn("truncate", collapsed && "lg:hidden")}>Create product</span>
         </Link>
       ) : null}
     </nav>
@@ -181,6 +182,8 @@ export function Sidebar({
 }) {
   const { collapsed } = useLayout();
   const pathname = usePathname();
+  const productParam = useSearchParams().get("product");
+  const productScoped = products.some((product) => product.id === productParam);
   const sections = menuSections(role, { hasProducts: products.length > 0 });
 
   useEffect(() => {
@@ -217,16 +220,6 @@ export function Sidebar({
           </div>
           {sections.map((section) => (
             <div key={section.id} className="shrink-0 px-2 pb-2">
-              {section.label ? (
-                <p
-                  className={cn(
-                    "px-3 pt-3 pb-1 text-xs font-medium text-muted",
-                    collapsed && "lg:hidden",
-                  )}
-                >
-                  {section.label}
-                </p>
-              ) : null}
               <ul className="space-y-0.5">
                 {section.items.map((item) => (
                   <li key={item.id}>
@@ -235,6 +228,7 @@ export function Sidebar({
                       label={item.label}
                       icon={item.icon}
                       collapsed={collapsed}
+                      productScoped={productScoped}
                       onNavigate={onClose}
                     />
                   </li>

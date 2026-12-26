@@ -78,7 +78,7 @@ export default async function ProductPage({
           </Badge>
         ) : null}
         <Button asChild variant="text" color="secondary" size="sm" className="ml-auto">
-          <Link href="/settings/products">All Products</Link>
+          <Link href="/settings/products">All products</Link>
         </Button>
       </header>
 
@@ -129,7 +129,7 @@ export default async function ProductPage({
             <ArchiveForm productId={product.id} archived={product.archivedAt !== null} />
           </div>
         ) : (
-          <p className="text-sm text-muted">Only Workspace admins can edit Product settings.</p>
+          <p className="text-sm text-muted">Only workspace admins can edit product settings.</p>
         )
       ) : activeTab === "email" ? (
         <EmailTab

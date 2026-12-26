@@ -138,11 +138,11 @@ export function DeveloperTab({ product }: { product: DeveloperProduct }) {
 
           {product.archived ? (
             <p className="text-sm text-muted">
-              This Product is archived; its settings are read-only.
+              This product is archived; its settings are read-only.
             </p>
           ) : null}
           {!product.isAdmin ? (
-            <p className="text-sm text-muted">Only Workspace admins can change this setting.</p>
+            <p className="text-sm text-muted">Only workspace admins can change this setting.</p>
           ) : null}
 
           <div className="flex flex-wrap gap-4 text-sm">

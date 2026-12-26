@@ -234,6 +234,16 @@ export function ConversationView({
     }
   }
   const [contextOpen, setContextOpen] = useState(false);
+  const contextButtonRef = useRef<HTMLButtonElement>(null);
+  // From xl up the details are a column beside the thread, so the sheet closes.
+  useEffect(() => {
+    const wide = window.matchMedia("(min-width: 80rem)");
+    const close = () => {
+      if (wide.matches) setContextOpen(false);
+    };
+    wide.addEventListener("change", close);
+    return () => wide.removeEventListener("change", close);
+  }, []);
   // Lives here so a typed tag is still there when the panel is reopened.
   const [tagName, setTagName] = useState("");
   // Set while the closed thread animates out ahead of the next one opening.
@@ -670,7 +680,7 @@ export function ConversationView({
                 ) : null}
                 <DropdownMenuItem onSelect={() => setBlocked(!conversation.contact.blocked)} disabled={pending}>
                   <IconBan className="size-4" />
-                  {conversation.contact.blocked ? "Unblock sender" : "Block sender"}
+                  {conversation.contact.blocked ? "Unblock customer" : "Block customer"}
                 </DropdownMenuItem>
                 {canDelete ? (
                   <DropdownMenuItem className="text-danger" onSelect={() => setDeleteOpen(true)}>
@@ -681,6 +691,7 @@ export function ConversationView({
               </DropdownMenuContent>
             </DropdownMenu>
             <Button
+              ref={contextButtonRef}
               variant="text"
               color="secondary"
               size="sm"
@@ -741,7 +752,7 @@ export function ConversationView({
         {conversation.productArchived ? (
           <div className="shrink-0 border-t border-border bg-secondary-label p-3 text-sm text-body">
             {conversation.product.name} is archived. Incoming email bounces and new chats are
-            blocked. Unarchive it in Product settings to reply. You can add notes and tags and
+            blocked. Unarchive it in product settings to reply. You can add notes and tags and
             change the status.
           </div>
         ) : (
@@ -990,7 +1001,14 @@ export function ConversationView({
       </aside>
 
       <Sheet open={contextOpen} onOpenChange={setContextOpen}>
-        <SheetContent className="overflow-y-auto" aria-describedby={undefined}>
+        <SheetContent
+          className="overflow-y-auto"
+          aria-describedby={undefined}
+          onCloseAutoFocus={() => {
+            // An opened report takes the focus itself.
+            if (!openSnapshot) contextButtonRef.current?.focus();
+          }}
+        >
           <SheetTitle className="sr-only">Customer details</SheetTitle>
           <ContextPanel
             conversation={conversation}

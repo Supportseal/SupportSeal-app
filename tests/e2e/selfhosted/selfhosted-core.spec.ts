@@ -301,7 +301,7 @@ test.describe.serial("self-hosted mode core flows", () => {
     expect(scrollWidth).toBeLessThanOrEqual(clientWidth);
     for (const locator of [
       agentPage.getByLabel("Email"),
-      agentPage.getByLabel("Role"),
+      agentPage.getByLabel("Role", { exact: true }),
       agentPage.getByRole("button", { name: "Create invite" }),
       agentPage.getByRole("button", { name: "Copy" }),
       agentPage.getByRole("button", { name: "Revoke" }).first(),

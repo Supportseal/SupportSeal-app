@@ -100,17 +100,13 @@ export function BusinessHoursForm({
           checked={enabled}
           onCheckedChange={setEnabled}
           disabled={pending}
-          aria-describedby="bh-enabled-hint"
         />
         <Label htmlFor="bh-enabled" className="mb-0">
           Use business hours
         </Label>
       </div>
-      <p id="bh-enabled-hint" className="text-sm text-muted">
-        When this is off, you never count as available on Auto.
-      </p>
-
-      <fieldset disabled={!enabled || pending} className={cn("space-y-4", !enabled && "opacity-60")}>
+      {/* Disabled as well as hidden: a hidden empty time field would still block the save. */}
+      <fieldset disabled={!enabled || pending} hidden={!enabled} className="space-y-4">
         <div className="max-w-sm">
           <Label htmlFor="bh-timezone">Time zone</Label>
           <select
@@ -162,7 +158,7 @@ export function BusinessHoursForm({
                       className={cn(inputVariants({ size: "sm" }), "w-36")}
                     />
                     <span className="text-muted" aria-hidden>
-                      –
+                      to
                     </span>
                     <input
                       type="time"

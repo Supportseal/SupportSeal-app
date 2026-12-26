@@ -11,7 +11,6 @@ export type MenuItem = {
 
 export type MenuSection = {
   id: string;
-  label?: string;
   items: MenuItem[];
 };
 
@@ -29,22 +28,18 @@ export function menuSections(
       ],
     },
   ];
-  if (role === "ADMIN") {
-    const settingsItems: MenuItem[] = [
-      { id: "products", label: "Products", href: "/settings/products", icon: IconSettings },
-      { id: "team", label: "Team", href: "/settings/team", icon: IconSettings },
-    ];
-    // "Get started" only guides the very first Product; once one exists the
-    // wizard has served its purpose and the entry only re-opens a finished
-    // flow (docs/design/onboarding.md).
-    if (!options.hasProducts) {
-      settingsItems.push({ id: "onboarding", label: "Get started", href: "/onboarding", icon: IconRocket });
-    }
-    sections.push({ id: "settings", label: "Settings", items: settingsItems });
+  // "Get started" only guides the very first Product; once one exists the
+  // wizard has served its purpose and the entry only re-opens a finished
+  // flow (docs/design/onboarding.md).
+  if (role === "ADMIN" && !options.hasProducts) {
+    sections[0].items.push({ id: "onboarding", label: "Get started", href: "/onboarding", icon: IconRocket });
   }
   sections.push({
     id: "help",
-    items: [{ id: "docs", label: "Docs", href: "/docs", icon: IconBook }],
+    items: [
+      { id: "settings", label: "Settings", href: "/settings", icon: IconSettings },
+      { id: "docs", label: "Docs", href: "/docs", icon: IconBook },
+    ],
   });
   return sections;
 }

@@ -38,14 +38,14 @@ and pane frame are in `support-inbox.md`.
 ### Header (h-14, `border-b`)
 
 - Back arrow (only `< lg`), contact label (same priority as the list:
-  identified name → email → "Visitor 4F2A"), `ProductChip`, channel icons.
+  identified name → email → "Customer 4F2A"), `ProductChip`, channel icons.
 - **Status control**: a button showing the current status that opens a
   `DropdownMenu` with Open / Pending / Closed (FR-INBOX-02). Open and Closed
   are plain text; only Pending has a `Badge`. Next to it, an outline "Close"
   when Open or Pending, "Reopen" when Closed; Send is the one filled button
   in the view. After a change, show a toast with Undo.
 - **Overflow `⋯`**: Copy conversation link, Create saved
-  reply from draft (admins), Block sender / Unblock sender
+  reply from draft (admins), Block customer / Unblock customer
   (every role; a toast with Undo, and while it holds a red "Sender blocked"
   bar under the header with an Unblock button — D14, D14a), and
   Delete conversation (FR-SEC-02; **Admins only**, per the maintainer; Agents don't
@@ -195,12 +195,12 @@ text-muted`):
    came from inbound mail. No other Products' history is shown here
    (FR-INBOX-03).
 2. **Developer context** (FR-CTX-01/02), the differentiator:
-   - Heading "Context from {Product}" with "updated {relative time}".
+   - Heading "Details from {Product}".
    - Well-known keys first, in this order when present: account, plan,
      app/build version, page URL, admin link. Then remaining keys
      alphabetically.
    - A `<dl>` grid of key/value rows. Values render as **text only** (no
-     HTML, no Markdown). Long values truncate with expand. Nested objects
+     HTML, no Markdown). Nested objects
      render as indented collapsible groups, bounded by the server's depth
      limit.
    - Admin link: clickable only when it is an absolute `https:`/`http:` URL.
@@ -209,12 +209,9 @@ text-muted`):
    - Page URL: the widget records it automatically (maintainer, 2026-09-25) as
      origin plus path, with query string and fragment stripped (*default*;
      `chat-widget.md`). Shown as "Page" (last page the visitor was on when
-     messaging), labelled "recorded by widget". A developer-supplied page
-     value from `context()` is shown as its own row. Text with copy; not
-     auto-linked.
-   - Every value row has a copy affordance on hover/focus.
-   - Long values are cut to one line, with the full text in a tooltip. A
-     page address shows its path.
+     messaging). A developer-supplied page value from `context()` is shown as
+     its own row. Text only; not auto-linked.
+   - Long values wrap. A page address shows its path.
 3. **Tags** (FR-INBOX-02): remove buttons on each tag and one "Add tag"
    field with the workspace's tags as suggestions.
 4. **Attachments**: all files in the conversation.

@@ -39,7 +39,7 @@ It prints `"SupportSeal Workspace API"` and your own base URL.
 ## 1. Create an API token (a human does this, in the dashboard)
 
 1. Sign in as a Workspace admin and open **Settings → API tokens**.
-2. Enter a **Name** (for example `Provisioning script`), optionally an
+2. Choose **Create token**. Enter a **Name** (for example `Provisioning script`), optionally an
    **Expires** date, leave **Permissions** as they start (this guide needs
    them), and choose **Create token**.
 3. Copy the token (`ss_live_…`) now. It is shown **once**; only its hash is
@@ -660,7 +660,7 @@ list by `contactId` (step 7).
 ## 9. Block a spammer
 
 `PATCH` a Contact with `blocked` to stop a sender. This needs the
-`contacts:write` scope (**Block senders** in the token permission picker; not in the default set):
+`contacts:write` scope (**Block customers** in the token permission picker; not in the default set):
 
 ```sh
 curl -sS -X PATCH "$SUPPORTSEAL_URL/api/v1/contacts/$CONTACT_ID" \

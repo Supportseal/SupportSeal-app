@@ -53,7 +53,7 @@ export function FormKeyCard({ product }: { product: FormKeyProduct }) {
         <div>
           <h3 className="text-lg font-medium text-heading">Contact-form endpoint</h3>
           <p className="mt-1 text-sm text-muted">
-            Turn your own contact form into a Conversation by posting from your server —
+            Turn your own contact form into a conversation by posting from your server —
             no widget, browser session or domain allowlist involved. Send the visitor&apos;s
             email explicitly, so your replies reach them instead of a no-reply sender.
           </p>
@@ -63,7 +63,7 @@ export function FormKeyCard({ product }: { product: FormKeyProduct }) {
           <>
             {product.archived ? (
               <p className="rounded-md bg-secondary-label px-3 py-2 text-sm text-body">
-                This Product is archived: form submissions are rejected until you unarchive it.
+                This product is archived: form submissions are rejected until you unarchive it.
               </p>
             ) : null}
             <div className="space-y-2">
@@ -89,7 +89,7 @@ export function FormKeyCard({ product }: { product: FormKeyProduct }) {
             </div>
             <p className="text-xs text-muted">
               Post from your server and keep the key out of the page — a request
-              with a valid key attributes the Conversation to the email you send,
+              with a valid key attributes the conversation to the email you send,
               exactly like email from that address. Responses return the ticket
               reference (<code className="font-mono">ticketRef</code>) for your
               confirmation screen. Messages over 5000 characters are rejected
@@ -98,7 +98,7 @@ export function FormKeyCard({ product }: { product: FormKeyProduct }) {
           </>
         ) : canManage ? (
           <p className="text-sm text-muted">
-            This Product has no form key yet.{" "}
+            This product has no form key yet.{" "}
             <Button
               type="button"
               variant="outline"
@@ -111,11 +111,11 @@ export function FormKeyCard({ product }: { product: FormKeyProduct }) {
           </p>
         ) : product.archived ? (
           <p className="text-sm text-muted">
-            This Product has no form key yet. Unarchive it to generate one.
+            This product has no form key yet. Unarchive it to generate one.
           </p>
         ) : (
           <p className="text-sm text-muted">
-            This Product has no form key yet. Ask a Workspace admin to generate one
+            This product has no form key yet. Ask a workspace admin to generate one
             from this page.
           </p>
         )}
@@ -146,7 +146,7 @@ export function FormKeyCard({ product }: { product: FormKeyProduct }) {
               <DialogDescription>
                 {product.formPublicKey
                   ? "Form submissions presenting the current key are rejected immediately after rotation. Generate the new key only when you can update your form handler right away."
-                  : "A public form key is generated for this Product so your contact form can post server-side."}
+                  : "A public form key is generated for this product so your contact form can post server-side."}
               </DialogDescription>
             </DialogHeader>
             <DialogFooter>

@@ -22,7 +22,7 @@ export const GET = v1Route<{ contactId: string }>(
 );
 
 /**
- * Block or unblock a sender (spam control, the dashboard's "Block sender").
+ * Block or unblock a sender (spam control, the dashboard's "Block customer").
  * A blocked Contact's new email, form and widget messages are dropped
  * silently; existing Conversations stay. Setting the current value again is
  * a no-op that answers 200. Unblocking a Contact with no Conversation left
