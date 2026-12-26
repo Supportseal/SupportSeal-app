@@ -213,8 +213,7 @@ text-muted`):
      value from `context()` is shown as its own row. Text with copy; not
      auto-linked.
    - Every value row has a copy affordance on hover/focus.
-   - Long values are cut to one line, with the full text in a tooltip. A
-     page address shows its path.
+   - Long values wrap. A page address shows its path.
 3. **Tags** (FR-INBOX-02): remove buttons on each tag and one "Add tag"
    field with the workspace's tags as suggestions.
 4. **Attachments**: all files in the conversation.

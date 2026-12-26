@@ -29,17 +29,18 @@ function NavLink({
   label,
   icon: Icon,
   collapsed,
+  productScoped,
   onNavigate,
 }: {
   href: string;
   label: string;
   icon?: typeof IconCircle;
   collapsed: boolean;
+  /** The inbox is filtered to a product listed above, whose row is current instead. */
+  productScoped: boolean;
   onNavigate: () => void;
 }) {
   const pathname = usePathname();
-  // A product row in the list above is current while the inbox is filtered to it.
-  const productScoped = useSearchParams().has("product");
   const active = isActive(pathname, href) && !(href === "/inbox" && productScoped);
 
   const content = (
@@ -181,6 +182,8 @@ export function Sidebar({
 }) {
   const { collapsed } = useLayout();
   const pathname = usePathname();
+  const productParam = useSearchParams().get("product");
+  const productScoped = products.some((product) => product.id === productParam);
   const sections = menuSections(role, { hasProducts: products.length > 0 });
 
   useEffect(() => {
@@ -235,6 +238,7 @@ export function Sidebar({
                       label={item.label}
                       icon={item.icon}
                       collapsed={collapsed}
+                      productScoped={productScoped}
                       onNavigate={onClose}
                     />
                   </li>

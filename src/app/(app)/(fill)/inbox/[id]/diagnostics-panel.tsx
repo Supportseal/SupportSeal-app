@@ -277,7 +277,7 @@ export function DiagnosticsSection({
       </h3>
       {snapshots.length === 0 ? (
         <p className="mt-1.5 text-xs text-muted">
-          Reports are deleted after 30 days.
+          Reports expire after 30 days.
         </p>
       ) : (
         <>

@@ -234,6 +234,16 @@ export function ConversationView({
     }
   }
   const [contextOpen, setContextOpen] = useState(false);
+  const contextButtonRef = useRef<HTMLButtonElement>(null);
+  // From xl up the details are a column beside the thread, so the sheet closes.
+  useEffect(() => {
+    const wide = window.matchMedia("(min-width: 80rem)");
+    const close = () => {
+      if (wide.matches) setContextOpen(false);
+    };
+    wide.addEventListener("change", close);
+    return () => wide.removeEventListener("change", close);
+  }, []);
   // Lives here so a typed tag is still there when the panel is reopened.
   const [tagName, setTagName] = useState("");
   // Set while the closed thread animates out ahead of the next one opening.
@@ -681,6 +691,7 @@ export function ConversationView({
               </DropdownMenuContent>
             </DropdownMenu>
             <Button
+              ref={contextButtonRef}
               variant="text"
               color="secondary"
               size="sm"
@@ -990,7 +1001,14 @@ export function ConversationView({
       </aside>
 
       <Sheet open={contextOpen} onOpenChange={setContextOpen}>
-        <SheetContent className="overflow-y-auto" aria-describedby={undefined}>
+        <SheetContent
+          className="overflow-y-auto"
+          aria-describedby={undefined}
+          onCloseAutoFocus={() => {
+            // An opened report takes the focus itself.
+            if (!openSnapshot) contextButtonRef.current?.focus();
+          }}
+        >
           <SheetTitle className="sr-only">Customer details</SheetTitle>
           <ContextPanel
             conversation={conversation}
