@@ -180,8 +180,7 @@ and pane frame are in `support-inbox.md`.
 
 ### Context panel (xl column / Sheet below xl)
 
-Stacked sections, each with a small uppercase heading
-in the sidebar-section style (`text-[0.6875rem] tracking-[0.08em]
+Stacked sections, each with a small heading (`text-xs font-medium
 text-muted`):
 
 1. **Customer**: `Avatar` (`components/ui/avatar.tsx`, initials), name,
