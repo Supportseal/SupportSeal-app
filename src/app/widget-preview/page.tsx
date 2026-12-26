@@ -35,12 +35,7 @@ export default async function WidgetPreviewPage({
     const displayName = (name ?? "Your Product").slice(0, 60);
     const displayColor = /^#[0-9a-f]{6}$/i.test(color ?? "") ? color!.toLowerCase() : "#2563eb";
     return (
-      <main className="flex min-h-screen items-center justify-center bg-body-bg p-6">
-        <div className="w-full max-w-md rounded-lg border border-border bg-surface p-8 text-center shadow-card">
-          <p className="text-xs font-medium uppercase tracking-widest text-muted">Live preview</p>
-          <h1 className="mt-2 text-2xl font-semibold text-heading">{displayName}</h1>
-          <p className="mt-2 text-sm text-muted">The launcher below uses your colour and name.</p>
-        </div>
+      <main className="min-h-screen bg-body-bg">
         <script
           async
           src="/widget.js"

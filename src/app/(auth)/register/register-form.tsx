@@ -152,10 +152,7 @@ export function RegisterForm({
   return (
     <Card>
       <CardContent className="p-8">
-        <h1 className="text-[1.375rem] font-medium text-heading">Create your account</h1>
-        <p className="mt-1 mb-6 text-muted">
-          One account, one Workspace, every product you build
-        </p>
+        <h1 className="mb-6 text-[1.375rem] font-medium text-heading">Create your account</h1>
         {planIntent ? (
           <p className="-mt-3 mb-6 rounded-md bg-primary-label px-3 py-2 text-sm text-heading" data-plan-intent="">
             You picked {PLAN_LABELS[planIntent.plan]} ({planIntent.interval === "year" ? "annual" : "monthly"}).
@@ -217,7 +214,6 @@ export function RegisterForm({
               minLength={8}
               required
             />
-            <p className="mt-1 text-xs text-muted">At least 8 characters.</p>
           </div>
           {error ? <p className="text-sm text-danger">{error}</p> : null}
           {socialEnabled ? null : <SignupLegalNotice links={legalLinks} />}

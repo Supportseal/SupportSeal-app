@@ -5,11 +5,10 @@ import { parsePlanIntent } from "@/lib/plan-intent";
 import { prisma } from "@/lib/prisma";
 import { getSessionUser } from "@/lib/session";
 import { getPrimaryMembership } from "@/lib/workspace";
-import { shouldAskSignupSource, SIGNUP_SOURCES } from "@/lib/signup-source";
 import { WizardShell } from "../wizard-shell";
 import { ProductStepForm } from "./product-step-form";
 
-export const metadata = { title: "Get started · Product" };
+export const metadata = { title: "Create your first product" };
 
 export default async function ProductStepPage({
   searchParams,
@@ -31,18 +30,15 @@ export default async function ProductStepPage({
     });
     if (existing) redirect("/onboarding/domain");
   }
-  // Hosted only, and only until answered (src/lib/signup-source.ts).
-  const askSignupSource = await shouldAskSignupSource(user.id);
 
   return (
-    <WizardShell step={1} heading="Add your first Product">
+    <WizardShell step={1} heading="Create your first product">
       <ProductStepForm
         error={error}
         workspaceNameSuggestion={
-          membership ? undefined : `${user.name.trim().split(/\s+/u)[0] || "My"}'s Workspace`
+          membership ? undefined : `${user.name.trim().split(/\s+/u)[0] || "My"}'s workspace`
         }
         planIntent={isHostedMode() ? parsePlanIntent(plan, interval) : null}
-        signupSources={askSignupSource ? SIGNUP_SOURCES : null}
       />
     </WizardShell>
   );

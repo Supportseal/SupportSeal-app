@@ -1,19 +1,24 @@
 "use client";
 
 import Link from "next/link";
+import { IconExternalLink } from "@tabler/icons-react";
 import { useEffect, useState } from "react";
 
+import { Button } from "@/components/ui/button";
 import { track } from "@/lib/analytics";
 
 /**
- * Step-4 waiting state: listens for the first conversation of the Product
+ * Step-3 waiting state: listens for the first conversation of the Product
  * (polling; the inbox stream serves agents, this page is pre-inbox).
  */
 export function WaitingCard({
   productId,
+  testUrl,
   planOffer = null,
 }: {
   productId: string;
+  /** The built-in test page; null when this server cannot sign its link. */
+  testUrl: string | null;
   /** Hosted: the paid plan picked at sign-up, offered once the message is in. */
   planOffer?: { plan: string; planName: string; href: string } | null;
 }) {
@@ -43,44 +48,51 @@ export function WaitingCard({
     };
   }, [productId]);
 
-  if (state === "waiting") {
-    return (
-      <div role="status" className="rounded-lg border border-border bg-surface p-4">
-        <p className="flex items-center gap-2 text-sm font-medium text-heading">
-          <span className="size-2 animate-pulse rounded-full bg-primary" aria-hidden />
-          Waiting for your first message…
-        </p>
-        <p className="mt-1 text-xs text-muted">
-          Send a chat from a page with your widget — it will appear here. Nothing arriving?
-          Check the domain allowlist, or that the script is on the page.
-        </p>
-      </div>
-    );
-  }
-
+  const done = state === "done";
   return (
-    <div role="status" className="rounded-lg border border-success bg-success-label p-4">
-      <p className="text-sm font-medium text-success">First message received</p>
-      {firstLine ? <p className="mt-1 text-sm text-body">{firstLine}</p> : null}
-      <Link
-        href="/inbox"
-        className="mt-3 inline-flex h-9 items-center rounded-md bg-primary px-4 text-sm font-medium text-primary-contrast hover:bg-primary-dark"
-      >
-        Open it in your inbox
-      </Link>
-      {planOffer ? (
-        <div className="mt-4 border-t border-success pt-3" data-plan-offer="">
-          <p className="text-sm text-body">
-            You picked {planOffer.planName} when you signed up. You are on the Free plan until you
-            check out, and you can do that now or later from Settings → Billing.
+    <div className="space-y-4">
+      {/* One status element for both states, so screen readers announce the change. */}
+      <div role="status" className="text-sm text-body">
+        {done ? (
+          <>
+            <p className="font-medium text-success">First message received</p>
+            {firstLine ? <p className="mt-1">{firstLine}</p> : null}
+          </>
+        ) : (
+          <p>
+            Waiting for your first message. Send a chat from {testUrl ? "the test page or your site" : "your site"}.
           </p>
-          <a
-            href={planOffer.href}
-            onClick={() => track("plan_offer_clicked", { plan: planOffer.plan })}
-            className="mt-2 inline-flex h-9 items-center rounded-md border border-border-strong bg-surface px-4 text-sm font-medium text-heading hover:bg-hover"
-          >
-            Continue to {planOffer.planName} checkout
+        )}
+      </div>
+      {!done && testUrl ? (
+        <Button asChild>
+          <a href={testUrl} target="_blank" rel="noopener noreferrer">
+            Open test page
+            <IconExternalLink className="size-4" aria-hidden />
+            <span className="sr-only">(new tab)</span>
           </a>
+        </Button>
+      ) : null}
+      {done && planOffer ? (
+        <p className="text-sm text-body" data-plan-offer="">
+          You are on the Free plan until you check out for {planOffer.planName}.
+        </p>
+      ) : null}
+      {done ? (
+        <div className="flex flex-wrap gap-3">
+          <Button asChild>
+            <Link href="/inbox">Open inbox</Link>
+          </Button>
+          {planOffer ? (
+            <Button asChild variant="outline" color="secondary">
+              <a
+                href={planOffer.href}
+                onClick={() => track("plan_offer_clicked", { plan: planOffer.plan })}
+              >
+                Continue to {planOffer.planName} checkout
+              </a>
+            </Button>
+          ) : null}
         </div>
       ) : null}
     </div>

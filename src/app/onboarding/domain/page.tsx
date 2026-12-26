@@ -1,12 +1,12 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { requireWorkspace } from "@/lib/workspace";
 import { prisma } from "@/lib/prisma";
+import { shouldAskSignupSource, SIGNUP_SOURCES } from "@/lib/signup-source";
 import { WizardShell } from "../wizard-shell";
 import { DomainStepForm } from "./domain-step-form";
 
-export const metadata = { title: "Get started · Domain" };
+export const metadata = { title: "Allowed domains" };
 
 export default async function DomainStepPage({
   searchParams,
@@ -22,20 +22,16 @@ export default async function DomainStepPage({
   });
   if (!product) redirect("/onboarding/product");
 
+  // Hosted only, and only until answered (src/lib/signup-source.ts).
+  const askSignupSource = await shouldAskSignupSource(ctx.user.id);
+
   return (
     <WizardShell step={2} heading="Where will the widget run?">
       <DomainStepForm
         existingDomains={product.domains.map((d) => d.domain)}
         error={error === "invalid" ? "Enter a hostname like app.example.com." : error}
-        productId={product.id}
+        signupSources={askSignupSource ? SIGNUP_SOURCES : null}
       />
-      <p className="mt-4 text-xs text-muted">
-        Tip: you can also manage domains any time in{" "}
-        <Link href={`/settings/products/${product.id}`} className="text-primary hover:underline">
-          Product settings
-        </Link>
-        .
-      </p>
     </WizardShell>
   );
 }

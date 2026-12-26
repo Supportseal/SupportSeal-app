@@ -65,7 +65,7 @@ describe("widget preview page", () => {
       await WidgetPreviewPage({ searchParams: Promise.resolve({ previewOnly: "1" }) }),
     );
 
-    expect(markup).toContain("Live preview");
+    expect(markup).toContain('data-preview="1"');
     expect(markup).toContain('data-preview="1"');
   });
   it("shows the Widget tab's draft greeting in preview mode, else the saved one", async () => {

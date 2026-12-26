@@ -72,7 +72,7 @@ say where one particular sign-up came from (`src/lib/signup-source.ts`):
   Google and GitHub), and the server stores it as `User.signupRef` after
   re-checking that it is a short slug. The owner's "New account" push names
   it as `Ref link`.
-- **"How did you find us?"**: one optional question on the Product step of
+- **"How did you find us?"**: one optional question on the Domain step of
   the setup wizard, a fixed list plus an optional one-line detail, stored as
   `User.signupSource` and `User.signupSourceDetail`. It is asked until it is
   answered once, only of the person who created the Workspace (never a

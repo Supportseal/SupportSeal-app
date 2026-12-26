@@ -8,7 +8,7 @@ import { notifyOwnerSignupSource } from "@/lib/pushover";
  * - `signupRef`: the `?ref=` slug of the marketing link they followed,
  *   recorded when the account is created;
  * - `signupSource` (+ optional free-text detail): their own answer to "How
- *   did you find us?", asked once on the Product step of the setup wizard.
+ *   did you find us?", asked once on the Domain step of the setup wizard.
  * Hosted only: a self-hosted install has nobody to tell.
  */
 

@@ -4,14 +4,19 @@ import { registerAccount, uniqueAccount, waitForEmail } from "./helpers";
 
 /**
  * Hosted sign-ups are asked once, optionally, how they found us
- * (src/lib/signup-source.ts). The question sits on the first wizard step (Product) and
- * must never stand between a new account and its first Product.
+ * (src/lib/signup-source.ts). The question sits on the Domain step of the
+ * wizard and must never hold up setup.
  */
 test.describe("how did you find us", () => {
-  test("an answer with a detail goes in with the first Product", async ({ page }) => {
+  test("an answer with a detail is saved with the domains", async ({ page }) => {
     const account = uniqueAccount();
     await registerAccount(page, account);
     await expect(page).toHaveURL(/\/onboarding\/product/u);
+
+    await page.locator("#workspaceName").fill(account.workspace);
+    await page.locator("#name").fill("Acme Analytics");
+    await page.getByRole("button", { name: "Create product" }).click();
+    await expect(page).toHaveURL(/\/onboarding\/domain/u);
 
     const question = page.getByLabel(/How did you find/u);
     await expect(question).toBeVisible();
@@ -20,22 +25,21 @@ test.describe("how did you find us", () => {
     await expect(detail).toHaveCount(0);
     await question.selectOption({ label: "Reddit" });
     await detail.fill("a thread on r/selfhosted");
-
-    await page.locator("#workspaceName").fill(account.workspace);
-    await page.locator("#name").fill("Acme Analytics");
     await page.getByRole("button", { name: "Continue" }).click();
-    await expect(page).toHaveURL(/\/onboarding\/domain/u);
+    await expect(page).toHaveURL(/\/onboarding\/install/u);
   });
 
   test("skipping the question does not hold up setup", async ({ page }) => {
     const account = uniqueAccount();
     await registerAccount(page, account);
     await expect(page).toHaveURL(/\/onboarding\/product/u);
-    await expect(page.getByLabel(/How did you find/u)).toBeVisible();
     await page.locator("#workspaceName").fill(account.workspace);
     await page.locator("#name").fill("Acme Analytics");
-    await page.getByRole("button", { name: "Continue" }).click();
+    await page.getByRole("button", { name: "Create product" }).click();
     await expect(page).toHaveURL(/\/onboarding\/domain/u);
+    await expect(page.getByLabel(/How did you find/u)).toBeVisible();
+    await page.getByRole("button", { name: "Continue" }).click();
+    await expect(page).toHaveURL(/\/onboarding\/install/u);
   });
 
   // The welcome email is off unless WELCOME_EMAIL_REPLY_TO is set, and the
@@ -49,7 +53,7 @@ test.describe("how did you find us", () => {
     await expect(page).toHaveURL(/\/onboarding\/product/u);
     await page.locator("#workspaceName").fill(account.workspace);
     await page.locator("#name").fill("Acme Analytics");
-    await page.getByRole("button", { name: "Continue" }).click();
+    await page.getByRole("button", { name: "Create product" }).click();
     await expect(page).toHaveURL(/\/onboarding\/domain/u);
     const email = await waitForEmail((mail) => mail.to.includes(account.email));
     expect(email.subject).toMatch(/^Welcome to /u);
