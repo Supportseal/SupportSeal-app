@@ -123,7 +123,7 @@ describe("design rules a check can see", () => {
   }
 
   const RULES: { rule: string; pattern: RegExp }[] = [
-    { rule: "no all caps labels", pattern: /(^|[\s"'`])uppercase(?=[\s"'`]|$)/ },
+    { rule: "no all caps labels", pattern: /(^|[\s"'`:])uppercase(?=[\s"'`]|$)/ },
     { rule: "no words joined with a middle dot", pattern: /(^|\s)·(\s|$)|&middot;/ },
     { rule: "no colored left border as an accent", pattern: /\bborder-[sl]-(2|4|8|\[)/ },
     { rule: "no gradients", pattern: /\bbg-(linear|radial|gradient)-|\b(linear|radial)-gradient\(/ },
