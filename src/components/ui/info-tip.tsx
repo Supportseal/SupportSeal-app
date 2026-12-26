@@ -17,7 +17,7 @@ export function InfoTip({ label, children }: { label: string; children: React.Re
         <TooltipTrigger
           type="button"
           aria-label={label}
-          className="inline-flex cursor-help rounded-sm align-middle text-muted hover:text-heading"
+          className="-m-2 inline-flex cursor-help rounded-sm p-2 align-middle text-muted hover:text-heading"
           onPointerDown={(event) => event.preventDefault()}
           onClick={(event) => {
             event.preventDefault();
