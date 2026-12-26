@@ -71,7 +71,7 @@
     "eslint": "^10.17.0",
     "eslint-config-next": "16.5.1",
     "pglite-prisma-adapter": "^0.7.2",
-    "prisma": "^7.10.1",
+    "prisma": "^8.0.1",
     "tailwindcss": "^4",
     "tsx": "^4.19.4",
     "typescript": "^6.0.3",
