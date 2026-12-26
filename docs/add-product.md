@@ -15,11 +15,10 @@ edit that site's HTML or layout.
 
 ## 1. Create the Product
 
-1. Sign in and open **Settings → Products**.
-2. Under **Add a Product**, enter the **Product name** and a **Primary
-   colour**. You can also list **Domains** here, but you can add or fix them
-   afterwards (step 2).
-3. Choose **Create Product**. The Product appears in the list and opens its
+1. Sign in, open **Settings → Products** and choose **Create product**.
+2. Enter a **Name** and a **Colour**. You can also list **Domains** here, but
+   you can add or fix them afterwards (step 2).
+3. Choose **Create product**. The Product appears in the list and opens its
    settings. A widget key and an inbound support address are generated
    automatically.
 

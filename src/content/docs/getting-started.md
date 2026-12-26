@@ -8,9 +8,9 @@ Register an account. The first setup step creates your Workspace together
 with your first Product, and the first account becomes its Admin. Invite
 teammates later from **Settings → Team**.
 
-## 2. Add a Product
+## 2. Create a Product
 
-Choose **Add Product** in the sidebar (the onboarding wizard does this
+Choose **Create product** in the sidebar (the onboarding wizard does this
 for your first Product). Give it a name and the **domains** where the chat
 widget will run, for example `www.example.com`.
 

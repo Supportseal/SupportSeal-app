@@ -28,7 +28,7 @@ export function CreateTokenDialog() {
         <DialogHeader>
           <DialogTitle>Create token</DialogTitle>
         </DialogHeader>
-        <CreateTokenForm onSubmit={() => setGuarded(true)} />
+        <CreateTokenForm onGuard={setGuarded} />
       </DialogContent>
     </Dialog>
   );

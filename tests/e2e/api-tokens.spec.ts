@@ -29,10 +29,21 @@ test.describe.serial("workspace API tokens", () => {
   test("admin creates a token that is shown once and can be copied", async () => {
     await openCreateToken(page);
     await page.locator("#token-name").fill("CI script");
+    // A refused create has nothing to protect, so Escape closes the dialog.
+    await page.locator("#token-expires").fill("2020-01-01");
+    await page.getByRole("button", { name: "Create token" }).click();
+    await expect(page.getByRole("dialog")).toContainText("expiry");
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+
+    await openCreateToken(page);
+    await page.locator("#token-name").fill("CI script");
     await page.getByRole("button", { name: "Create token" }).click();
 
     const banner = page.getByTestId("new-api-token");
     await expect(banner).toContainText("shown only once");
+    await page.keyboard.press("Escape");
+    await expect(banner).toBeVisible();
     token = ((await banner.locator("code").textContent()) ?? "").trim();
     expect(token).toMatch(/^ss_live_[A-Za-z0-9_-]{43}$/u);
 

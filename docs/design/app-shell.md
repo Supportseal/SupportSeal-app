@@ -54,12 +54,13 @@ sidebar (see `product-switcher.md`).
        create, edit and delete them; each reply is available in All products
        or a selection of one or several Products, shown and filterable on the
        page).
-     - **Settings** group: Workspace, Products, Team, Billing (hosted mode
-       only), each Admin-only. Agents do not see Admin items; the server
-       still enforces roles (FR-ACC-01, FR-SEC-01).
+     - **Settings** (all roles): one entry; its pages have their own
+       navigation. Agents do not see the Admin pages; the server still
+       enforces roles (FR-ACC-01, FR-SEC-01).
+     - **Docs** (all roles).
   4. Footer: onboarding checklist entry "Setup n/m" until complete or
      dismissed (see `onboarding.md`).
-  Drop the theme's section labels except "Settings"; the menu is short.
+  Drop the theme's section labels; the menu is short.
 - **Header** — adapt `components/layout/header.tsx`, but make it **flush**:
   `sticky top-0 h-header border-b border-border bg-surface`, no `mx-4`
   floating card, no `rounded-lg` (sealaudit `dashboard-shell.tsx` pattern).

@@ -54,7 +54,7 @@ INBOX
   A  Acme Analytics        12
   B  Beacon Forms           9
   L  Lumen Docs             3
-  + Add Product                (Admin only)
+  + Create product             (Admin only)
 ```
 
 - "All Products" is always first and is the default.
@@ -71,9 +71,9 @@ INBOX
 - Every active Product is listed. The Product list is its own scrollable
   region, so the main nav and Settings links stay in place. With more than
   8 active Products a "Filter products" input (client-side, case-insensitive
-  substring match) appears above the list; "Add Product" stays pinned below
+  substring match) appears above the list; "Create product" stays pinned below
   it.
-- "Add Product" (Admin only) opens the new-Product flow
+- "Create product" (Admin only) opens the new-Product flow
   (`product-settings.md`). Agents don't see it.
 - **Collapsed sidebar**: each entry becomes its `ProductMark` (md), centred,
   with a `Tooltip` (`components/ui/tooltip.tsx`) "{name} · {n} open" and a
@@ -135,7 +135,7 @@ The inbox list-pane title is a button: "All Products ▾" or the selected
 | Loading | 3 skeleton rows in the sidebar list; the dropdown trigger shows "All Products" (safe default) |
 | No Products (Admin) | Sidebar shows only "+ Add your first Product" (primary text link); the dropdown shows the same |
 | No Products (Agent) | Sidebar list hidden; the inbox empty state explains that an admin must add a Product |
-| One Product | Still show "All Products" plus the one Product (scope stays meaningful when the second arrives) and a subtle "+ Add Product" for Admins |
+| One Product | Still show "All Products" plus the one Product (scope stays meaningful when the second arrives) and a subtle "+ Create product" for Admins |
 | Count fetch failed | Hide counts, keep navigation working; retry on the next realtime event or after 30s |
 | Filter no match | "No Products match 'x'" |
 
