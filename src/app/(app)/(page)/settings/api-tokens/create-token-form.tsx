@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
 
 import { CopyButton } from "@/components/copy-button";
 import { Button } from "@/components/ui/button";
@@ -13,9 +13,15 @@ import { ScopePicker } from "./scope-picker";
 
 const initialState: CreateTokenState = {};
 
-export function CreateTokenForm({ onSubmit }: { onSubmit?: () => void }) {
+export function CreateTokenForm({ onGuard }: { onGuard: (guarded: boolean) => void }) {
   const [state, formAction, pending] = useActionState(createApiTokenAction, initialState);
   const [picked, setPicked] = useState<ReadonlySet<SelectableScope>>(() => new Set(DEFAULT_TOKEN_SCOPES));
+
+  // Guarded from the submit itself, so no Escape can slip in before the pending
+  // render; released only when nothing was created.
+  useEffect(() => {
+    if (state.error) onGuard(false);
+  }, [state, onGuard]);
 
   if (state.created) {
     return (
@@ -39,7 +45,7 @@ export function CreateTokenForm({ onSubmit }: { onSubmit?: () => void }) {
   }
 
   return (
-    <form action={formAction} onSubmit={onSubmit} className="space-y-4">
+    <form action={formAction} onSubmit={() => onGuard(true)} className="space-y-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
         <div className="flex-1">
           <Label htmlFor="token-name">Name</Label>

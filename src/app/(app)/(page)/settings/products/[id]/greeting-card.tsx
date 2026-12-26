@@ -116,18 +116,14 @@ export function GreetingCard({
               disabled={!isAdmin}
               state={clientError ? "invalid" : "default"}
               aria-invalid={clientError ? true : undefined}
-              aria-describedby="greetingHelp greetingCount"
+              aria-describedby="greetingCount"
             />
             <div className="mt-1 flex flex-wrap justify-between gap-2 text-xs text-muted">
-              <span id="greetingHelp">
-                Plain text, up to {GREETING_MAX_LINES} lines. Links and formatting are shown as
-                typed.
-              </span>
               <span
                 id="greetingCount"
                 className={chars > GREETING_MAX_CHARS || lines > GREETING_MAX_LINES ? "text-danger" : undefined}
               >
-                {chars}/{GREETING_MAX_CHARS} characters · {lines}/{GREETING_MAX_LINES} lines
+                {chars}/{GREETING_MAX_CHARS} characters, {lines}/{GREETING_MAX_LINES} lines
               </span>
             </div>
           </div>

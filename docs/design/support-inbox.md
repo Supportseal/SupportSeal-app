@@ -41,10 +41,7 @@ navigated with Back.
 2. **Search**: `Input` (`components/ui/input.tsx`, `size="sm"`) with a
    leading search icon. Placeholder: "Search conversations". `/` focuses it.
 3. **Status tabs**: Open, Pending, Closed; Open and Pending have a count; Open is
-   the default. The theme's `TabsTrigger` (`components/ui/tabs.tsx`) is a
-   solid primary pill, too heavy for a dense list. Add a `variant="underline"`
-   size `sm`: text tabs with a 2px primary bottom border on active, counts
-   in a `Badge` (`secondary`, `light`). Keep the Radix Tabs semantics.
+   the default. Text tabs with a 2px primary bottom border on active.
 4. **List**: independently scrolling `<ul>`, oldest last message first on
    every tab; a new message moves its row to the end (OQ1).
 5. **Footer loader**: cursor pagination with a "Load more" button. It also
@@ -131,8 +128,6 @@ navigated with Back.
 
 | Need | Source | Notes |
 | --- | --- | --- |
-| Search field | `components/ui/input.tsx` | `size="sm"`; icon via `InputGroup` (`components/ui/input-group.tsx`) or absolute icon |
-| Status tabs | `components/ui/tabs.tsx` | Add `underline` variant, `sm` size |
 | Counts, tags, status | `components/ui/badge.tsx` | `light` variant; Open=`primary`, Pending=`warning`, Closed=`secondary` |
 | Tooltips | `components/ui/tooltip.tsx` | Channel/attention icons, collapsed marks |
 | Errors | `components/ui/alert.tsx` | Inline list error |

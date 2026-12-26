@@ -106,9 +106,7 @@ and pane frame are in `support-inbox.md`.
   and the button "Add note". This visual switch is the main protection
   against leaking notes, so keep it prominent.
 - **Text input**: plain `Textarea` (`components/ui/input.tsx` `Textarea`)
-  that auto-grows from 3 to ~12 lines, then scrolls. **Do not use
-  `components/ui/rich-editor.tsx`**: it relies on the deprecated
-  `document.execCommand` and `dangerouslySetInnerHTML`. V1 replies are plain
+  that auto-grows from 3 to ~12 lines, then scrolls. V1 replies are plain
   text with preserved line breaks; outbound email renders them as simple
   HTML server-side.
 - **Delivery line**: states where a reply goes, e.g. "Sends via chat" or
@@ -169,8 +167,7 @@ and pane frame are in `support-inbox.md`.
   - Admins can also save the current draft as a new reply from the composer
     (same "Available in" field); the draft is neither cleared nor sent.
 - **Attachments**: paperclip button plus drag-and-drop onto the thread or
-  composer (drop overlay with a dashed primary border, visual reference
-  `components/ui/dropzone.tsx`, but a real upload without its demo copy).
+  composer (drop overlay with a dashed primary border).
   Each file becomes a chip with name, size, `Progress`
   (`components/ui/progress.tsx`) and remove (×). Type/size rejections show
   inline on the chip (FR-FILE-01). Send is disabled while uploads are in
@@ -183,8 +180,7 @@ and pane frame are in `support-inbox.md`.
 
 ### Context panel (xl column / Sheet below xl)
 
-Stacked collapsible sections (Radix Collapsible, as used in
-`components/forms/layout-blocks.tsx`), each with a small uppercase heading
+Stacked sections (`context-section.tsx`), each with a small uppercase heading
 in the sidebar-section style (`text-[0.6875rem] tracking-[0.08em]
 text-muted`):
 
@@ -227,12 +223,10 @@ date is a tooltip on the ticket number, so there is no Details section.
 | Status badge / tags | `components/ui/badge.tsx` | `light` variant |
 | Status + overflow menus, split send | `components/ui/dropdown-menu.tsx`, `components/ui/button.tsx` | |
 | Composer | `components/ui/input.tsx` (`Textarea`) | Auto-grow; not `RichEditor` |
-| Mode toggle | `components/ui/tabs.tsx` | `underline` `sm` variant |
 | Saved replies palette | `saved-reply-palette.tsx` (shared filter + key handling) + Radix `Popover` for the Saved button | `cmdk` is not used: the `/` entry point keeps focus in the textarea, which cmdk cannot drive |
 | Upload progress | `components/ui/progress.tsx` | |
-| Tags | `components/ui/tag-input.tsx` | Add aria-labels |
 | Avatar | `components/ui/avatar.tsx` | |
-| Collapsible sections | `@radix-ui/react-collapsible` (see `components/forms/layout-blocks.tsx`) | |
+| Context panel sections | `context-section.tsx` | |
 | Confirm delete | `components/ui/dialog.tsx` | |
 | Inline errors | `components/ui/alert.tsx` | |
 | Loading | `components/ui/spinner.tsx`, new `Skeleton` | |
