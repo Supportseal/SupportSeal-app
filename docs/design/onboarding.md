@@ -126,8 +126,7 @@ collapse to a single struck-through line):
 | 6 | Invite a teammate | An invite has been sent | Open team settings |
 
 - Agents don't see the checklist (all items are Admin actions except 3).
-- When all items are done, the card shows a brief success state ("You're
-  set up") and the sidebar entry disappears. The user can dismiss the
+- When all items are done, the sidebar entry disappears. The user can dismiss the
   checklist at any time ("Hide setup guide"); it stays reachable under
   Settings → Workspace.
 - State is derived server-side from real data where possible, not from

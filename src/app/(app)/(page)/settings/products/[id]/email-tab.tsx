@@ -118,7 +118,7 @@ export function EmailTab({
                 </summary>
                 <div className="mt-2 space-y-2 pl-4 text-body">
                   <p>
-                    <strong>Gmail / Google workspace:</strong> Settings →
+                    <strong>Gmail / Google Workspace:</strong> Settings →
                     “Forwarding and POP/IMAP” → “Add a forwarding address”,
                     enter the address above, then create a filter or set
                     “Forward it to” for your support mailbox.

@@ -10,12 +10,10 @@ import { CreateProductDialog } from "./create-product-dialog";
 
 export const metadata = { title: "Products" };
 
-export default async function ProductsPage({ searchParams }: { searchParams: Promise<{ create?: string }> }) {
-  const [ctx, { create }] = await Promise.all([requireWorkspace("/settings/products"), searchParams]);
+export default async function ProductsPage() {
+  const ctx = await requireWorkspace("/settings/products");
   const products = await listProducts(ctx.workspace.id);
-  // Keyed on the URL so the sidebar's "Create product" link also opens it from this page.
-  const createButton =
-    ctx.role === "ADMIN" ? <CreateProductDialog key={create ?? "closed"} defaultOpen={create !== undefined} /> : null;
+  const createButton = ctx.role === "ADMIN" ? <CreateProductDialog /> : null;
 
   return (
     <div className="space-y-6">

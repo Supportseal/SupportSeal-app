@@ -1,19 +1,22 @@
 "use client";
 
+import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { CreateProductForm } from "./create-product-form";
 
-export function CreateProductDialog({ defaultOpen = false }: { defaultOpen?: boolean }) {
-  const [open, setOpen] = useState(defaultOpen);
+/** Opens from its button, or from any link to `/settings/products?create=1`. */
+export function CreateProductDialog() {
+  const [open, setOpen] = useState(false);
+  const requested = useSearchParams().has("create");
   return (
     <Dialog
-      open={open}
+      open={open || requested}
       onOpenChange={(next) => {
         setOpen(next);
-        // A reload after closing must not open it again.
+        // useSearchParams follows replaceState, so this also clears `requested`.
         if (!next) window.history.replaceState(null, "", window.location.pathname);
       }}
     >

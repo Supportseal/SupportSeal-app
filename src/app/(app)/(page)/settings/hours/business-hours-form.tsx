@@ -105,7 +105,8 @@ export function BusinessHoursForm({
           Use business hours
         </Label>
       </div>
-      <fieldset disabled={pending} hidden={!enabled} className="space-y-4">
+      {/* Disabled as well as hidden: a hidden empty time field would still block the save. */}
+      <fieldset disabled={!enabled || pending} hidden={!enabled} className="space-y-4">
         <div className="max-w-sm">
           <Label htmlFor="bh-timezone">Time zone</Label>
           <select
