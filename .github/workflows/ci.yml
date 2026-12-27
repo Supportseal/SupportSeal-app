@@ -8,6 +8,12 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  # A newer push to a PR makes the older run pointless. Every main commit
+  # deploys, so each one gets its own group and always finishes.
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   verify:
     runs-on: ubuntu-24.04
@@ -22,11 +28,31 @@ jobs:
       - run: npm run verify
 
   # The self-hosting path is `docker compose up`; build both images it uses
-  # so a broken Dockerfile cannot merge green.
+  # so a broken Dockerfile cannot merge green. `verify` already runs the same
+  # `next build`, so a PR builds the images only when it changes something the
+  # image build reads beyond src/. Pushes to main always build them.
   docker:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
-      - run: cp .env.example .env
-      - run: docker compose build migrate app
+        with:
+          # The PR merge commit and its first parent (the base).
+          fetch-depth: 2
+      - name: Check whether the image build is affected
+        id: inputs
+        run: |
+          if [ "$GITHUB_EVENT_NAME" != pull_request ] ||
+            ! git diff --quiet HEAD^1 HEAD -- \
+              Dockerfile .dockerignore 'docker-compose*.yml' .env.example \
+              package.json package-lock.json prisma prisma.config.ts \
+              src/lib/database-url.ts next.config.ts tsconfig.json \
+              postcss.config.mjs public .github/workflows/ci.yml; then
+            echo "build=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "No image input changed; skipping the build."
+          fi
+      - if: steps.inputs.outputs.build == 'true'
+        run: cp .env.example .env
+      - if: steps.inputs.outputs.build == 'true'
+        run: docker compose build migrate app
