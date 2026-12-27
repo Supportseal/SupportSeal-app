@@ -1,211 +1,277 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { format } from "date-fns";
 
-import { MailSetup } from "@/app/mail-setup/mail-setup";
+import { MailSetupPanel } from "@/app/mail-setup/mail-setup-panel";
 import { DomainAllowlistWarning } from "@/components/domain-allowlist-warning";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { getProductForWorkspace, getDiagnosticsEnabler } from "@/lib/products";
-import { countFailedReplies, lastInboundReceived } from "@/lib/email/delivery";
-import { isOutboundEmailConfigured, managedSender } from "@/lib/email/outbound";
-import {
-  ESCALATION_MAX_MINUTES,
-  ESCALATION_MIN_MINUTES,
-} from "@/lib/escalation";
-import { getInstallSignals } from "@/lib/install-signals";
+import { Alert } from "@/components/ui/alert";
+import { InfoTip } from "@/components/ui/info-tip";
+import { appConfig } from "@/lib/config";
 import { countSnapshotsForProduct } from "@/lib/diagnostics/store";
+import { domainAllowlistStatus } from "@/lib/domain-allowlist";
+import { countFailedReplies, lastInboundReceived } from "@/lib/email/delivery";
+import { getMailDomainState } from "@/lib/email/mail-domain";
+import { isOutboundEmailConfigured, managedSender } from "@/lib/email/outbound";
+import { ESCALATION_MAX_MINUTES, ESCALATION_MIN_MINUTES } from "@/lib/escalation";
+import { formatRelativeTime } from "@/lib/format";
 import { isHostedMode } from "@/lib/hosting";
+import { getInstallSignals } from "@/lib/install-signals";
+import { getDiagnosticsEnabler, getProductForWorkspace } from "@/lib/products";
+import { DEFAULT_WIDGET_GREETING } from "@/lib/widget-greeting";
 import { requireWorkspace } from "@/lib/workspace";
-import { ArchiveForm } from "./archive-form";
-import { DeveloperTab } from "./developer-tab";
-import { DomainsCard } from "./domains-card";
-import { EditProductForm } from "./edit-product-form";
-import { EmailTab } from "./email-tab";
-import { InstallationCard } from "./installation-card";
-import { WidgetTab } from "./widget-tab";
+import { AlertsForm } from "./alerts-form";
+import { ArchiveButton } from "./archive-button";
+import { ContactForm } from "./contact-form";
+import { CustomerDetails } from "./customer-details";
+import { Diagnostics } from "./diagnostics";
+import { DomainsForm } from "./domains-form";
+import { GreetingForm } from "./greeting-form";
+import { Install } from "./install";
+import { NameForm } from "./name-form";
+import { SettingGroup, SettingRow } from "./setting-row";
+import { SupportAddress } from "./support-address";
+import { VerifiedCustomers } from "./verified-customers";
 
 export const metadata = { title: "Product settings" };
 
 /**
- * Product settings page. Tabs: General (Admin-only), Email, Widget,
- * Developer. The Developer tab is readable by every Workspace member, so
- * secrets must not cross here in props: the identity secret is only sent
- * for Admins, with `hasIdentitySecret` carrying existence for everyone
- * else (FR-CTX-03).
+ * Product settings: one list, each row showing its current value and opening
+ * in place (docs/design/product-settings.md). Agents can read the list too,
+ * so secrets must not cross to the browser for them: the identity secret is
+ * only passed on for Admins (FR-CTX-03).
  */
-export default async function ProductPage({
-  params,
-  searchParams,
-}: {
-  params: Promise<{ id: string }>;
-  searchParams: Promise<{ tab?: string }>;
-}) {
-  const [{ id }, { tab }] = await Promise.all([params, searchParams]);
+export default async function ProductPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
   const ctx = await requireWorkspace(`/settings/products/${id}`);
-  const product = await getProductForWorkspace(ctx.workspace.id, id);
+  const workspaceId = ctx.workspace.id;
+  const product = await getProductForWorkspace(workspaceId, id);
   if (!product) notFound();
 
-  const activeTab =
-    tab === "widget"
-      ? "widget"
-      : tab === "email"
-        ? "email"
-        : tab === "developer"
-          ? "developer"
-          : "general";
-  const emailTab = activeTab === "email";
-  const widgetTab = activeTab === "widget";
-  const [diagnosticsEnabler, snapshotCount, lastReceived, failedReplies, installSignals] = await Promise.all([
-    getDiagnosticsEnabler({ workspaceId: ctx.workspace.id, productId: product.id }),
-    countSnapshotsForProduct(ctx.workspace.id, product.id),
-    emailTab ? lastInboundReceived(ctx.workspace.id, product.id) : null,
-    emailTab ? countFailedReplies(ctx.workspace.id, product.id) : 0,
-    widgetTab ? getInstallSignals({ workspaceId: ctx.workspace.id, productId: product.id }) : null,
+  const [enabler, snapshots, lastReceived, failedReplies, signals, mailDomain] = await Promise.all([
+    getDiagnosticsEnabler({ workspaceId, productId: id }),
+    countSnapshotsForProduct(workspaceId, id),
+    lastInboundReceived(workspaceId, id),
+    countFailedReplies(workspaceId, id),
+    getInstallSignals({ workspaceId, productId: id }),
+    getMailDomainState(ctx, id),
   ]);
 
+  const isAdmin = ctx.role === "ADMIN";
+  const archived = product.archivedAt !== null;
+  const canManage = isAdmin && !archived;
+  const now = new Date();
+  const domains = product.domains.map((d) => d.domain);
+  const loaded = signals?.loaded ?? [];
+  const rejected = signals?.rejected ?? [];
+  const snippet = `<script\n  async\n  src="${appConfig.url}/widget.js"\n  data-key="${product.widgetPublicKey}"\n></script>`;
+
   return (
-    <div className="space-y-6">
-      <header className="flex flex-wrap items-center gap-3">
-        <span
-          className="inline-block size-4 rounded-full"
-          style={{ backgroundColor: product.primaryColor }}
-          aria-hidden
-        />
-        <h2 className="text-xl font-semibold text-heading">{product.name}</h2>
-        {product.archivedAt ? (
-          <Badge variant="light" color="secondary">
-            Archived
-          </Badge>
-        ) : null}
-        <Button asChild variant="text" color="secondary" size="sm" className="ml-auto">
-          <Link href="/settings/products">All products</Link>
-        </Button>
+    <div className="space-y-8">
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="min-w-0 text-2xl font-semibold break-words text-heading">{product.name}</h1>
+        <Link href="/settings/products" className="text-sm font-medium">
+          All products
+        </Link>
       </header>
 
-      <nav className="flex gap-1 border-b border-border" aria-label="Product settings">
-        {[
-          { id: "general", label: "General", href: `/settings/products/${product.id}` },
-          {
-            id: "widget",
-            label: "Widget",
-            href: `/settings/products/${product.id}?tab=widget`,
-          },
-          {
-            id: "email",
-            label: "Email",
-            href: `/settings/products/${product.id}?tab=email`,
-          },
-          {
-            id: "developer",
-            label: "Developer",
-            href: `/settings/products/${product.id}?tab=developer`,
-          },
-        ].map((item) => (
-          <Link
-            key={item.id}
-            href={item.href}
-            aria-current={activeTab === item.id ? "page" : undefined}
-            className={
-              activeTab === item.id
-                ? "-mb-px border-b-2 border-primary px-4 py-2.5 text-sm font-medium text-heading"
-                : "-mb-px border-b-2 border-transparent px-4 py-2.5 text-sm text-body hover:text-heading"
-            }
-          >
-            {item.label}
+      {archived ? (
+        <Alert color="secondary" title="This product is archived">
+          Its chat, email and contact form are off.
+          {isAdmin ? (
+            <div className="mt-3">
+              <ArchiveButton productId={id} archived />
+            </div>
+          ) : null}
+        </Alert>
+      ) : null}
+      {failedReplies > 0 ? (
+        <Alert color="danger">
+          {failedReplies === 1 ? "1 reply was" : `${failedReplies} replies were`} not delivered in the last 30 days.{" "}
+          <Link href="/inbox" className="font-medium underline">
+            Open inbox
           </Link>
-        ))}
-      </nav>
+        </Alert>
+      ) : null}
+      {isAdmin ? null : <p className="text-sm text-body">Only workspace admins can change these settings.</p>}
 
-      {activeTab === "general" ? (
-        ctx.role === "ADMIN" ? (
-          <div className="space-y-6">
-            <EditProductForm
-              product={{ id: product.id, name: product.name, primaryColor: product.primaryColor }}
-            />
-            <DomainsCard
-              productId={product.id}
-              domains={product.domains.map((d) => ({ id: d.id, domain: d.domain }))}
-            />
-            <ArchiveForm productId={product.id} archived={product.archivedAt !== null} />
-          </div>
-        ) : (
-          <p className="text-sm text-muted">Only workspace admins can edit product settings.</p>
-        )
-      ) : activeTab === "email" ? (
-        <EmailTab
-          product={{
-            id: product.id,
-            name: product.name,
-            inboundEmail: product.inboundEmail,
-            supportEmail: product.supportEmail,
-            archived: product.archivedAt !== null,
-            isAdmin: ctx.role === "ADMIN",
-          }}
-          managedSender={managedSender()}
-          lastReceived={lastReceived}
-          failedReplies={failedReplies}
-          mailSetup={<MailSetup ctx={ctx} productId={product.id} />}
-          escalation={{
-            productId: product.id,
-            enabled: product.escalationEnabled,
-            afterMinutes: product.escalationAfterMinutes,
-            minMinutes: ESCALATION_MIN_MINUTES,
-            maxMinutes: ESCALATION_MAX_MINUTES,
-            mailConfigured: isOutboundEmailConfigured(),
-            isAdmin: ctx.role === "ADMIN",
-          }}
-        />
-      ) : activeTab === "widget" ? (
-        <div className="space-y-6">
-          {product.archivedAt === null ? (
-            <DomainAllowlistWarning
-              productId={product.id}
-              domains={product.domains.map((d) => d.domain)}
+      <SettingGroup title="Chat widget">
+        <SettingRow
+          id="name"
+          label="Name and colour"
+          value={
+            <>
+              <span
+                aria-hidden
+                className="me-2 inline-block size-3.5 rounded align-[-2px]"
+                style={{ backgroundColor: product.primaryColor }}
+              />
+              {product.name}
+            </>
+          }
+        >
+          {isAdmin ? <NameForm product={{ id, name: product.name, primaryColor: product.primaryColor }} /> : null}
+        </SettingRow>
+        <SettingRow id="greeting" label="Greeting" value={product.greeting ?? DEFAULT_WIDGET_GREETING}>
+          {isAdmin ? (
+            <GreetingForm
+              product={{
+                id,
+                name: product.name,
+                widgetPublicKey: product.widgetPublicKey,
+                greeting: product.greeting,
+              }}
             />
           ) : null}
-          <WidgetTab
-            product={{
-              id: product.id,
-              name: product.name,
-              primaryColor: product.primaryColor,
-              widgetPublicKey: product.widgetPublicKey,
-              greeting: product.greeting,
-              archived: product.archivedAt !== null,
-              isAdmin: ctx.role === "ADMIN",
-            }}
-          />
-          {installSignals ? (
-            <InstallationCard
-              productId={product.id}
-              isAdmin={ctx.role === "ADMIN"}
-              now={new Date().toISOString()}
-              loaded={installSignals.loaded.map((r) => ({ host: r.host, lastSeenAt: r.lastSeenAt.toISOString() }))}
-              rejected={installSignals.rejected.map((r) => ({
+        </SettingRow>
+        <SettingRow
+          id="domains"
+          label="Allowed domains"
+          value={
+            domainAllowlistStatus(domains) === "none" ? (
+              <span className="text-warning">None, so the chat is hidden</span>
+            ) : (
+              domains.join(", ")
+            )
+          }
+        >
+          {isAdmin ? (
+            <DomainsForm productId={id} domains={product.domains.map((d) => ({ id: d.id, domain: d.domain }))} />
+          ) : null}
+        </SettingRow>
+        <SettingRow
+          id="install"
+          label="Install"
+          value={
+            loaded[0] ? (
+              `Loaded on ${loaded[0].host} ${formatRelativeTime(loaded[0].lastSeenAt, now)}`
+            ) : rejected[0] ? (
+              <span className="text-warning">Blocked on {rejected[0].host}</span>
+            ) : (
+              "Not on your site yet"
+            )
+          }
+        >
+          <div className="space-y-6">
+            {archived ? null : <DomainAllowlistWarning productId={id} domains={domains} />}
+            <Install
+              productId={id}
+              snippet={snippet}
+              canManage={canManage}
+              now={now.toISOString()}
+              loaded={loaded.map((r) => ({ host: r.host, lastSeenAt: r.lastSeenAt.toISOString() }))}
+              rejected={rejected.map((r) => ({
                 host: r.host,
                 lastSeenAt: r.lastSeenAt.toISOString(),
                 sibling: r.sibling,
               }))}
             />
+          </div>
+        </SettingRow>
+      </SettingGroup>
+
+      <SettingGroup title="Email">
+        <SettingRow
+          id="support-address"
+          label="Support address"
+          value={product.supportEmail ?? (lastReceived ? "Receiving email" : "Not set up")}
+        >
+          {isAdmin ? (
+            <SupportAddress
+              productId={id}
+              supportEmail={product.supportEmail}
+              inboundEmail={product.inboundEmail}
+              sender={`${product.name} Support <${managedSender()}>`}
+              received={lastReceived ? formatRelativeTime(lastReceived.createdAt, now) : null}
+            />
           ) : null}
+        </SettingRow>
+        <SettingRow
+          id="mail-domain"
+          label="Mail domain"
+          value={
+            mailDomain ? (
+              mailDomain.status === "verified" ? (
+                mailDomain.domain
+              ) : (
+                <span className="text-warning">{mailDomain.domain} is not verified</span>
+              )
+            ) : (
+              "Not set up"
+            )
+          }
+        >
+          {isAdmin ? (
+            <MailSetupPanel
+              productId={id}
+              domain={
+                mailDomain && {
+                  name: mailDomain.domain,
+                  verified: mailDomain.status === "verified",
+                  records: mailDomain.records,
+                }
+              }
+            />
+          ) : null}
+        </SettingRow>
+        <SettingRow
+          id="alerts"
+          label="Alerts for unanswered messages"
+          value={product.escalationEnabled ? `After ${product.escalationAfterMinutes} minutes` : "Off"}
+        >
+          {isAdmin ? (
+            <AlertsForm
+              productId={id}
+              enabled={product.escalationEnabled}
+              afterMinutes={product.escalationAfterMinutes}
+              minMinutes={ESCALATION_MIN_MINUTES}
+              maxMinutes={ESCALATION_MAX_MINUTES}
+              mailConfigured={isOutboundEmailConfigured()}
+            />
+          ) : null}
+        </SettingRow>
+      </SettingGroup>
+
+      <SettingGroup title="For developers">
+        <SettingRow id="customer-details" label="Customer details" value="Code for your app">
+          <CustomerDetails />
+        </SettingRow>
+        <SettingRow id="contact-form" label="Contact form" value={product.formPublicKey ? "On" : "Off"}>
+          {product.formPublicKey || canManage ? (
+            <ContactForm productId={id} formKey={product.formPublicKey} canManage={canManage} />
+          ) : null}
+        </SettingRow>
+        <SettingRow id="verified-customers" label="Verified customers" value={product.identitySecret ? "On" : "Off"}>
+          {isAdmin && (product.identitySecret || canManage) ? (
+            <VerifiedCustomers productId={id} secret={product.identitySecret} canManage={canManage} />
+          ) : null}
+        </SettingRow>
+        <SettingRow
+          id="diagnostics"
+          label="Browser diagnostics"
+          value={product.diagnosticsEnabledAt ? "On" : "Off"}
+        >
+          {canManage ? (
+            <Diagnostics
+              productId={id}
+              productName={product.name}
+              enabled={product.diagnosticsEnabledAt !== null}
+              enabledBy={enabler ? `${enabler.name} on ${format(enabler.at, "d MMM yyyy")}` : null}
+              collected={snapshots > 0}
+              hosted={isHostedMode()}
+            />
+          ) : null}
+        </SettingRow>
+      </SettingGroup>
+
+      {canManage ? (
+        <div className="flex items-center gap-2">
+          <ArchiveButton productId={id} archived={false} />
+          <InfoTip label="About archiving">
+            The chat, email and contact form stop working. You can still read the conversations, and you can unarchive
+            the product later.
+          </InfoTip>
         </div>
-      ) : (
-        <DeveloperTab
-          product={{
-            id: product.id,
-            name: product.name,
-            widgetPublicKey: product.widgetPublicKey,
-            formPublicKey: product.formPublicKey,
-            identitySecret: ctx.role === "ADMIN" ? product.identitySecret : null,
-            hasIdentitySecret: product.identitySecret !== null,
-            archived: product.archivedAt !== null,
-            isAdmin: ctx.role === "ADMIN",
-            diagnosticsEnabled: product.diagnosticsEnabledAt !== null,
-            diagnosticsEnabledBy: diagnosticsEnabler,
-            snapshotCount,
-            hosted: isHostedMode(),
-          }}
-        />
-      )}
+      ) : null}
     </div>
   );
 }

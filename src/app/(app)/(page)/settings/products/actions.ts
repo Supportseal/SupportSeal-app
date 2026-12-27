@@ -78,7 +78,7 @@ export async function rotateFormKeyAction(
   return {};
 }
 
-/** Widget tab "Rotate widget key" (issue #19): Admin-only, immediate. API counterpart: POST /api/products/{id}/widget-key/rotate. */
+/** "Rotate widget key" (issue #19): Admin-only, immediate. API counterpart: POST /api/products/{id}/widget-key/rotate. */
 export async function rotateWidgetKeyAction(
   _prev: ProductFormState,
   formData: FormData,

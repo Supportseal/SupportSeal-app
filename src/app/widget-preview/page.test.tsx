@@ -68,7 +68,7 @@ describe("widget preview page", () => {
     expect(markup).toContain('data-preview="1"');
     expect(markup).toContain('data-preview="1"');
   });
-  it("shows the Widget tab's draft greeting in preview mode, else the saved one", async () => {
+  it("shows the settings draft greeting in preview mode, else the saved one", async () => {
     vi.mocked(loadWidgetProduct).mockResolvedValue({ ...product, greeting: "Saved hello" });
     const render = async (greeting?: string) =>
       renderToStaticMarkup(

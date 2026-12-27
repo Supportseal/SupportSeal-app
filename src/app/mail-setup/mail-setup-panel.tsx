@@ -1,13 +1,15 @@
 "use client";
 
 import { useActionState } from "react";
-import { format } from "date-fns";
 
 import { CopyButton } from "@/components/copy-button";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { InfoTip } from "@/components/ui/info-tip";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { siteConfig } from "@/config/site";
 import type { RecordCheck } from "@/lib/email/mail-domain";
 import {
   removeMailDomainAction,
@@ -18,11 +20,9 @@ import {
 
 export type MailSetupPanelProps = {
   productId: string;
-  isAdmin: boolean;
   domain: {
     name: string;
-    verifiedAt: string | null;
-    lastCheckedAt: string | null;
+    verified: boolean;
     records: Array<{ id: string; type: string; host: string; value: string; priority?: number }>;
   } | null;
 };
@@ -40,49 +40,36 @@ function ProductField({ productId }: { productId: string }) {
 }
 
 /**
- * Used by Product settings → Email: the exact
- * DNS records for a custom inbound mail domain, a Verify action that runs
- * real DNS lookups, and a status that only reads "Verified" once they pass.
+ * Product settings, "Mail domain": the exact DNS records for a custom inbound
+ * mail domain, a Verify action that runs real DNS lookups, and a status that only reads "Verified" once they pass.
  */
-export function MailSetupPanel({ productId, isAdmin, domain }: MailSetupPanelProps) {
+export function MailSetupPanel({ productId, domain }: MailSetupPanelProps) {
   const [saveState, save, saving] = useActionState(saveMailDomainAction, initial);
-
-  if (!isAdmin) {
-    return (
-      <p className="text-sm text-muted">
-        {domain
-          ? `${domain.name}: ${domain.verifiedAt ? "verified" : "not verified yet"}.`
-          : "No custom mail domain is set up."}{" "}
-        Only workspace admins can change mail setup.
-      </p>
-    );
-  }
 
   if (!domain) {
     return (
       <form action={save} className="space-y-3">
         <ProductField productId={productId} />
-        <label htmlFor="mail-domain" className="text-sm font-medium text-heading">
-          Your mail domain
-        </label>
-        <div className="flex flex-wrap gap-2">
-          <Input
-            id="mail-domain"
-            name="domain"
-            placeholder="support.acme.com"
-            autoComplete="off"
-            spellCheck={false}
-            className="min-w-48 flex-1"
-            aria-describedby="mail-domain-hint"
-          />
-          <Button type="submit" disabled={saving}>
-            {saving ? "Saving…" : "Show DNS records"}
-          </Button>
+        <div>
+          <div className="mb-1.5 flex items-center gap-1.5">
+            <Label htmlFor="mail-domain" className="mb-0">Domain for support email</Label>
+            <InfoTip label="About the mail domain">
+              All mail for this domain goes to {siteConfig.name}, so use one that receives no other mail.
+            </InfoTip>
+          </div>
+          <div className="flex gap-3">
+            <Input
+              id="mail-domain"
+              name="domain"
+              placeholder="support.example.com"
+              autoComplete="off"
+              spellCheck={false}
+            />
+            <Button type="submit" disabled={saving}>
+              {saving ? "Saving…" : "Show DNS records"}
+            </Button>
+          </div>
         </div>
-        <p id="mail-domain-hint" className="text-xs text-muted">
-          Use a domain or subdomain dedicated to support mail (e.g. support.acme.com): its MX will
-          point at this installation, so don&apos;t use one that receives other mail.
-        </p>
         {saveState.error ? <p className="text-sm text-danger">{saveState.error}</p> : null}
       </form>
     );
@@ -99,43 +86,37 @@ function VerifiedDomainCard({ productId, domain }: { productId: string; domain: 
   const [verifyState, verify, verifying] = useActionState(verifyMailDomainAction, initial);
   const [removeState, remove, removing] = useActionState(removeMailDomainAction, initial);
 
-  const verified = verifyState.verified ?? Boolean(domain.verifiedAt);
+  const verified = verifyState.verified ?? domain.verified;
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-2">
-        <code className="rounded-md border border-border bg-surface-2 px-2.5 py-1 font-mono text-sm text-heading">
-          {domain.name}
-        </code>
-        <Badge variant="light" color={verified ? "success" : "warning"}>
-          {verified ? "Verified" : "Not verified"}
-        </Badge>
-        {domain.lastCheckedAt ? (
-          <span className="text-xs text-muted">
-            Last checked {format(new Date(domain.lastCheckedAt), "d MMM yyyy, HH:mm")}
-          </span>
-        ) : null}
+      <div className="flex items-center gap-1.5">
+        <h3 className="text-sm font-medium text-heading">DNS records for {domain.name}</h3>
+        <InfoTip label="About DNS records">
+          If your DNS provider adds your domain to the host by itself, leave the domain out. A new record can take a
+          few hours to appear.
+        </InfoTip>
       </div>
 
       {domain.records.some((record) => record.type === "MX") ? (
-        <div className="overflow-x-auto rounded-lg border border-border">
+        <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <caption className="sr-only">DNS records to add</caption>
-            <thead className="bg-surface-2 text-xs text-muted">
+            <thead className="text-muted">
               <tr>
-                <th className="px-3 py-2 font-medium">Type</th>
-                <th className="px-3 py-2 font-medium">Host</th>
-                <th className="px-3 py-2 font-medium">Value</th>
+                <th className="py-2 pe-4 font-medium">Type</th>
+                <th className="py-2 pe-4 font-medium">Host</th>
+                <th className="py-2 pe-4 font-medium">Value</th>
               </tr>
             </thead>
             <tbody>
               {domain.records.map((record) => (
                 <tr key={`${record.id}-${record.value}`} className="border-t border-border align-top">
-                  <td className="px-3 py-2 font-medium text-heading">
+                  <td className="py-2 pe-4 font-medium text-heading">
                     {record.type}
-                    {record.priority ? <span className="block text-xs text-muted">priority {record.priority}</span> : null}
+                    {record.priority ? <span className="block font-normal text-body">Priority {record.priority}</span> : null}
                   </td>
                   {[record.host, record.value].map((cell, index) => (
-                    <td key={index} className="px-3 py-2">
+                    <td key={index} className="py-2 pe-4">
                       <div className="flex flex-wrap items-center gap-2">
                         <code className="break-all font-mono text-xs text-heading select-all">{cell}</code>
                         <CopyButton value={cell} size="xs" variant="text" />
@@ -149,16 +130,9 @@ function VerifiedDomainCard({ productId, domain }: { productId: string; domain: 
         </div>
       ) : (
         <Alert color="warning">
-          This installation hasn&apos;t published a mail host, so there are no records to add yet.
-          Operators: set <code>INBOUND_MX_HOSTS</code> (see the self-hosting guide).
+          This installation hasn&apos;t published a mail host, so there are no records to add yet. Set <code>INBOUND_MX_HOSTS</code> on the server.
         </Alert>
       )}
-      <p className="text-xs text-muted">
-        If your DNS console appends your zone name automatically, enter each host without it.
-        DNS changes may appear within minutes; cached records can take longer, depending on
-        your provider and their time to live (TTL). Try Verify records again later.
-      </p>
-
       <div aria-live="polite" className="space-y-2">
         {verifyState.checks ? (
           <ul className="space-y-1.5">

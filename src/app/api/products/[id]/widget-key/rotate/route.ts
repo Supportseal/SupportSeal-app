@@ -9,7 +9,7 @@ type RouteContext = { params: Promise<{ id: string }> };
 
 /**
  * Rotate a Product's public widget key (issue #19; dashboard counterpart:
- * Widget tab "Rotate widget key"). Immediate, no grace period: the previous
+ * Product settings "Rotate widget key"). Immediate, no grace period: the previous
  * key stops working on every widget route at once. Token-only, like every
  * write; another Workspace's id answers 404 exactly like an unknown id.
  */

@@ -19,7 +19,7 @@ export const dynamic = "force-dynamic";
  * trusted by the widget origin gate, so no allowlist entry is needed.
  *
  * Query: ?key=pk_…&availability=LIVE|AWAY. In preview mode `greeting` shows an
- * unsaved draft greeting (the Widget tab); without it the saved one shows.
+ * unsaved draft greeting (Product settings); without it the saved one shows.
  */
 export default async function WidgetPreviewPage({
   searchParams,
@@ -111,7 +111,7 @@ export default async function WidgetPreviewPage({
 }
 
 /**
- * The greeting the preview shows: the Widget tab's draft when it sent one
+ * The greeting the preview shows: the settings draft when it sent one
  * (blank = the built-in greeting, as saving would), else the saved value.
  * Only valid drafts are shown, so the preview never displays text the
  * real widget could not receive.

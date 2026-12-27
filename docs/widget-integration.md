@@ -4,12 +4,12 @@ Adding a new Product to an existing instance? Follow the [add-a-Product runbook]
 
 ## Start with the widget key
 
-In the dashboard, open **Settings → Products → your Product → Widget**.
+In the dashboard, open **Settings → Products → your Product → Install**.
 Copy the install snippet or the **Widget key** below it. This key is public;
 there is no secret-key step for a hosted widget installation. To find the
 generated support email address, open the same Product's **Email** tab.
 
-Add the hostname visitors actually use under **General → Domains**:
+Add the hostname visitors actually use under **Allowed domains**:
 
 - `example.com` and `www.example.com` are separate exact entries.
 - `*.example.com` covers subdomains such as `www.example.com` and
@@ -210,9 +210,9 @@ that. It matters for two reasons:
 Set it up in four steps:
 
 1. **Get the Product's identity secret.** In the dashboard, open
-   **Settings → Products → your Product → Developer → Verified identity**
+   **Settings → Products → your Product → Verified customers**
    and copy the secret (Products created before this feature show
-   **Generate identity secret** first).
+   **Create secret** first).
 2. **Store it on your server only**, for example as the environment variable
    `SUPPORTSEAL_IDENTITY_SECRET` or in your secret manager. It must never
    appear in page HTML, browser code or a client bundle: anyone holding it
@@ -318,7 +318,7 @@ Notes:
   an identified — let alone verified — visitor never survives into the next
   person's browser session on a shared machine.
 - Products created before this feature have no identity secret yet; generate
-  one from the Developer tab, or with an API token that has `products:secrets`
+  one under **Verified customers**, or with an API token that has `products:secrets`
   (see [api-quickstart.md](api-quickstart.md#13-set-up-verified-identity)). Rotating the secret stops hashes signed with
   the old one from verifying on the visitor's next `identify()` call.
 - Keep the secret server-side (environment variable or secret manager).
@@ -382,7 +382,7 @@ once in your root layout (for example just before `</body>` in
 `src/layouts/Layout.astro`), so every page that uses the layout loads the widget
 once. `WIDGET_SERVER_URL` and `WIDGET_KEY` are the same placeholders as above,
 taken from the dashboard snippet under **Settings → Products → your Product →
-Widget**.
+Install**.
 
 ```astro
 ---
@@ -550,7 +550,7 @@ export default function SupportWidget() {
 ```
 
 The script server origin stays the same for every site; only the key differs.
-Keep the form key (`fk_…`, Developer tab) out of this: it authorises
+Keep the form key (`fk_…`, under **Contact form**) out of this: it authorises
 server-side form posts and is a separate credential.
 
 Build-time inlining caveat: `NEXT_PUBLIC_*` values are inlined when Next.js
@@ -593,14 +593,14 @@ Notes:
 
 Every config request from a valid hostname is also recorded, so you can check
 an install without reading server logs: open **Settings → Products → your
-Product → Widget** and look at the **Installation** panel.
+Product → Install**.
 
-- **Loaded from** lists the hostnames the widget loaded from, with the time of
+- **Loaded on** lists the hostnames the widget loaded from, with the time of
   the last load (updated at most once an hour per hostname).
-- **Refused hostnames** lists hostnames the widget was refused on in the last
+- **Blocked on domains you have not allowed** lists hostnames the widget was refused on in the last
   30 days (a domain you forgot to allow, or a CI probe like the one above),
   with an **Allow** button for Workspace admins. It adds the hostname to the
-  Product's domains, with the same apex/`www.` option as the Domains card.
+  Product's domains, with the same apex/`www.` option as **Allowed domains**.
 
 Only the hostname and a timestamp are stored: no IP address, user agent,
 cookie or page path. At most 50 hostnames are kept per Product and list, and
@@ -654,7 +654,7 @@ The widget key is public by design, and that is the whole model:
 ## Email and DNS timing
 
 The included inbound support address needs no DNS changes from you. Copy it
-from **Settings → Products → your Product → Email** and send a test email.
+from **Settings → Products → your Product → Support address** and send a test email.
 Self-hosters must first configure the installation's inbound email provider
 as described in the [self-hosting guide](self-hosting.md#email-setup).
 

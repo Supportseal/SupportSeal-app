@@ -6,7 +6,7 @@ export const dynamic = "force-dynamic";
 
 /**
  * Create or replace a Product's identity-verification secret (VQ3, maintainer
- * override 2026-12-05; dashboard counterpart: Developer tab "Rotate secret").
+ * override 2026-12-05; dashboard counterpart: Product settings "Rotate secret").
  * The secret is returned once, in this response, and nowhere else in the API.
  * Same core as the dashboard: immediate, refused while archived. Needs
  * `products:secrets`, a scope no preset includes. Not replayable: an

@@ -21,7 +21,7 @@ gets one email with the customer's messages and a link to the Conversation.
   capped at 2,000 characters; the email shows at most 20 Messages and about
   10,000 characters in total, then ends with "(+N more messages in the
   Conversation.)". The subject is the email subject or the first message.
-- **Settings** (per Product, Admin-only, Product → Email): enable switch
+- **Settings** (per Product, Admin-only, Product → Alerts for unanswered messages): enable switch
   (default on) and wait time in minutes (default 20, range 5–1440). One value
   covers chat and email. The card shows a note when the server has no outbound
   mail provider.

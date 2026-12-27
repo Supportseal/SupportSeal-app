@@ -943,7 +943,7 @@ human has created the token.
   `GET $SUPPORTSEAL_URL/api/widget/config?key=<widgetKey>&host=<hostname>` returns
   `200` for each hostname (`403` means that hostname is not allowed, `404` means
   the key is wrong or its Product is archived).
-  Each probe also shows up under **Installation** on the Product's Widget tab
+  Each probe also shows up under **Install** in the Product settings
   (hostname and last-seen time only; refused hostnames get an **Allow** button),
   which is the quickest way to see what a deployed site is actually sending.
 - **Failure:** branch on `error.code`. Stop and report on `unauthorized`,

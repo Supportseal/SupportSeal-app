@@ -1,9 +1,9 @@
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 
-import { HOST_PAGE, onboardWorkspaceWithProduct, openWidget, uniqueAccount } from "./helpers";
+import { HOST_PAGE, onboardWorkspaceWithProduct, openWidget, uniqueAccount, readWidgetKey } from "./helpers";
 
 /**
- * Issue #19: an admin rotates the public widget key from the Widget tab. The
+ * Issue #19: an admin rotates the public widget key in Product settings. The
  * retired key stops booting the widget at once; the new key boots it.
  */
 test.describe.serial("widget key rotation", () => {
@@ -33,7 +33,7 @@ test.describe.serial("widget key rotation", () => {
     await customerPage.close();
   });
 
-  test("rotating from the Widget tab shows a new key and retires the old one", async () => {
+  test("rotating in Product settings shows a new key and retires the old one", async () => {
     // First visit to the settings route compiles under `next dev`.
     test.setTimeout(120_000);
     await adminPage.goto("/settings/products");
@@ -41,22 +41,17 @@ test.describe.serial("widget key rotation", () => {
     productId = href?.split("/").filter(Boolean).at(-1) ?? "";
     expect(productId).not.toBe("");
 
-    await adminPage.goto(`/settings/products/${productId}?tab=widget`);
-    await expect(adminPage.getByText(oldKey, { exact: true })).toBeVisible();
+    await adminPage.goto(`/settings/products/${productId}?open=install`);
+    expect(await readWidgetKey(adminPage)).toBe(oldKey);
 
     await adminPage.getByRole("button", { name: "Rotate widget key" }).click();
     const dialog = adminPage.getByRole("dialog");
-    await expect(dialog).toContainText("no grace period");
-    await dialog.getByRole("button", { name: "Rotate key" }).click();
+    await expect(dialog).toContainText("until you paste the new code");
+    await dialog.getByRole("button", { name: "Rotate widget key" }).click();
     await expect(adminPage.getByText("Widget key rotated")).toBeVisible();
 
-    const keyShown = adminPage.getByText(/^pk_\S+$/u);
-    await expect(keyShown).not.toHaveText(oldKey);
-    const newKey = ((await keyShown.textContent()) ?? "").trim();
-    expect(newKey).toMatch(/^pk_/u);
-    expect(newKey).not.toBe(oldKey);
-    // The embed snippet carries the new key.
-    await expect(adminPage.locator("pre").first()).toContainText(`data-key="${newKey}"`);
+    await expect(adminPage.locator("pre").first()).not.toContainText(oldKey);
+    const newKey = await readWidgetKey(adminPage);
 
     // Retired key: the config answer is a plain 404 (no CORS headers, so the
     // browser sees a failed request), and the loader never mounts the widget.

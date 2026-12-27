@@ -125,7 +125,7 @@ export async function computeChecklist(workspaceId: string): Promise<ChecklistSt
       title: "Set up a support email address",
       actionLabel: "Open email settings",
       actionHref: firstActiveProduct
-        ? `/settings/products/${firstActiveProduct.id}?tab=email`
+        ? `/settings/products/${firstActiveProduct.id}?open=support-address`
         : "/settings/products",
       required: false,
       done: Boolean(firstInboundEmail),

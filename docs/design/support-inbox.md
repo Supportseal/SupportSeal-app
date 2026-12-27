@@ -150,7 +150,7 @@ wide for a list pane.
 | Loading (scope/tab/search change) | Keep old rows at 50% opacity with a thin top progress bar (`components/ui/progress.tsx` indeterminate, or a 2px animated bar); no layout jump |
 | No Products (Admin) | `EmptyState` "Add your first Product" → onboarding Product step |
 | No Products (Agent) | `EmptyState` "No Products yet. An admin needs to add one before conversations can arrive." |
-| Products, no Conversations ever | `EmptyState` "Waiting for your first message", with actions "Install the widget" (Product settings → Widget) and "Send a test message" (onboarding test step) |
+| Products, no Conversations ever | `EmptyState` "Waiting for your first message", with actions "Install the widget" (Product settings → Install) and "Send a test message" (onboarding test step) |
 | Tab empty (Open) | "No open conversations." plus secondary text "New chats and emails will appear here." No celebratory illustration |
 | Tab empty (Pending / Closed) | "No pending conversations." / "No closed conversations." |
 | Search, no results | "No conversations match 'x' in {scope}." If scoped, add a button "Search all Products" |

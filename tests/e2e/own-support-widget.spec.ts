@@ -32,9 +32,9 @@ test.describe.serial("own support widget in the dashboard", () => {
     await expect(launcher(page)).toBeHidden();
 
     // Open dialogs hide it so footer buttons stay reachable.
-    await page.goto(`/settings/products/${fixtures.beta.product.id}?tab=developer`);
+    await page.goto(`/settings/products/${fixtures.beta.product.id}?open=diagnostics`);
     await expect(launcher(page)).toBeVisible();
-    await page.getByRole("button", { name: "Generate form key" }).click();
+    await page.getByRole("switch", { name: "Attach browser errors to customer messages" }).click();
     await expect(page.getByRole("dialog")).toBeVisible();
     await expect(launcher(page)).toBeHidden();
     await page.keyboard.press("Escape");

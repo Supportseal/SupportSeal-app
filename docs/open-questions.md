@@ -312,7 +312,7 @@ Web Analytics enabled).
 
 ## Installation panel (issue #192, 2026-10-21)
 
-A per-Product "Installation" panel (Settings → Products → Widget tab) shows
+**Install** in a Product's settings shows
 where the widget config was last loaded from and which hostnames were
 refused, with an **Allow** button. Approved by the maintainer on 2026-10-19
 with the defaults below; the table is `widget_host_signals`, written from the

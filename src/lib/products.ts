@@ -58,7 +58,7 @@ export function generateFormPublicKey(): string {
  * keys the identify() user-hash HMAC with this value. Unlike the widget
  * and form keys it is never embedded in a page or sent to a browser —
  * anyone holding it could prove any user id — so it is shown only in the
- * dashboard's Developer tab and, once, in the response of the opt-in
+ * dashboard's Product settings and, once, in the response of the opt-in
  * `products:secrets` rotate endpoint (/api/v1/products/{id}/rotate-identity-secret).
  * It rotates in one step.
  */
@@ -830,7 +830,7 @@ export async function setProductDiagnostics(input: {
   return { ok: true };
 }
 
-/** Who enabled diagnostics and when, for "Enabled by {Admin} on {date}". */
+/** Who enabled diagnostics and when, for "Turned on by {Admin} on {date}". */
 export async function getDiagnosticsEnabler(input: {
   workspaceId: string;
   productId: string;

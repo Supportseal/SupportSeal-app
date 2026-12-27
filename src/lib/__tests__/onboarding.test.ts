@@ -71,9 +71,9 @@ describe("checklist derivation", () => {
     expect(state.doneCount).toBe(0);
     expect(state.items.filter((i) => i.required).map((i) => i.id)).toEqual(["install", "test-message"]);
 
-    // Issue #45: the email item deep-links to the Product's Email tab.
+    // Issue #45: the email item deep-links to the Product's support address.
     const emailItem = state.items.find((i) => i.id === "email");
-    expect(emailItem?.actionHref).toBe(`/settings/products/${product.id}?tab=email`);
+    expect(emailItem?.actionHref).toBe(`/settings/products/${product.id}?open=support-address`);
     expect(emailItem?.done).toBe(false);
 
     const contact = await prisma.contact.create({ data: { workspaceId: workspace.id, email: null } });

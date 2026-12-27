@@ -79,7 +79,7 @@ describe("widget docs stay in sync", () => {
 
     // Script-tag placement guidance points at the dashboard snippet once, in
     // the Astro section, and the others reuse its placeholders.
-    expect(prose("Astro")).toContain("Settings → Products → your Product → Widget");
+    expect(prose("Astro")).toContain("Settings → Products → your Product → Install");
     expect(section("Astro")).toContain("is:inline");
     for (const heading of ["Vue 3", "Svelte"]) {
       expect(prose(heading)).toContain("same placeholders as above");

@@ -99,8 +99,8 @@ export async function recordOutboundOutcome(
 }
 
 /**
- * Read-side delivery queries for the Product settings Email tab
- * (docs/design/product-settings.md "Email"). Workspace-scoped so the tab
+ * Read-side delivery queries for Product settings
+ * (docs/design/product-settings.md "Email"). Workspace-scoped so the page
  * never reads another tenant's deliveries (FR-SEC-01).
  */
 

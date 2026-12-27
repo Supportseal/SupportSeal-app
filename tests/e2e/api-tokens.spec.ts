@@ -145,7 +145,7 @@ test.describe.serial("workspace API tokens", () => {
     const { identitySecret } = await rotated.json();
     expect(identitySecret).toMatch(/^is_/u);
 
-    await page.goto(`/settings/products/${ownProductId}?tab=developer`);
+    await page.goto(`/settings/products/${ownProductId}?open=verified-customers`);
     await expect(page.getByText(identitySecret)).toBeVisible();
   });
 
