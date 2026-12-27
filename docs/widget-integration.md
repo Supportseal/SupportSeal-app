@@ -5,7 +5,7 @@ Adding a new Product to an existing instance? Follow the [add-a-Product runbook]
 ## Start with the widget key
 
 In the dashboard, open **Settings → Products → your Product → Install**.
-Copy the install snippet or the **Widget key** below it. This key is public;
+Copy the install snippet. Its `data-key` value is the widget key, which is public;
 there is no secret-key step for a hosted widget installation. To find the
 generated support email address, open **Support address** on the same page.
 

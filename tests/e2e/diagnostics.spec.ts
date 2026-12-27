@@ -344,4 +344,20 @@ test.describe.serial("browser diagnostics", () => {
     expect(loaderGzip).toBeLessThanOrEqual(5120);
     expect(collectorGzip).toBeLessThanOrEqual(4096);
   });
+
+  test("stored diagnostics can be deleted while the product is archived", async () => {
+    await ownerPage.goto(`/settings/products/${diagProduct.id}?open=diagnostics`);
+    // Retried: the first click can land before the page is interactive.
+    await expect(async () => {
+      await ownerPage.getByRole("button", { name: "Archive product", exact: true }).click({ timeout: 2_000 });
+      await expect(ownerPage.getByText("This product is archived")).toBeVisible({ timeout: 5_000 });
+    }).toPass({ timeout: 30_000 });
+
+    await expect(ownerPage.getByRole("switch", { name: "Attach browser errors to customer messages" })).toHaveCount(0);
+    const remove = ownerPage.getByRole("button", { name: "Delete collected diagnostics" });
+    await remove.click();
+    await ownerPage.getByRole("button", { name: "Delete diagnostics", exact: true }).click();
+    await expect(ownerPage.getByText("Diagnostics deleted")).toBeVisible();
+    await expect(remove).toHaveCount(0);
+  });
 });

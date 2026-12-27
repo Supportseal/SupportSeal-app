@@ -250,7 +250,7 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
           label="Browser diagnostics"
           value={product.diagnosticsEnabledAt ? "On" : "Off"}
         >
-          {canManage ? (
+          {canManage || (isAdmin && snapshots > 0) ? (
             <Diagnostics
               productId={id}
               productName={product.name}
@@ -258,6 +258,7 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
               enabledBy={enabler ? `${enabler.name} on ${format(enabler.at, "d MMM yyyy")}` : null}
               collected={snapshots > 0}
               hosted={isHostedMode()}
+              archived={archived}
             />
           ) : null}
         </SettingRow>

@@ -47,6 +47,7 @@ export function Diagnostics({
   enabledBy,
   collected,
   hosted,
+  archived,
 }: {
   productId: string;
   productName: string;
@@ -56,6 +57,8 @@ export function Diagnostics({
   /** Whether any snapshot is stored. */
   collected: boolean;
   hosted: boolean;
+  /** Archived products collect nothing, but stored snapshots can still be deleted. */
+  archived: boolean;
 }) {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -80,18 +83,20 @@ export function Diagnostics({
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center gap-3">
-        <Switch
-          id="diagnostics"
-          checked={enabled}
-          onCheckedChange={(next) => (next ? setConfirmOpen(true) : save(false))}
-          disabled={pending}
-        />
-        <Label htmlFor="diagnostics" className="mb-0">
-          Attach browser errors to customer messages
-        </Label>
-      </div>
-      {enabledBy ? <p className="text-sm text-body">Turned on by {enabledBy}</p> : null}
+      {archived ? null : (
+        <div className="flex items-center gap-3">
+          <Switch
+            id="diagnostics"
+            checked={enabled}
+            onCheckedChange={(next) => (next ? setConfirmOpen(true) : save(false))}
+            disabled={pending}
+          />
+          <Label htmlFor="diagnostics" className="mb-0">
+            Attach browser errors to customer messages
+          </Label>
+        </div>
+      )}
+      {enabledBy && !archived ? <p className="text-sm text-body">Turned on by {enabledBy}</p> : null}
       {collected ? (
         <Button type="button" variant="outline" color="danger" disabled={pending} onClick={() => setDeleteOpen(true)}>
           Delete collected diagnostics

@@ -66,7 +66,8 @@ setting. Rules:
   line at the top says who can change them. The identity secret never reaches
   an agent's browser (FR-CTX-03).
 - **Archived:** one alert at the top with "Unarchive product". Keys cannot be
-  created or rotated.
+  created or rotated. Admins can still delete stored browser
+  diagnostics.
 
 What each setting holds:
 

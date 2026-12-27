@@ -17,7 +17,8 @@ import type { ProductFormState } from "../actions";
 
 /**
  * Creates or replaces one of the product's keys. Replacing one stops the old
- * key at once, so pass `warning` to ask first.
+ * key at once, so pass `warning` to ask first. Without it the server only
+ * creates, and refuses when a key already exists.
  */
 export function KeyButton({
   productId,
@@ -40,6 +41,7 @@ export function KeyButton({
     startTransition(async () => {
       const formData = new FormData();
       formData.set("productId", productId);
+      if (!warning) formData.set("onlyIfMissing", "1");
       const result = await action({}, formData);
       if (result.error) toast.error(result.error);
       else toast(done);

@@ -72,7 +72,7 @@ export async function rotateFormKeyAction(
 ): Promise<ProductFormState> {
   const ctx = await requireWorkspace("/settings/products");
   const productId = String(formData.get("productId") ?? "");
-  const result = await rotateProductFormKey({ ctx, productId });
+  const result = await rotateProductFormKey({ ctx, productId, onlyIfMissing: formData.has("onlyIfMissing") });
   if (!result.ok) return { error: result.error };
   revalidatePath(`/settings/products/${productId}`);
   return {};
@@ -97,7 +97,11 @@ export async function rotateIdentitySecretAction(
 ): Promise<ProductFormState> {
   const ctx = await requireWorkspace("/settings/products");
   const productId = String(formData.get("productId") ?? "");
-  const result = await rotateProductIdentitySecret({ ctx, productId });
+  const result = await rotateProductIdentitySecret({
+    ctx,
+    productId,
+    onlyIfMissing: formData.has("onlyIfMissing"),
+  });
   if (!result.ok) return { error: result.error };
   revalidatePath(`/settings/products/${productId}`);
   return {};
