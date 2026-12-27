@@ -137,7 +137,7 @@ const LOADER_JS = String.raw`
       console.error(
         '[' + BRAND_NAME + '] Widget not loaded: ' + window.location.origin +
         ' is not in the allowed domains of this product. Add "' + window.location.hostname +
-        '" under Settings > Products > (your product) > Domains: ' + serviceOrigin + '/settings/products'
+        '" under Settings > Products > (your product) > Allowed domains: ' + serviceOrigin + '/settings/products'
       );
     } catch (e) { /* logging must never break the host page */ }
   }
