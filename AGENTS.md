@@ -20,7 +20,8 @@ this file keeps only what they cannot catch.
   `npm run dev`. With a real Postgres: set `DATABASE_URL`,
   `npm run db:migrate`.
 - `npm run verify:fast` = lint + typecheck + unit/integration tests (in-memory
-  PGlite). `npm run verify` adds the build and is what CI runs.
+  PGlite). `npm run verify` swaps the typecheck for the build, which
+  typechecks the same files, and is what CI runs.
   `npm run verify:full` adds Playwright E2E, which CI does **not** run.
   Single file: `npm run test:run -- <path>`.
 - E2E boots its own `next dev` servers (3100 hosted, 3200 self-hosted) on

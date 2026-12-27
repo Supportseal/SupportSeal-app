@@ -72,7 +72,7 @@ reference, email setup, HTTPS proxy, backups, upgrades — is
 | Command | Meaning |
 | --- | --- |
 | `npm run verify:fast` | lint + typecheck + tests |
-| `npm run verify` | verify:fast + build |
+| `npm run verify` | lint + build (includes the typecheck) + tests |
 | `npm run verify:full` | verify + hosted and self-hosted Playwright E2E |
 
 E2E installs Chromium with `npx playwright install chromium` and boots its
