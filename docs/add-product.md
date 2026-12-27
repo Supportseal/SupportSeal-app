@@ -121,7 +121,7 @@ Not needed for the zero-config path above.
   [self-hosting.md](self-hosting.md#email-setup).
 - **Custom mail domain DNS** (MX and TXT ownership records) is described in
   [self-hosting.md](self-hosting.md#custom-inbound-mail-domain-optional); on
-  the hosted tier, use the records the **Email** tab shows.
+  the hosted tier, use the records under **Mail domain**.
 - **Legacy snippets** that load `https://supportseal.app/widget.js` keep
   working through the legacy routes; new snippets use the dashboard origin.
   Never swap the script URL for your own site's URL.
@@ -133,5 +133,5 @@ Not needed for the zero-config path above.
   [widget-integration.md](widget-integration.md#get-the-widget-key-without-the-dashboard).
   Creating and editing Products needs an API token instead of a session; see
   the [API quickstart](api-quickstart.md).
-- **Retiring a Product:** archive it from **General** (**Archive Product**). The widget stops
+- **Retiring a Product:** choose **Archive product** at the bottom of its settings. The widget stops
   loading and its inbound address bounces; conversations are kept.

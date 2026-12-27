@@ -142,10 +142,10 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
           id="install"
           label="Install"
           value={
-            loaded[0] ? (
-              `Loaded on ${loaded[0].host} ${formatRelativeTime(loaded[0].lastSeenAt, now)}`
-            ) : rejected[0] ? (
+            rejected[0] ? (
               <span className="text-warning">Blocked on {rejected[0].host}</span>
+            ) : loaded[0] ? (
+              `Loaded on ${loaded[0].host} ${formatRelativeTime(loaded[0].lastSeenAt, now)}`
             ) : (
               "Not on your site yet"
             )

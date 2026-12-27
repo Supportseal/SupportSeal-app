@@ -54,9 +54,7 @@ data, rendered as text" rules as `identify()` / `context()`
 
 ## Enabling it (Product settings)
 
-Lives on the Product's **Developer** tab (`product-settings.md`), below the
-`identify()` / `context()` examples, because it is developer-facing and
-shares that tab's "what reaches your team" framing. Admin-only, like all
+The last row under **For developers** (`product-settings.md`). Admin-only, like all
 Product settings; the server enforces the role.
 
 ```

@@ -30,6 +30,7 @@ export function AlertsForm({
 }) {
   const [state, formAction, pending] = useActionState(setEscalationAction, initialState);
   const [enabled, setEnabled] = useState(savedEnabled);
+  const [minutes, setMinutes] = useState(String(afterMinutes));
 
   return (
     <form action={formAction} className="space-y-4">
@@ -61,7 +62,8 @@ export function AlertsForm({
             min={minMinutes}
             max={maxMinutes}
             step={1}
-            defaultValue={afterMinutes}
+            value={minutes}
+            onChange={(event) => setMinutes(event.target.value)}
             className="w-28"
             required
           />

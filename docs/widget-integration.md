@@ -7,7 +7,7 @@ Adding a new Product to an existing instance? Follow the [add-a-Product runbook]
 In the dashboard, open **Settings → Products → your Product → Install**.
 Copy the install snippet or the **Widget key** below it. This key is public;
 there is no secret-key step for a hosted widget installation. To find the
-generated support email address, open the same Product's **Email** tab.
+generated support email address, open **Support address** on the same page.
 
 Add the hostname visitors actually use under **Allowed domains**:
 
@@ -630,7 +630,7 @@ The widget key is public by design, and that is the whole model:
   data. Limits are enforced in-process, so multi-process deployments get them
   per process.
 - **If a key is abused:** a Workspace Admin rotates it. In the dashboard,
-  open the Product's **Widget** tab and choose **Rotate widget key**; over the
+  open the Product's **Install** setting and choose **Rotate widget key**; over the
   API, `POST /api/products/{id}/widget-key/rotate` with a `products:write`
   token. The change is immediate: the old key stops working on the boot
   `config` call, `session` and `messages` at once (a `404`), and the new key must
