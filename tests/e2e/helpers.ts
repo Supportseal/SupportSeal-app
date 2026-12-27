@@ -145,19 +145,25 @@ export function diagHostPageFor(appOrigin: string): string {
  */
 export async function enableDiagnostics(page: Page, productId: string): Promise<void> {
   await page.goto(`/settings/products/${productId}?open=diagnostics`);
-  await page.getByRole("switch", { name: "Attach browser errors to customer messages" }).click();
-  await page.getByRole("button", { name: "Enable diagnostics" }).click();
+  const confirm = page.getByRole("button", { name: "Enable diagnostics" });
+  // Retried: the first click can land before the page is interactive.
+  await expect(async () => {
+    await page.getByRole("switch", { name: "Attach browser errors to customer messages" }).click({ timeout: 2_000 });
+    await expect(confirm).toBeVisible({ timeout: 2_000 });
+  }).toPass({ timeout: 30_000 });
+  await confirm.click();
   await expect(page.getByText(/^Turned on by /u)).toBeVisible();
 }
 
 /** Disable through the UI (no dialog, saves immediately). */
 export async function disableDiagnostics(page: Page, productId: string): Promise<void> {
   await page.goto(`/settings/products/${productId}?open=diagnostics`);
-  await page.getByRole("switch", { name: "Attach browser errors to customer messages" }).click();
-  await expect(page.getByRole("switch", { name: "Attach browser errors to customer messages" })).toHaveAttribute(
-    "data-state",
-    "unchecked",
-  );
+  const toggle = page.getByRole("switch", { name: "Attach browser errors to customer messages" });
+  // Retried: the first click can land before the page is interactive.
+  await expect(async () => {
+    if ((await toggle.getAttribute("data-state")) === "checked") await toggle.click();
+    await expect(toggle).toHaveAttribute("data-state", "unchecked", { timeout: 5_000 });
+  }).toPass({ timeout: 30_000 });
 }
 
 /**

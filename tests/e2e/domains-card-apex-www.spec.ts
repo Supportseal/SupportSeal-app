@@ -13,7 +13,7 @@ test("allowed domains offer the apex/www counterpart", async ({ page }) => {
   await page.getByRole("button", { name: "Continue" }).click();
   await page.getByRole("link", { name: "Add a domain" }).click();
 
-  const card = page.locator("#domains");
+  const card = page.locator("#domains-setting");
   // A pasted URL is normalised and the www counterpart is offered (ticked by default).
   await card.locator("#domain").fill("https://Example.com/pricing");
   const both = card.getByLabel("Also allow www.example.com");
