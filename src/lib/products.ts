@@ -437,7 +437,9 @@ export async function rotateProductFormKey(input: {
     data: { formPublicKey },
   });
   invalidateProductLookups();
-  if (updated.count === 0) return { ok: false, error: "Product not found or archived." };
+  if (updated.count === 0) {
+    return { ok: false, error: input.onlyIfMissing ? ALREADY_CREATED : "Product not found or archived." };
+  }
   return { ok: true, formPublicKey };
 }
 
@@ -518,7 +520,11 @@ export async function rotateProductIdentitySecret(input: {
     data: { identitySecret },
   });
   invalidateProductLookups();
-  if (updated.count === 0) return { ok: false, kind: "archived", error: "Product not found or archived." };
+  if (updated.count === 0) {
+    return input.onlyIfMissing
+      ? { ok: false, kind: "exists", error: ALREADY_CREATED }
+      : { ok: false, kind: "archived", error: "Product not found or archived." };
+  }
   return { ok: true, identitySecret };
 }
 
