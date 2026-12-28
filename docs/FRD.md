@@ -5,7 +5,7 @@ This file specifies observable behaviour, not framework, provider or database ch
 ## Account and Products
 
 - **FR-ACC-01** A person can register, create a Workspace, invite users and sign in. An Admin manages Workspace, Products, users, channel settings and hosted billing. An Agent can operate the inbox. V1 has only these two roles. A user without Workspace access cannot read or change its data.
-- **FR-PROD-01** An Admin can create, edit and archive multiple Products, each with a name, primary colour, one or more domains, domain allowlist, public widget key and support-email configuration. An Admin can rotate a Product's widget key (Widget tab or FR-API-02): the previous key stops working at once on every widget route, open visitor sessions carry over, and an archived Product cannot be rotated. V1 branding is name and primary colour only. Archiving prevents new Product interactions while preserving historical support records until deleted.
+- **FR-PROD-01** An Admin can create, edit and archive multiple Products, each with a name, primary colour, one or more domains, domain allowlist, public widget key and support-email configuration. An Admin can rotate a Product's widget key (Product settings or FR-API-02): the previous key stops working at once on every widget route, open visitor sessions carry over, and an archived Product cannot be rotated. V1 branding is name and primary colour only. Archiving prevents new Product interactions while preserving historical support records until deleted.
 - **FR-PROD-02** A Product's branding and identity are visible in its widget and in every related inbox view. A Workspace can have unrelated Products without requiring separate agent accounts.
 
 ## Inbox and conversations

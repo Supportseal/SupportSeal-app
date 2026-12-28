@@ -43,7 +43,7 @@ Never set `HOSTED_MODE` on a self-hosted install.
 
 ## Support email
 
-1. **Settings → Products → your Product → Email** shows the generated inbound
+1. **Settings → Products → your Product → Support address** shows the generated inbound
    address (`product_xxx@your-inbound-domain`).
 2. Forward `support@yourproduct.com` to that address.
 3. Point an inbound bridge at `https://<your-host>/api/email/inbound` with the

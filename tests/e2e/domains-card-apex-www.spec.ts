@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { registerAccount, uniqueAccount } from "./helpers";
 
-test("domains card explains exact matching and offers the apex/www counterpart", async ({ page }) => {
+test("allowed domains offer the apex/www counterpart", async ({ page }) => {
   const account = uniqueAccount();
   await registerAccount(page, account);
   await expect(page).toHaveURL(/\/onboarding\/product/u);
@@ -13,16 +13,13 @@ test("domains card explains exact matching and offers the apex/www counterpart",
   await page.getByRole("button", { name: "Continue" }).click();
   await page.getByRole("link", { name: "Add a domain" }).click();
 
-  const card = page.locator("#domains");
-  await expect(card).toContainText("separate entries");
-  await expect(card).toContainText("but not");
-
+  const card = page.locator("#domains-setting");
   // A pasted URL is normalised and the www counterpart is offered (ticked by default).
   await card.locator("#domain").fill("https://Example.com/pricing");
   const both = card.getByLabel("Also allow www.example.com");
   await expect(both).toBeChecked();
-  await card.getByRole("button", { name: "Add", exact: true }).click();
-  const rows = card.locator("li .font-mono");
+  await card.getByRole("button", { name: "Add domain" }).click();
+  const rows = card.locator("li > span");
   await expect(rows).toHaveText(["example.com", "www.example.com"]);
 
   // Offer is gone when the counterpart is already allowed; subdomains get no offer.
@@ -34,6 +31,6 @@ test("domains card explains exact matching and offers the apex/www counterpart",
   // Unticking adds only the pasted hostname; typing www offers the apex.
   await card.locator("#domain").fill("www.other.test");
   await card.getByLabel("Also allow other.test").uncheck();
-  await card.getByRole("button", { name: "Add", exact: true }).click();
+  await card.getByRole("button", { name: "Add domain" }).click();
   await expect(rows).toHaveText(["example.com", "www.example.com", "www.other.test"]);
 });

@@ -27,7 +27,7 @@ export function DomainAllowlistWarning({
     >
       The widget only loads on domains you allow.{" "}
       <Link
-        href={`/settings/products/${productId}#domains`}
+        href={`/settings/products/${productId}?open=domains`}
         className="font-medium underline"
       >
         Add a domain

@@ -118,7 +118,7 @@ collapse to a single struck-through line):
 
 | # | Item | Done when | Action |
 | --- | --- | --- | --- |
-| 1 | Install the widget | A widget config request arrives from an allowed origin (or item 2 completes) | Show snippet (Product settings → Widget) |
+| 1 | Install the widget | A widget config request arrives from an allowed origin (or item 2 completes) | Show snippet (Product settings → Install) |
 | 2 | Send a test message | First Conversation exists for any Product | Open test page |
 | 3 | Reply from your inbox | First agent reply sent | Open the Conversation |
 | 4 | Set up a support email address | First inbound email received at the Product's forwarding address (FR-EMAIL-01) | Open email settings |

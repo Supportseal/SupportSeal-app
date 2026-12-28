@@ -9,7 +9,7 @@ import { startTestDb, stopTestDb, type TestDb } from "@/test/integration-db";
 
 /**
  * Issue #19: POST /api/products/{id}/widget-key/rotate, the agent-first
- * counterpart of the Widget tab's "Rotate widget key" (ADR-0005 parity).
+ * counterpart of the Product settings "Rotate widget key" (ADR-0005 parity).
  * Token-only like every write; the Workspace comes from the token row alone.
  */
 

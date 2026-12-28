@@ -31,7 +31,7 @@ configure forwarding, or guarantee inbox placement.
 
 ## Product surfaces
 
-### Product settings → Email
+### Product settings → Mail domain
 
 Extend [product-settings.md](product-settings.md)'s outbound section; retain its
 Inbound instructions and Delivery problems link. Clearly separate **Receiving
@@ -62,7 +62,7 @@ status updates use a polite live region without stealing focus.
 
 ### Verification wizard
 
-A resumable section within the Email tab, with explicit actions rather than
+A resumable section within the Mail domain setting, with explicit actions rather than
 implicit activation on Save:
 
 1. **Choose sender.** Enter an exact domain (`myproduct.com` or

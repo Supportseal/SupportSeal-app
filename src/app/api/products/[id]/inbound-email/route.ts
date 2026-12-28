@@ -9,7 +9,7 @@ type RouteContext = { params: Promise<{ id: string }> };
 
 /**
  * Allocate the Product's inbound email address when it has none (dashboard
- * counterpart: Email tab "Generate inbound address"). Products created since
+ * counterpart: Product settings "Create forwarding address"). Products created since
  * inbound addresses existed already have one, and then this returns the
  * Product unchanged, so it is safe to call again. Token-only; another
  * Workspace's id answers 404 exactly like an unknown id.

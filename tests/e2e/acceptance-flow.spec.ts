@@ -4,6 +4,7 @@ import {
   createProduct,
   openWidget,
   readInboundEmail,
+  readWidgetKey,
   registerAccount,
   uniqueAccount,
   widgetFrame,
@@ -101,8 +102,8 @@ test.describe.serial("V1 acceptance flow", () => {
     productAId = href?.match(/\/settings\/products\/([^/?]+)/u)?.[1] ?? "";
     expect(productAId).not.toBe("");
 
-    await agentPage.goto(`/settings/products/${productAId}?tab=widget`);
-    await expect(agentPage.getByText(/^pk_\S+$/u)).toHaveText(productAKey);
+    await agentPage.goto(`/settings/products/${productAId}?open=install`);
+    expect(await readWidgetKey(agentPage)).toBe(productAKey);
   });
 
   test("product creation generated a copyable inbound email (issue #45)", async () => {

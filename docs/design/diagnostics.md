@@ -54,20 +54,16 @@ data, rendered as text" rules as `identify()` / `context()`
 
 ## Enabling it (Product settings)
 
-Lives on the Product's **Developer** tab (`product-settings.md`), below the
-`identify()` / `context()` examples, because it is developer-facing and
-shares that tab's "what reaches your team" framing. Admin-only, like all
+The last row under **For developers** (`product-settings.md`). Admin-only, like all
 Product settings; the server enforces the role.
 
 ```
-Browser diagnostics                                   [ Off  ◯ ]
-Attach JavaScript errors, warnings and failed network requests from the
-visitor's page to their messages. Off by default.
-What's collected · What's never collected · Your disclosure duties
+Browser diagnostics            Off                              ⌄
+[ ◯ ]  Attach browser errors to customer messages
 ```
 
-- **Switch** (`components/ui/switch.tsx`), part of the Developer tab's
-  form with explicit Save and the sticky save bar.
+- **Switch** (`components/ui/switch.tsx`), in the Product's
+  "Browser diagnostics" setting. It saves at once.
 - **Turning on** opens a confirm `Dialog` before saving. It lists what is
   collected and what is never collected (the two lists below, verbatim),
   and states that the Admin's own privacy notice must tell their visitors.
@@ -88,9 +84,8 @@ What's collected · What's never collected · Your disclosure duties
 - **Delete collected diagnostics** (secondary, danger-styled button under
   the switch, shown when any exist): a confirm `Dialog` deletes every
   snapshot for this Product. Messages are untouched.
-- Shows "Enabled by {Admin} on {date}" when on.
-- Archived Product: the switch is visible but disabled, like the other
-  archived-Product settings.
+- Shows "Turned on by {Admin} on {date}" when on.
+- Archived Product: only On or Off is shown.
 
 Data: `Product.diagnosticsEnabledAt DateTime?` and
 `Product.diagnosticsEnabledById String?` (null = off). A timestamp rather
@@ -519,7 +514,7 @@ Stable IDs for the build thread. Each is testable.
 The maintainer's answers will be recorded here as (maintainer); *defaults* are
 maintainer-overridable. Summary in `docs/open-questions.md`, "Diagnostics".
 
-- **Location**: *default:* Product settings → Developer tab.
+- **Location**: *default:* Product settings → Browser diagnostics.
 - **Delivery**: *default:* buffered in memory, sent only with a visitor
   message; never alone.
 - **Collector loading**: *default:* separate bundle, loaded only when the

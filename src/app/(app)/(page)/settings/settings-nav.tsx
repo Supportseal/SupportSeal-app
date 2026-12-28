@@ -13,6 +13,7 @@ const BASE_TABS = [
   { href: "/settings/hours", label: "Business hours" },
 ] as const;
 
+/** The "Settings" heading and its tabs. A product's own page has its own heading instead. */
 export function SettingsNav({ hosted = false, isAdmin = false }: { hosted?: boolean; isAdmin?: boolean }) {
   const pathname = usePathname();
   const navRef = useRef<HTMLElement>(null);
@@ -36,26 +37,31 @@ export function SettingsNav({ hosted = false, isAdmin = false }: { hosted?: bool
     ...(hosted ? [{ href: "/settings/billing", label: "Billing" } as const] : []),
   ];
 
+  if (pathname.startsWith("/settings/products/")) return null;
+
   return (
-    <nav ref={navRef} className="flex gap-1 overflow-x-auto border-b border-border" aria-label="Settings">
-      {tabs.map((tab) => {
-        const active = pathname === tab.href || pathname.startsWith(`${tab.href}/`);
-        return (
-          <Link
-            key={tab.href}
-            href={tab.href}
-            className={cn(
-              "-mb-px shrink-0 border-b-2 px-3 py-2.5 text-sm sm:px-4 font-medium transition-colors",
-              active
-                ? "border-primary text-heading"
-                : "border-transparent text-body hover:text-heading",
-            )}
-            aria-current={active ? "page" : undefined}
-          >
-            {tab.label}
-          </Link>
-        );
-      })}
-    </nav>
+    <>
+      <h1 className="text-2xl font-semibold text-heading">Settings</h1>
+      <nav ref={navRef} className="flex gap-1 overflow-x-auto border-b border-border" aria-label="Settings">
+        {tabs.map((tab) => {
+          const active = pathname === tab.href;
+          return (
+            <Link
+              key={tab.href}
+              href={tab.href}
+              className={cn(
+                "-mb-px shrink-0 border-b-2 px-3 py-2.5 text-sm sm:px-4 font-medium transition-colors",
+                active
+                  ? "border-primary text-heading"
+                  : "border-transparent text-body hover:text-heading",
+              )}
+              aria-current={active ? "page" : undefined}
+            >
+              {tab.label}
+            </Link>
+          );
+        })}
+      </nav>
+    </>
   );
 }

@@ -4,7 +4,7 @@ import { onboardWorkspaceWithProduct, openWidget, uniqueAccount } from "./helper
 
 /**
  * Custom widget greeting (docs/design/branding.md BR-04, BR-08, BR-09): an
- * Admin edits it on the Widget tab with a live preview, the real widget shows
+ * Admin edits it in Product settings with a live preview, the real widget shows
  * it as literal text before the first message (above the form while Away),
  * hides it once a message is sent, never adds it to resumed history, and an
  * empty value restores the built-in greeting.
@@ -29,7 +29,7 @@ test.describe.serial("widget greeting", () => {
     await agentPage?.context().close();
   });
 
-  /** The panel inside the Widget tab's preview iframe (previews open it themselves). */
+  /** The panel inside the settings preview iframe (previews open it themselves). */
   async function openPreviewPanel() {
     // The draft reaches the preview after a typing pause, as a fresh iframe.
     await expect(agentPage.locator('iframe[title="Greet Desk widget preview"]')).toHaveAttribute("src", /greeting=Hi/u);
@@ -37,10 +37,10 @@ test.describe.serial("widget greeting", () => {
     return preview.frameLocator("#supportseal-widget-host iframe");
   }
 
-  test("Widget tab validates, previews the draft, then saves it", async () => {
+  test("Product settings validate, preview the draft, then save it", async () => {
     // Cold-compiles the settings page, the preview page and the panel.
     test.setTimeout(180_000);
-    await agentPage.goto(`/settings/products/${productId}?tab=widget`);
+    await agentPage.goto(`/settings/products/${productId}?open=greeting`);
     const field = agentPage.getByLabel("Greeting text");
     await expect(field).toHaveAttribute("placeholder", "Ask us anything, we’re here.");
     const save = agentPage.getByRole("button", { name: "Save greeting" });
@@ -51,7 +51,6 @@ test.describe.serial("widget greeting", () => {
     await expect(save).toBeDisabled();
 
     await field.fill(greeting);
-    await expect(agentPage.getByText("2/3 lines")).toBeVisible();
     await expect(save).toBeEnabled();
 
     // Unsaved draft in the preview, as literal text.
@@ -61,19 +60,26 @@ test.describe.serial("widget greeting", () => {
 
     // Leaving through an in-app link asks first; staying keeps the draft.
     const dialog = agentPage.waitForEvent("dialog");
-    void agentPage.getByRole("navigation", { name: "Product settings" }).getByRole("link", { name: "General" }).click();
+    void agentPage.getByRole("link", { name: "All products" }).click();
     const prompt = await dialog;
     expect(prompt.message()).toContain("unsaved greeting");
     await prompt.dismiss();
-    await expect(agentPage).toHaveURL(/tab=widget/u);
+    await expect(agentPage).toHaveURL(/open=greeting/u);
+    await expect(field).toHaveValue(greeting);
+
+    // Opening another setting keeps the draft too.
+    await agentPage.getByRole("button", { name: /^Install/u }).click();
+    await expect(agentPage).toHaveURL(/open=install/u);
+    await expect(field).toBeHidden();
+    await agentPage.getByRole("button", { name: /^Greeting/u }).click();
     await expect(field).toHaveValue(greeting);
 
     await save.click();
-    await expect(agentPage.getByText("Greeting saved.")).toBeVisible();
+    await expect(agentPage.getByText("Greeting saved")).toBeVisible();
     // Saved: navigating away no longer asks.
-    await agentPage.getByRole("navigation", { name: "Product settings" }).getByRole("link", { name: "General" }).click();
-    await expect(agentPage).not.toHaveURL(/tab=widget/u);
-    await agentPage.goto(`/settings/products/${productId}?tab=widget`);
+    await agentPage.getByRole("link", { name: "All products" }).click();
+    await expect(agentPage).not.toHaveURL(/open=greeting/u);
+    await agentPage.goto(`/settings/products/${productId}?open=greeting`);
     await expect(agentPage.getByLabel("Greeting text")).toHaveValue(greeting);
   });
 
@@ -115,10 +121,10 @@ test.describe.serial("widget greeting", () => {
   });
 
   test("clearing it restores the built-in greeting", async ({ page }) => {
-    await agentPage.goto(`/settings/products/${productId}?tab=widget`);
+    await agentPage.goto(`/settings/products/${productId}?open=greeting`);
     await agentPage.getByLabel("Greeting text").fill("   ");
     await agentPage.getByRole("button", { name: "Save greeting" }).click();
-    await expect(agentPage.getByText("Greeting saved.")).toBeVisible();
+    await expect(agentPage.getByText("Greeting saved")).toBeVisible();
     await expect(agentPage.getByLabel("Greeting text")).toHaveValue("");
 
     const frame = await openWidget(page, productKey, { status: "Online" });

@@ -4,7 +4,7 @@ Status: working defaults, the maintainer can override. Builds on FR-EMAIL-01,
 [onboarding.md](onboarding.md) ("everything else is a checklist item, not a
 gate") and [open-questions.md](../open-questions.md) D13.
 
-- **Optional, recommended.** Set up in Product settings → Email, not in the
+- **Optional, recommended.** Set up in Product settings → Mail domain, not in the
   onboarding wizard (the Mail step was removed 2026-12-15). The generated `product_xxx@…` address works
   without any setup.
 - **Records.** MX on the customer's (sub)domain → the instance mail host

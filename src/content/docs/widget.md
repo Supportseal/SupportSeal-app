@@ -1,6 +1,6 @@
 # Install the chat widget
 
-Find the snippet in **Settings → Products → your Product → Widget**. The widget
+Find the snippet in **Settings → Products → your Product → Install**. The widget
 key in it is public by design: it only works on the domains you allowed for that
 Product.
 
@@ -150,4 +150,4 @@ without a matching hash clears an existing badge.
   entries, and `*.example.com` does not cover the apex.
 - **Key abused or spamming:** see the
   [widget abuse model](https://github.com/Supportseal/SupportSeal-app/blob/main/docs/widget-integration.md#widget-abuse-model) —
-  rotate the widget key (Widget tab, or the API), or narrow the allowlist.
+  rotate the widget key (**Install** in the Product settings, or the API), or narrow the allowlist.

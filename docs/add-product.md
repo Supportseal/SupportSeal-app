@@ -27,7 +27,7 @@ while all conversations land in the one shared inbox.
 
 ## 2. Allow the site's domains
 
-Open the Product, then **General → Domains**. The widget only loads on
+Open the Product, then **Allowed domains**. The widget only loads on
 listed hostnames. Entries match the **exact hostname**:
 
 | You enter | It allows | It does not allow |
@@ -37,7 +37,7 @@ listed hostnames. Entries match the **exact hostname**:
 | `*.example.com` | `www.example.com`, `app.example.com`, … | `example.com` |
 
 If visitors can reach the site on both `example.com` and `www.example.com`,
-allow both. When you paste either one, the card offers to add the other too
+allow both. When you paste either one, the form offers to add the other too
 (**Also allow …**, ticked by default; untick it if you only want one).
 Pasted URLs such as `https://Example.com/pricing` are reduced to their
 hostname. Subdomains like `app.example.com` are their own entry (or covered
@@ -46,16 +46,16 @@ changes are needed for this step.
 
 ## 3. Check the support email
 
-Open **Email** on the Product.
+Open **Support address** on the Product.
 
 - **Zero config (default):** use the generated inbound address
   (`product_xxx@…`). Forward your existing support address, such as
   `support@example.com`, to it with your mail provider, or just give it to
   testers.
-- **Public support address (optional):** enter the address customers see in
-  **Support email** and save, so SupportSeal knows it is your own address
+- **Public support address (optional):** enter it under **Address your
+  customers write to** and save, so SupportSeal knows it is your own address
   and does not loop mail back to it.
-- **Custom mail domain (optional):** follow **Show DNS records**, add the
+- **Custom mail domain (optional):** open **Mail domain**, choose **Show DNS records**, add the
   records at your DNS provider, then **Verify records**. DNS can take minutes
   to hours. Chat and the generated address work meanwhile.
 
@@ -64,9 +64,8 @@ mail per Product.
 
 ## 4. Find the widget key and install the snippet
 
-Open **Widget** on the Product. The **Chat widget embed** card shows the
-install snippet and the **Widget key** (`pk_…`) with copy buttons. The key is
-public and identifies the Product; there is no secret to manage.
+Open **Install** on the Product and copy the snippet. It contains the widget
+key (`pk_…`), which is public and identifies the Product; there is no secret to manage.
 
 - **Plain HTML:** paste the snippet just before `</body>` on every page that
   should show the widget. Keep the script URL exactly as shown.
@@ -99,11 +98,11 @@ allowed):
 
 - [ ] The Product shows under **Settings → Products** with the right name and
       colour.
-- [ ] Every hostname visitors use is listed under **Domains**, including both
+- [ ] Every hostname visitors use is listed under **Allowed domains**, including both
       apex and `www` where both resolve.
 - [ ] The widget bubble appears on the site. If not, open the browser console
       and look for `Widget not loaded:`, which names the hostname that was
-      rejected; add that exact hostname under **Domains**.
+      rejected; add that exact hostname under **Allowed domains**.
 - [ ] Send a chat message from the widget; it shows up in the **Inbox**
       tagged with this Product. Reply from the inbox and confirm the widget
       receives it.
@@ -122,7 +121,7 @@ Not needed for the zero-config path above.
   [self-hosting.md](self-hosting.md#email-setup).
 - **Custom mail domain DNS** (MX and TXT ownership records) is described in
   [self-hosting.md](self-hosting.md#custom-inbound-mail-domain-optional); on
-  the hosted tier, use the records the **Email** tab shows.
+  the hosted tier, use the records under **Mail domain**.
 - **Legacy snippets** that load `https://supportseal.app/widget.js` keep
   working through the legacy routes; new snippets use the dashboard origin.
   Never swap the script URL for your own site's URL.
@@ -134,5 +133,5 @@ Not needed for the zero-config path above.
   [widget-integration.md](widget-integration.md#get-the-widget-key-without-the-dashboard).
   Creating and editing Products needs an API token instead of a session; see
   the [API quickstart](api-quickstart.md).
-- **Retiring a Product:** archive it from **General** (**Archive Product**). The widget stops
+- **Retiring a Product:** choose **Archive product** at the bottom of its settings. The widget stops
   loading and its inbound address bounces; conversations are kept.

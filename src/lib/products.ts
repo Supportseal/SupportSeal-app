@@ -58,7 +58,7 @@ export function generateFormPublicKey(): string {
  * keys the identify() user-hash HMAC with this value. Unlike the widget
  * and form keys it is never embedded in a page or sent to a browser —
  * anyone holding it could prove any user id — so it is shown only in the
- * dashboard's Developer tab and, once, in the response of the opt-in
+ * dashboard's Product settings and, once, in the response of the opt-in
  * `products:secrets` rotate endpoint (/api/v1/products/{id}/rotate-identity-secret).
  * It rotates in one step.
  */
@@ -401,6 +401,8 @@ export async function ensureProductInboundEmail(input: {
   return { ok: true, inboundEmail: after.inboundEmail };
 }
 
+const ALREADY_CREATED = "Another admin already created one. Reload the page to see it.";
+
 /**
  * Generate (when null) or rotate (issue #154) the Product's public form key.
  * Rotation is immediate: the previous key stops authorising form
@@ -411,6 +413,8 @@ export async function ensureProductInboundEmail(input: {
 export async function rotateProductFormKey(input: {
   ctx: WorkspaceContext;
   productId: string;
+  /** Create only: refuse when one already exists, so a stale page cannot replace it. */
+  onlyIfMissing?: boolean;
 }): Promise<{ ok: true; formPublicKey: string } | { ok: false; error: string }> {
   try {
     assertAdmin(input.ctx);
@@ -422,12 +426,14 @@ export async function rotateProductFormKey(input: {
   if (!product) return { ok: false, error: "Product not found." };
   if (product.archivedAt) return { ok: false, error: "This product is archived; unarchive it first." };
 
+  if (input.onlyIfMissing && product.formPublicKey) return { ok: false, error: ALREADY_CREATED };
+
   const formPublicKey = generateFormPublicKey();
   // Workspace-scoped updateMany (FR-SEC-01): the Admin must own this Product.
   // archivedAt: null keeps "refused while archived" atomic against a
   // concurrent archive between the check above and this write.
   const updated = await prisma.product.updateMany({
-    where: { id: product.id, workspaceId: input.ctx.workspace.id, archivedAt: null },
+    where: { id: product.id, workspaceId: input.ctx.workspace.id, archivedAt: null, ...(input.onlyIfMissing ? { formPublicKey: null } : {}) },
     data: { formPublicKey },
   });
   invalidateProductLookups();
@@ -486,8 +492,10 @@ export async function rotateProductWidgetKey(input: {
 export async function rotateProductIdentitySecret(input: {
   ctx: ProductWriteContext;
   productId: string;
+  /** Create only: refuse when one already exists, so a stale page cannot replace it. */
+  onlyIfMissing?: boolean;
 }): Promise<
-  { ok: true; identitySecret: string } | { ok: false; kind: "forbidden" | "not_found" | "archived"; error: string }
+  { ok: true; identitySecret: string } | { ok: false; kind: "forbidden" | "not_found" | "archived" | "exists"; error: string }
 > {
   try {
     assertAdmin(input.ctx);
@@ -499,12 +507,14 @@ export async function rotateProductIdentitySecret(input: {
   if (!product) return { ok: false, kind: "not_found", error: "Product not found." };
   if (product.archivedAt) return { ok: false, kind: "archived", error: "This product is archived; unarchive it first." };
 
+  if (input.onlyIfMissing && product.identitySecret) return { ok: false, kind: "exists", error: ALREADY_CREATED };
+
   const identitySecret = generateIdentitySecret();
   // Workspace-scoped updateMany (FR-SEC-01): the Admin must own this Product.
   // archivedAt: null keeps "refused while archived" atomic against a
   // concurrent archive between the check above and this write.
   const updated = await prisma.product.updateMany({
-    where: { id: product.id, workspaceId: input.ctx.workspace.id, archivedAt: null },
+    where: { id: product.id, workspaceId: input.ctx.workspace.id, archivedAt: null, ...(input.onlyIfMissing ? { identitySecret: null } : {}) },
     data: { identitySecret },
   });
   invalidateProductLookups();
@@ -830,7 +840,7 @@ export async function setProductDiagnostics(input: {
   return { ok: true };
 }
 
-/** Who enabled diagnostics and when, for "Enabled by {Admin} on {date}". */
+/** Who enabled diagnostics and when, for "Turned on by {Admin} on {date}". */
 export async function getDiagnosticsEnabler(input: {
   workspaceId: string;
   productId: string;

@@ -1,6 +1,6 @@
 # Product branding — V2 design
 
-Status: the custom greeting is built (2026-11-22: Widget tab setting,
+Status: the custom greeting is built (2026-11-22: Product settings,
 `greeting` on the widget config/session and the Workspace API's Product).
 Logo and launcher corner are still a design for a later build. The greeting
 shipped without `brandingRevision`: like the other Product settings it saves

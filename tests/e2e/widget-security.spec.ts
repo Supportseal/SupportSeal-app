@@ -183,17 +183,17 @@ test.describe("widget security", () => {
     const { id: probeId, key: probeKey } = await createProduct(ownerPage, { name: "Archive Probe" });
 
     await ownerPage.goto(`/settings/products/${probeId}`);
-    await ownerPage.getByRole("button", { name: "Archive", exact: true }).click();
-    await expect(ownerPage.getByText("Archived", { exact: true }).first()).toBeVisible();
+    await ownerPage.getByRole("button", { name: "Archive product", exact: true }).click();
+    await expect(ownerPage.getByText("This product is archived")).toBeVisible();
 
     const blocked = await request.post(
       `/api/widget/session?key=${encodeURIComponent(probeKey)}&host=${encodeURIComponent("http://localhost:3101")}`,
     );
     expect(blocked.status()).toBe(404);
 
-    await ownerPage.getByRole("button", { name: "Unarchive", exact: true }).click();
-    await expect(ownerPage.getByText("Archived", { exact: true })).toHaveCount(0);
-    await expect(ownerPage.getByRole("button", { name: "Archive", exact: true })).toBeVisible();
+    await ownerPage.getByRole("button", { name: "Unarchive product", exact: true }).click();
+    await expect(ownerPage.getByText("This product is archived")).toHaveCount(0);
+    await expect(ownerPage.getByRole("button", { name: "Archive product", exact: true })).toBeVisible();
     const restored = await request.post(
       `/api/widget/session?key=${encodeURIComponent(probeKey)}&host=${encodeURIComponent("http://localhost:3101")}`,
     );

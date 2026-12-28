@@ -8,7 +8,7 @@ describe("DomainAllowlistWarning", () => {
     const html = renderToStaticMarkup(<DomainAllowlistWarning productId="prod_1" domains={[]} />);
     expect(html).toContain('role="alert"');
     expect(html).toContain("No allowed domains yet");
-    expect(html).toContain('href="/settings/products/prod_1#domains"');
+    expect(html).toContain('href="/settings/products/prod_1?open=domains"');
   });
 
   it("uses distinct copy when only localhost is allowed", () => {

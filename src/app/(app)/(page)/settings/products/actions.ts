@@ -72,13 +72,13 @@ export async function rotateFormKeyAction(
 ): Promise<ProductFormState> {
   const ctx = await requireWorkspace("/settings/products");
   const productId = String(formData.get("productId") ?? "");
-  const result = await rotateProductFormKey({ ctx, productId });
+  const result = await rotateProductFormKey({ ctx, productId, onlyIfMissing: formData.has("onlyIfMissing") });
   if (!result.ok) return { error: result.error };
   revalidatePath(`/settings/products/${productId}`);
   return {};
 }
 
-/** Widget tab "Rotate widget key" (issue #19): Admin-only, immediate. API counterpart: POST /api/products/{id}/widget-key/rotate. */
+/** "Rotate widget key" (issue #19): Admin-only, immediate. API counterpart: POST /api/products/{id}/widget-key/rotate. */
 export async function rotateWidgetKeyAction(
   _prev: ProductFormState,
   formData: FormData,
@@ -97,7 +97,11 @@ export async function rotateIdentitySecretAction(
 ): Promise<ProductFormState> {
   const ctx = await requireWorkspace("/settings/products");
   const productId = String(formData.get("productId") ?? "");
-  const result = await rotateProductIdentitySecret({ ctx, productId });
+  const result = await rotateProductIdentitySecret({
+    ctx,
+    productId,
+    onlyIfMissing: formData.has("onlyIfMissing"),
+  });
   if (!result.ok) return { error: result.error };
   revalidatePath(`/settings/products/${productId}`);
   return {};

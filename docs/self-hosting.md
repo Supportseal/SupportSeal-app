@@ -127,7 +127,7 @@ These rules are the same for Google and GitHub:
 
 ## Email setup
 
-1. In the app: Settings → Products → your Product → Email shows the
+1. In the app: Settings → Products → your Product → Support address shows the
    generated inbound address (`product_xxx@your-inbound-domain`).
 2. Forward `support@yourproduct.com` to that address with your mail provider.
 3. Point an inbound bridge at `https://<your-host>/api/email/inbound` with
@@ -184,7 +184,7 @@ psql "$DATABASE_URL" -c \
 ### Custom inbound mail domain (optional)
 
 Besides forwarding, a Product can own a mail domain (Settings → Products →
-Email): the customer points MX of a
+your Product → Mail domain): the customer points MX of a
 dedicated (sub)domain at your mail host and publishes a TXT ownership token,
 and **Verify** checks both with plain DNS lookups from the app server. Mail to
 any address at a verified domain lands in that Product's inbox. Set
@@ -196,7 +196,7 @@ accepts mail only for its own zones); verification proves the customer's DNS, no
 ### Advanced: support address and mail loops (optional)
 
 Nothing here needs configuring. Optionally set a Product's **Support address**
-(Settings → Products → Email), the address customers write to. It is shown in
+(Settings → Products → your Product), the address customers write to. It is shown in
 the chat widget and used only as a guard: SupportSeal never sends mail to it,
 to the generated forwarding address or to its own sender, stamps every mail it
 sends with `X-SupportSeal`, and ignores inbound mail that is an auto-response

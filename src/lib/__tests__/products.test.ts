@@ -215,9 +215,13 @@ describe("products", () => {
     const legacy = await db.prisma.product.create({
       data: { workspaceId: alphaCtx.workspace.id, name: "Legacy", widgetPublicKey: "pk_identity_legacy" },
     });
-    const generated = await rotateProductIdentitySecret({ ctx: alphaCtx, productId: legacy.id });
+    const generated = await rotateProductIdentitySecret({ ctx: alphaCtx, productId: legacy.id, onlyIfMissing: true });
     if (!generated.ok) throw new Error(generated.error);
     expect(generated.identitySecret).toMatch(/^is_/u);
+
+    // "Create" from a stale page must not replace the secret that now exists.
+    expect(await rotateProductIdentitySecret({ ctx: alphaCtx, productId: legacy.id, onlyIfMissing: true })).toMatchObject({ ok: false, kind: "exists" });
+    expect((await getProductForWorkspace(alphaCtx.workspace.id, legacy.id))?.identitySecret).toBe(generated.identitySecret);
 
     // Archived products are read-only: no rotation.
     expect((await archiveProduct({ ctx: alphaCtx, productId: created.product.id, archived: true })).ok).toBe(true);
@@ -247,9 +251,13 @@ describe("products", () => {
     const legacy = await db.prisma.product.create({
       data: { workspaceId: alphaCtx.workspace.id, name: "Legacy", widgetPublicKey: "pk_form_legacy" },
     });
-    const generated = await rotateProductFormKey({ ctx: alphaCtx, productId: legacy.id });
+    const generated = await rotateProductFormKey({ ctx: alphaCtx, productId: legacy.id, onlyIfMissing: true });
     if (!generated.ok) throw new Error(generated.error);
     expect(generated.formPublicKey).toMatch(/^fk_/u);
+
+    // "Create" from a stale page must not replace the key that now exists.
+    expect((await rotateProductFormKey({ ctx: alphaCtx, productId: legacy.id, onlyIfMissing: true })).ok).toBe(false);
+    expect((await getProductForWorkspace(alphaCtx.workspace.id, legacy.id))?.formPublicKey).toBe(generated.formPublicKey);
 
     // Archived products are read-only: no rotation.
     expect((await archiveProduct({ ctx: alphaCtx, productId: created.product.id, archived: true })).ok).toBe(true);

@@ -20,7 +20,7 @@ widget will run, for example `www.example.com`.
 
 ## 3. Install the widget
 
-Copy the snippet from **Settings → Products → your Product → Widget** and paste
+Copy the snippet from **Settings → Products → your Product → Install** and paste
 it before `</body>`. See [Install the chat widget](/docs/widget).
 
 ## 4. Connect support email

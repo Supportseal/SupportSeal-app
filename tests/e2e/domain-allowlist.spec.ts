@@ -16,10 +16,10 @@ test("onboarding captures domains and an empty list warns beside both install sn
   const snippet = await page.locator("pre").first().innerText();
   const key = snippet.match(/data-key="([^"]+)"/u)![1];
   const settingsLink = page.getByRole("link", { name: "Add a domain" });
-  const settings = (await settingsLink.getAttribute("href"))!.split("#")[0];
+  const settings = (await settingsLink.getAttribute("href"))!.split("?")[0];
   await settingsLink.click();
-  await expect(page.locator("#domains")).toBeVisible();
-  await page.goto(`${settings}?tab=widget`);
+  await expect(page.locator("#domain")).toBeVisible();
+  await page.goto(`${settings}?open=install`);
   await expect(page.getByRole("alert").filter({ hasText: "No allowed domains yet" })).toContainText("No allowed domains yet");
 
   const customer = await browser.newPage();
@@ -48,6 +48,6 @@ test("onboarding captures domains and an empty list warns beside both install sn
   await page.getByRole("button", { name: "Continue" }).click();
   await expect(page).toHaveURL(/\/onboarding\/install/u);
   await expect(page.getByRole("alert").filter({ hasText: "No allowed domains yet" })).toHaveCount(0);
-  await page.goto(`${settings}?tab=widget`);
+  await page.goto(`${settings}?open=install`);
   await expect(page.getByRole("alert").filter({ hasText: "No allowed domains yet" })).toHaveCount(0);
 });

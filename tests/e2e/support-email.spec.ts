@@ -56,7 +56,7 @@ test.describe.serial("product support email", () => {
     expect(productKey).toMatch(/^pk_/u);
   });
 
-  test("Product settings → Email takes it and refuses the forwarding address", async () => {
+  test("Product settings take the support address and refuse the forwarding address", async () => {
     await agentPage.goto("/settings/products");
     // Scope to main: a same-named sidebar link (workspace switcher) also
     // matches. Read the href instead of the URL: the detail route cold-compiles
@@ -65,7 +65,7 @@ test.describe.serial("product support email", () => {
     await expect(row).toBeVisible();
     productId = (await row.getAttribute("href"))?.match(/\/settings\/products\/([^/?]+)/u)?.[1] ?? "";
     expect(productId).not.toBe("");
-    await agentPage.goto(`/settings/products/${productId}?tab=email`);
+    await agentPage.goto(`/settings/products/${productId}?open=support-address`);
     inboundEmail = await readInboundEmail(agentPage, productId);
 
     await agentPage.locator("#supportEmail").fill("user@localhost");
@@ -83,9 +83,6 @@ test.describe.serial("product support email", () => {
     await agentPage.locator("#supportEmail").fill(inboundEmail);
     await agentPage.getByRole("button", { name: "Save support address" }).click();
     await expect(agentPage.getByText(/address SupportSeal generated for forwarding/u)).toBeVisible();
-
-    await agentPage.getByText("Advanced: mail loops").click();
-    await expect(agentPage.getByText(/never sends mail to this address/u)).toBeVisible();
   });
 
   test("widget offers the support address while Away and refuses it as a visitor email", async ({ page }) => {

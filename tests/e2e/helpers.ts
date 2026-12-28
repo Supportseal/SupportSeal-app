@@ -141,23 +141,29 @@ export function diagHostPageFor(appOrigin: string): string {
 
 /**
  * Enable browser diagnostics for a Product through the settings UI
- * (Developer tab switch + confirm dialog).
+ * (Browser diagnostics switch + confirm dialog).
  */
 export async function enableDiagnostics(page: Page, productId: string): Promise<void> {
-  await page.goto(`/settings/products/${productId}?tab=developer`);
-  await page.getByRole("switch", { name: "Browser diagnostics" }).click();
-  await page.getByRole("button", { name: "Enable diagnostics" }).click();
-  await expect(page.getByText(/^Enabled by /u)).toBeVisible();
+  await page.goto(`/settings/products/${productId}?open=diagnostics`);
+  const confirm = page.getByRole("button", { name: "Enable diagnostics" });
+  // Retried: the first click can land before the page is interactive.
+  await expect(async () => {
+    await page.getByRole("switch", { name: "Attach browser errors to customer messages" }).click({ timeout: 2_000 });
+    await expect(confirm).toBeVisible({ timeout: 2_000 });
+  }).toPass({ timeout: 30_000 });
+  await confirm.click();
+  await expect(page.getByText(/^Turned on by /u)).toBeVisible();
 }
 
 /** Disable through the UI (no dialog, saves immediately). */
 export async function disableDiagnostics(page: Page, productId: string): Promise<void> {
-  await page.goto(`/settings/products/${productId}?tab=developer`);
-  await page.getByRole("switch", { name: "Browser diagnostics" }).click();
-  await expect(page.getByRole("switch", { name: "Browser diagnostics" })).toHaveAttribute(
-    "data-state",
-    "unchecked",
-  );
+  await page.goto(`/settings/products/${productId}?open=diagnostics`);
+  const toggle = page.getByRole("switch", { name: "Attach browser errors to customer messages" });
+  // Retried: the first click can land before the page is interactive.
+  await expect(async () => {
+    if ((await toggle.getAttribute("data-state")) === "checked") await toggle.click();
+    await expect(toggle).toHaveAttribute("data-state", "unchecked", { timeout: 5_000 });
+  }).toPass({ timeout: 30_000 });
 }
 
 /**
@@ -196,7 +202,7 @@ export async function openCreateToken(page: Page): Promise<void> {
 
 /**
  * Create a Product from settings and return its id, public widget key and
- * generated inbound address. Visits the Email tab so every creation also
+ * generated inbound address. Visits the support address so every creation also
  * smoke-checks the inbound surface (issue #45).
  */
 export async function createProduct(
@@ -212,17 +218,24 @@ export async function createProduct(
   const id = page.url().match(/\/settings\/products\/([^/?]+)/u)?.[1] ?? "";
   expect(id).not.toBe("");
 
-  await page.goto(`/settings/products/${id}?tab=widget`);
-  const key = ((await page.getByText(/^pk_\S+$/u).textContent()) ?? "").trim();
-  expect(key).toMatch(/^pk_/u);
+  await page.goto(`/settings/products/${id}?open=install`);
+  const key = await readWidgetKey(page);
 
   const inboundEmail = await readInboundEmail(page, id);
   return { id, key, inboundEmail };
 }
 
-/** The Product's generated inbound address as shown on its Email tab. */
+/** The widget key in the first embed snippet on the page. */
+export async function readWidgetKey(page: Page): Promise<string> {
+  const snippet = (await page.locator("pre").first().textContent()) ?? "";
+  const key = snippet.match(/data-key="(pk_[^"]+)"/u)?.[1] ?? "";
+  expect(key).toMatch(/^pk_/u);
+  return key;
+}
+
+/** The Product's generated inbound address as shown in its settings. */
 export async function readInboundEmail(page: Page, productId: string): Promise<string> {
-  await page.goto(`/settings/products/${productId}?tab=email`);
+  await page.goto(`/settings/products/${productId}?open=support-address`);
   const address = (
     (await page.getByText(/^product_[a-z0-9_-]+@[a-z0-9.-]+$/u).textContent()) ?? ""
   ).trim();

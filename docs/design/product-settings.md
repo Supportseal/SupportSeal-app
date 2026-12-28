@@ -37,177 +37,61 @@ sidebar and the setup checklist link. On create, go to the product.
 
 ### Product detail (`/settings/products/<id>`)
 
-Header: `ProductMark` (md), name, "Archived" badge if relevant, and
-breadcrumb Settings / Products / {name}. Below, tabs in the URL
-(`?tab=`): a `<nav>` of links in `page.tsx`, with `aria-current` on the open one:
+The product name is the page heading, with "All products" on the right. The
+settings tabs are hidden here. Below are three lists of settings and an
+"Archive product" button. Each row shows the setting's name and its current
+value, so the page can be read without opening anything.
 
-**General · Widget · Email · Developer**
-
-Each tab is its own form with explicit **Save**. When a form is dirty, a
-sticky action bar appears at the bottom ("Unsaved changes" · Discard ·
-Save), following the theme's sticky-actions layout (`app/(dashboard)/forms/
-layouts/sticky/page.tsx`). Leaving with unsaved changes prompts a confirm
-`Dialog`.
-
-#### General
-
-- **Name** (`Input`) with hint "Shown to customers in the widget and
-  email sender."
-- **Primary colour**: swatches plus hex, with a live preview of launcher,
-  chip and mark. The contrast warning is advisory.
-- **Danger zone** (bordered `Card` `outline` `danger` at the bottom):
-  - **Archive Product** (active only): `Dialog` explaining the effects:
-    "The widget stops loading on your sites and no new conversations can
-    start. Email sent to this Product's support address will bounce.
-    Existing conversations stay in the inbox as read-only until you
-    unarchive." (FR-PROD-01; bounce per the maintainer, read-only is a *default*).
-    Button "Archive". Afterwards, the page shows an `Alert` (`secondary`)
-    "This Product is archived" with an **Unarchive** button.
-  - **Delete Product** (FR-SEC-02; **Admins only**, per the maintainer, like all
-    Product settings): available **only for archived Products** (*default*:
-    archive first, then delete). For an active Product, the button is
-    disabled with the helper text "Archive this Product before deleting it."
-    The `Dialog` requires the Product name to be typed and states the
-    consequences plainly: all Conversations, messages, attachments and the
-    widget key are permanently deleted, and this cannot be undone. If
-    deletion runs asynchronously, the list shows the Product as "Deleting…"
-    until done.
-
-#### Widget
-
-- **Embed snippet**: code block (`bg-surface-2`, mono, horizontal scroll)
-  plus `CopyButton`. The note "This key is public. It only works on your
-  allowed domains." (FR-CHAT-01).
-- **Public key**: read-only mono text with `CopyButton`.
-- **Allowed domains**: a domain field with a removable chip per domain.
-  This single list is both FR-PROD-01's "domains" and its "domain
-  allowlist" (*default*). Entries normalise to hostnames; invalid entries
-  are rejected inline. Matching is by exact hostname: `example.com` does
-  not cover `app.example.com`. An explicit wildcard entry `*.example.com`
-  covers all subdomains but not the apex. Hint: "Add each hostname, or
-  *.example.com for all subdomains." Removing the
-  last domain shows a warning `Alert`: "With no domains, the widget only
-  works on localhost (if enabled)."
-- **Development**: `Switch` "Allow localhost" (FR-CHAT-01 explicit
-  localhost path), with hint "Turn off once you're live if you don't need
-  it."
-- **Preview**: the real widget in preview mode, toggling Live/Away
-  (`RadioGroup` or small Tabs) so Admins can see both states in the Product
-  colour. This toggle only changes the preview. Real availability is one
-  Workspace-wide setting in the header (`app-shell.md`).
-
-#### Email (FR-EMAIL-01, FR-EMAIL-02)
-
-- **Inbound**: a step list (numbered, like the onboarding checklist):
-  1. "Forward your support address to:" the generated inbound address in a
-     mono field with `CopyButton` (forwarding path).
-  2. "Send a test email to your support address." A live status line
-     updates from realtime: "Waiting for a test email…" → "Last email
-     received {time} from {sender}" (`success`).
-  - An optional "Support address" card (e.g. `support@acme.com`,
-    `Product.supportEmail`). Display + loop guard only: the widget shows it as an alternative
-    contact, and it is never a send target or Reply-To. Setup-free; an
-    "Advanced: mail loops" disclosure explains the guard below.
-  - Loop protection (`src/lib/email/loop-guard.ts`) is described under
-    [Support email](#support-email-productsupportemail).
-  - A collapsible "Forwarding help": short, provider-neutral guidance
-    (Gmail/Google Workspace, Microsoft 365, generic) naming the setting to
-    change. Provider-specific screenshots aren't needed.
-- **Outbound (read-only in V1)**: a preview of how replies arrive:
-  "From: {Product} Support <{managed sender}>", "Reply-To: {threading
-  address}". The sender name is always "{Product} Support", never the
-  agent's name (*default*). Hint: "Replies are sent from SupportSeal's managed sender so
-  customers see {Product}. Custom sending domains are coming later."
-  (don't promise dates.) Self-hosted: shows the configured
-  sender from instance configuration, or an `Alert` warning "Outbound email
-  isn't configured for this installation" linking to the self-hosting docs.
-- **Unanswered-request alerts** (FR-INBOX-05, [escalation.md](escalation.md)):
-  a `Card` with a `Switch` ("Email admins about unanswered requests", default
-  on) and a number field for the wait time in minutes (default 20, 5–1440,
-  applies to chat and email). A warning note shows when outbound email isn't
-  configured. Admin-only; Agents see it read-only.
-- **Delivery problems**: a count of undelivered replies in the last 30
-  days, linking to the inbox (FR-EMAIL-03 "visible for follow-up"). Hidden
-  when zero.
-
-#### Developer (FR-CTX-01)
-
-- Two copyable code examples: `identify({ id, email, name })` and
-  `context({ plan, appVersion, accountId, adminUrl })`, using the API as
-  finally implemented (the exact API is an implementation decision).
-- A short list of what not to send: "Only send what helps support. Never
-  send passwords, tokens or secrets. Context is shown to your team as
-  plain text." It also states the size/depth limits (FR-CTX-02).
-- An example rendering of the context panel, so developers see where the
-  data appears.
-- A note that the widget records the page URL automatically (origin plus
-  path, without query string or fragment), and that the full URL can be
-  sent through `context()` if wanted.
-- **Contact-form endpoint** (issue #154): a `Card` with the per-Product
-  public form key (`fk_…`, copyable), the endpoint URL
-  (`POST /api/widget/form`) and a copyable `curl` example. Server-side
-  only: the site's backend posts `{ email, name?, subject?, message }`
-  with the key (`x-ss-form-key` header or `?key=`), no widget, cookie,
-  Origin or domain-allowlist involvement; the explicit email becomes the
-  Conversation's contact, so agent replies reach the visitor. The success
-  response returns the ticket reference (`ticketRef`). Admins can rotate
-  the key (confirm `Dialog`; the previous key stops working immediately);
-  Products created before the column existed generate their first key
-  here. Read-only while archived.
-
-## Components
-
-| Need | Source | Notes |
-| --- | --- | --- |
-| List card and danger zone | `components/ui/card.tsx` | `outline` + `danger` variant for danger zone |
-| Localhost toggle | `components/ui/switch.tsx` | |
-| Confirmations | `components/ui/dialog.tsx` | Archive, delete (typed name), unsaved changes |
-| Status | `components/ui/badge.tsx`, `components/ui/alert.tsx` | |
-| Sticky save bar | pattern from `app/(dashboard)/forms/layouts/sticky/page.tsx` | |
-| Toasts | `sonner` | Saved / created / archived |
-| Copy | new `CopyButton` | idle/copied/error states |
-| Preview | widget preview mode | See `chat-widget.md` |
-
-## States
-
-| State | Behaviour |
+| List | Settings |
 | --- | --- |
-| Loading | `Skeleton` for the header and first form section; tabs visible |
-| Not found / no access | One `EmptyState` "Product not found" with "Back to Products" (no cross-Workspace leak, FR-SEC-01) |
-| Agent opens URL | In-shell "Only Workspace admins can manage Products" |
-| Saving | Save button `Spinner`; fields stay editable; the bar shows "Saving…" |
-| Save failed | `Alert` danger in the sticky bar; values kept |
-| Field validation | Inline under the field; Save focuses the first error |
-| Saved | Toast "Changes saved"; the bar disappears |
-| Concurrent edit (another Admin saved) | On save conflict: `Alert` "This Product was changed by someone else. Reload to see their changes." with Reload. Don't overwrite silently |
-| Archived Product | Alert with Unarchive; the Widget and Email tabs stay viewable, with a note that they're inactive while archived |
-| Email not yet received | Waiting line (neutral), not an error |
-| Clipboard blocked | CopyButton error label; text remains selectable |
+| Chat widget | Name and colour, Greeting, Allowed domains, Install |
+| Email | Support address, Mail domain, Alerts for unanswered messages |
+| For developers | Customer details, Contact form, Verified customers, Browser diagnostics |
 
-## Responsive
+`SettingRow` (`setting-row.tsx`) is the whole row as one button. It opens in
+place, one at a time, and the open setting is in the URL
+(`?open=greeting`), so links and Back work. A form is mounted on first open
+and then hidden, so an unsaved draft is still there after opening another
+setting. Rules:
 
-- `≥ lg`: forms in a two-column grid where it helps (colour plus preview;
-  snippet plus preview); otherwise single column, `max-w-2xl` fields.
-- `< lg`: single column. The preview moves below the fields and collapses
-  to launcher-only with "Show panel".
-- Tabs scroll horizontally on narrow screens (four short labels fit at
-  360px).
-- The sticky save bar spans full width on mobile, with buttons at least
-  44px tall.
+- One filled button per setting, naming what it saves. The new value in the
+  row confirms the save.
+- Explanations go in an `InfoTip` beside the label.
+- Amber text in a row marks something that stops the product from working: no
+  allowed domains, a blocked domain, a mail domain that is not verified.
+- A failed reply in the last 30 days shows an alert at the top with a link to
+  the inbox (FR-EMAIL-03).
+- **Agents** see every value. Install, Customer details and Contact form
+  open, because they hold code to copy. The other rows are read-only and one
+  line at the top says who can change them. The identity secret never reaches
+  an agent's browser (FR-CTX-03).
+- **Archived:** one alert at the top with "Unarchive product". Keys cannot be
+  created or rotated. Admins can still delete stored browser
+  diagnostics.
 
-## Accessibility
+What each setting holds:
 
-- Tabs: links in a labelled `<nav>`, with `aria-current` on the open one, so
-  Tab, Enter and Back work as on any page.
-- Every input has a visible label; hints and errors are linked via
-  `aria-describedby`.
-- Swatch radios have colour names; custom hex has format help ("#RRGGBB").
-- Copy buttons announce the result through a polite live region ("Copied
-  to clipboard").
-- The destructive dialog focuses the typed-confirmation input; the Delete
-  button stays disabled until the text matches, and Esc cancels.
-- Code blocks are `<pre><code>` with a label, and scroll horizontally with
-  keyboard focus (`tabindex="0"`).
+- **Greeting:** the text beside the real widget in preview mode, Live or
+  Away ([branding.md](branding.md)).
+- **Allowed domains:** one list, exact hostnames. `*.example.com` covers
+  subdomains but not the apex. Adding a domain offers its www or apex
+  counterpart.
+- **Install:** the embed code, where the widget loaded, domains it was
+  blocked on with "Allow", and "Rotate widget key".
+- **Support address:** the address customers write to, the generated address
+  to forward it to, and when the last email arrived (FR-EMAIL-01). See
+  [Support email](#support-email-productsupportemail).
+- **Mail domain:** [mail-setup.md](mail-setup.md).
+- **Alerts for unanswered messages:** [escalation.md](escalation.md).
+- **Customer details:** `identify()`, `context()` and `reset()` code
+  (FR-CTX-01).
+- **Contact form** (issue #154): a `curl` example with the endpoint and the
+  public form key, for posting from a server.
+- **Verified customers** (issue #20): the identity secret and signing code.
+- **Browser diagnostics:** [diagnostics.md](diagnostics.md).
+
+**Delete Product** (FR-SEC-02; Admins only) is not built. It would be offered
+only for archived Products, with the Product name typed to confirm.
 
 ## Not in V1
 
@@ -263,4 +147,4 @@ destination. Decided behaviour:
 
 - **Self-hosted outbound**: the exact configuration surface (environment
   variables vs admin UI) depends on the email provider comparison
-  (ADR-0004); this tab only displays the result.
+  (ADR-0004).

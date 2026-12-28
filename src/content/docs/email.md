@@ -5,7 +5,7 @@ Customers write to the address they already know, for example
 
 ## How it flows
 
-1. **Settings → Products → your Product → Email** shows a generated inbound
+1. **Settings → Products → your Product → Support address** shows a generated inbound
    address such as `product_xxx@inbound.example.com`.
 2. In your mail provider, forward `support@yourproduct.com` to that address.
 3. New mail appears in the **Inbox** under that Product.
@@ -17,7 +17,7 @@ No DNS changes are needed for the generated address. Send a test email to confir
 ## Custom mail domain (optional)
 
 To receive mail at any address of a dedicated (sub)domain, choose **Show DNS
-records** on the Email tab. Add the MX and TXT records shown, then **Verify
+records** under **Mail domain**. Add the MX and TXT records shown, then **Verify
 records**. Verified domains are a catch-all for that one Product. DNS can take
 minutes to propagate; chat and the generated address keep working meanwhile.
 
