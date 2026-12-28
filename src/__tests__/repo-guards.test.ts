@@ -140,8 +140,6 @@ describe("design rules a check can see", () => {
   });
 
   it("every shared component is used", () => {
-    // Mirrored on the marketing site, which has not dropped it yet.
-    const ALLOWED = new Set(["src/components/ui/timeline.tsx"]);
     const sources = walk(path.join(ROOT, "src"), (f) => /\.tsx?$/.test(f) && !/__tests__|\.test\./.test(f));
     const imported = new Set(
       sources.flatMap((file) =>
@@ -157,7 +155,7 @@ describe("design rules a check can see", () => {
     const unused = walk(path.join(ROOT, "src/components"), isTsx).filter(
       (component) => !imported.has(component.replace(/\.tsx$/, "")),
     );
-    expect(unused.map(rel).filter((file) => !ALLOWED.has(file)), "Delete it, or use it").toEqual([]);
+    expect(unused.map(rel), "Delete it, or use it").toEqual([]);
   });
 });
 
