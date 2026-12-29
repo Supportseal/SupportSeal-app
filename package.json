@@ -81,5 +81,13 @@
     "esbuild@0.28.2": true,
     "prisma@7.10.1": true,
     "@prisma/engines@7.10.1": true
+  },
+  "overrides": {
+    "prisma": {
+      "mysql2": "^3.26.1"
+    },
+    "@prisma/config": {
+      "effect": "^3.22.6"
+    }
   }
 }
